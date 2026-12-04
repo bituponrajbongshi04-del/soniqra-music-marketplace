@@ -82,3 +82,8 @@ Apply all files in `supabase/migrations` in filename order to a fresh Supabase p
 ## Creator Growth Studio
 
 The Growth Studio summarizes a creator's own catalogue, published genres, paid INR purchases, average verified sale value, top releases, and collaboration application outcomes. It intentionally does not fabricate plays, impressions, reach, conversion rates, or audience demographics; recommendations are transparent rule-based suggestions based on records currently available to the account. Revenue metrics include only purchases marked paid by the trusted payment workflow.
+
+
+## Admin Operations Center
+
+The staff-only operations view provides aggregate account/catalogue/moderation/challenge counts, a limited recent member directory without email addresses, and a read-only audit timeline. `platform_audit_events` is protected by RLS and staff-only SELECT; status-change events for releases, challenge submissions and contests are recorded by database triggers. Browser clients cannot insert audit events. Account suspension, role changes, balance edits and payment-state changes are intentionally not exposed in this panel; those require a dedicated trusted administrative backend.
