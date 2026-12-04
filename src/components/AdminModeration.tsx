@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useState } from 'react'
+import { CheckCircle2, LoaderCircle, Music2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+
+type ReviewTrack = {
+  id: string
+  title: string
+  description: string | null
+  genre: string | null
+  bpm: number | null
+  created_at: string
+  profiles: { display_name?: string; username?: string } | null
+}
+
+export default function AdminModeration({ userId }: { userId: string }) {
+  const [role, setRole] = useState<string | null>(null)
+  const [tracks, setTracks] = useState<ReviewTrack[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const load = useCallback(async () => {
+    if (!supabase) { setLoading(false); return }
+    setLoading(true); setError('')
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles').select('role').eq('id', userId).maybeSingle()
+    if (profileError) { setError(profileError.message); setLoading(false); return }
+    const currentRole = (profile as { role?: string } | null)?.role ?? null
+    setRole(currentRole)
+    if (currentRole !== 'admin' && currentRole !== 'moderator') {
+      setTracks([]); setLoading(false); return
+    }
+    const { data, error: queryError } = await supabase
+      .from('tracks')
+      .select('id,title,description,genre,bpm,created_at,profiles(display_name,username)')
+      .eq('status', 'under_review')
+      .order('created_at', { ascending: true })
+      .limit(100)
+    if (queryError) setError(queryError.message)
+    else setTracks((data ?? []) as ReviewTrack[])
+    setLoading(false)
+  }, [userId])
+
+  useEffect(() => { void load() }, [load])
+
+  const decide = async (track: ReviewTrack, status: 'published' | 'rejected') => {
+    if (!supabase) return
+    setBusyId(track.id); setError(''); setNotice('')
+    const { data, error: updateError } = await supabase.from('tracks')
+      .update({ status }).eq('id', track.id).eq('status', 'under_review').select('id').maybeSingle()
+    setBusyId(null)
+    if (updateError) { setError(updateError.message); return }
+    if (!data) { setError('This release was already reviewed or you no longer have permission. Refresh the queue.'); await load(); return }
+    setNotice(status === 'published' ? 'Release approved and published.' : 'Release rejected. The creator can see its review status.')
+    setTracks(current => current.filter(item => item.id !== track.id))
+  }
+
+  if (loading) return <section className="moderation-page"><div className="creator-loading"><LoaderCircle className="spin" size={20} /> Checking moderation access…</div></section>
+  if (role !== 'admin' && role !== 'moderator') return <section className="moderation-page"><div className="moderation-denied"><ShieldCheck size={28} /><h1>Moderation is restricted.</h1><p>This workspace is available only to authorized SONIQRA moderators and administrators. Your account has not been granted that role.</p></div></section>
+
+  return <section className="moderation-page">
+    <div className="moderation-heading"><div><div className="eyebrow"><ShieldCheck size={13} /> TRUST & SAFETY</div><h1>Release <em>moderation.</em></h1><p>Review creator submissions before they become visible in the public marketplace.</p></div><button className="outline-small" onClick={() => void load()}><RefreshCw size={13} /> Refresh queue</button></div>
+    <div className="moderation-summary"><strong>{tracks.length}</strong><span>SUBMISSIONS WAITING FOR REVIEW</span><small>Only approved releases are published to the marketplace.</small></div>
+    {notice && <div className="creator-notice"><CheckCircle2 size={16} />{notice}</div>}
+    {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
+    {tracks.length ? <div className="moderation-list">{tracks.map(track => <article className="moderation-card" key={track.id}>
+      <div className="moderation-card-icon"><Music2 size={20} /></div>
+      <div className="moderation-card-main"><div className="moderation-card-top"><strong>{track.title}</strong><span>{new Date(track.created_at).toLocaleDateString()}</span></div><p>{track.description || 'No description supplied.'}</p><div className="moderation-meta"><span>{track.profiles?.display_name || track.profiles?.username || 'Independent creator'}</span><span>{track.genre || 'Other'}</span>{track.bpm ? <span>{track.bpm} BPM</span> : null}</div></div>
+      <div className="moderation-actions"><button className="review-accept" disabled={busyId === track.id} onClick={() => void decide(track, 'published')}>{busyId === track.id ? <LoaderCircle className="spin" size={14} /> : <CheckCircle2 size={14} />} Approve</button><button className="review-decline" disabled={busyId === track.id} onClick={() => void decide(track, 'rejected')}><XCircle size={14} /> Reject</button></div>
+    </article>)}</div> : <div className="creator-empty"><ShieldCheck size={25} /><strong>The review queue is clear.</strong><span>New creator submissions will appear here.</span></div>}
+  </section>
+}
