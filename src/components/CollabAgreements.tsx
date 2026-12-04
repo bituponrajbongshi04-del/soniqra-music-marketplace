@@ -131,7 +131,7 @@ export default function CollabAgreements({ userId }: { userId: string }) {
     link.href = url
     link.download = 'soniqra-agreement-' + agreement.id.slice(0, 8) + '.txt'
     link.click()
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
   const pendingAgreements = useMemo(() => agreements.filter(item => !item.all_parties_approved), [agreements])
