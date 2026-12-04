@@ -14,3 +14,25 @@
 .market-notice{margin:0 0 13px;padding:10px 12px;border:1px solid #d5a95b35;background:#d5a95b0d;border-radius:7px;color:#e3c78f;font-size:9px;line-height:1.6}
 
 @media(max-width:760px){.topbar{position:relative}.top-search.mobile-search-open{position:absolute;left:54px;right:98px;top:13px;z-index:25;width:auto;height:38px;background:#14141f;border:1px solid var(--line);border-radius:8px;padding:0 10px}.top-search.mobile-search-open input{display:block;min-width:0;font-size:10px}.top-search.mobile-search-open kbd{display:none}}
+
+
+/* Crystal Collab Exchange — owner application inbox */
+.collab-inbox{margin:30px 0 24px;padding:20px;border:1px solid #a58aff2b;border-radius:13px;background:linear-gradient(145deg,#171622,#11111a)}
+.collab-inbox .collab-section-heading{margin:0 0 16px}
+.collab-application-list{display:grid;gap:10px}
+.collab-application-card{padding:14px;border:1px solid var(--line);border-radius:10px;background:#0f0f18}
+.collab-application-main{display:flex;align-items:center;gap:10px;min-width:0}
+.collab-application-main>div:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
+.collab-application-main strong{font-size:10px;overflow-wrap:anywhere}
+.collab-application-main small{font-size:8px;color:#858196;line-height:1.5}
+.application-status{font-size:7px;letter-spacing:.8px;text-transform:uppercase;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.application-pending{color:#e7c37d;background:#d5a95b14;border:1px solid #d5a95b30}
+.application-accepted{color:#9ce2ba;background:#52c58b16;border:1px solid #52c58b30}
+.application-declined{color:#e9a3a3;background:#df696914;border:1px solid #df696930}
+.collab-application-card>p{margin:12px 0 0 49px;color:#aaa6ba;font-size:10px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.collab-review-actions{display:flex;gap:8px;margin:12px 0 0 49px}
+.collab-review-actions button{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:6px;font:600 8px 'DM Sans';cursor:pointer}
+.review-accept{border:1px solid #52c58b45;background:#52c58b12;color:#a9e7c2}
+.review-decline{border:1px solid #df696945;background:#df696912;color:#e9a3a3}
+.collab-review-actions button:disabled{opacity:.5;cursor:wait}
+@media(max-width:760px){.collab-inbox{padding:14px 11px}.collab-application-card{padding:11px 9px}.collab-application-card>p,.collab-review-actions{margin-left:0}.collab-application-main{gap:8px}.application-status{font-size:6px;padding:4px 6px}}
