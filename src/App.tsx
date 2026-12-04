@@ -99,7 +99,7 @@ function App() {
           id: String(row.id), title: String(row.title ?? 'Untitled sound'),
           producer: profileValue?.display_name || profileValue?.username || 'Independent creator',
           genre: String(row.genre ?? 'Other'), bpm: Number(row.bpm ?? 0),
-          key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices.map(item => (item.price_cents ?? 0) / 100)) : 0,
+          key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices) : 0,
           hasLicenses: availableLicenses.length > 0, licenses: availableLicenses,
           image: coverPath.startsWith('http') ? coverPath : demoTracks[index % demoTracks.length].image,
           tag: index === 0 ? 'LATEST DROP' : 'CREATOR UPLOAD',
