@@ -14,7 +14,7 @@ export default function StorefrontDirectory() {
   const [error, setError] = useState('')
   const basePath = import.meta.env.BASE_URL
   const routeUsername = () => {
-    const path = window.location.pathname.startsWith(basePath) ? window.location.pathname.slice(basePath.length) : window.location.pathname.replace(/^\\/+/, '')
+    const path = window.location.pathname.startsWith(basePath) ? window.location.pathname.slice(basePath.length) : window.location.pathname.replace(/^\/+/, '')
     const parts = path.split('/').filter(Boolean)
     return parts[0] === 'store' && parts[1] ? decodeURIComponent(parts[1]) : null
   }
