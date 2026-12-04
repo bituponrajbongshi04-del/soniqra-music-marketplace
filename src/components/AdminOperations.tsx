@@ -23,12 +23,15 @@ export default function AdminOperations({userId}:{userId:string}){
   const current=(me as {role?:string}|null)?.role??null
   setRole(current)
   if(current!=='admin'&&current!=='moderator'){setLoading(false);return}
-  const [people,live,review,contests,audit]=await Promise.all([
+  const [people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending]=await Promise.all([
    client.from('profiles').select('id,username,display_name,role,created_at').order('created_at',{ascending:false}).limit(12),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','published'),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','under_review'),
    client.from('challenge_contests').select('id',{count:'exact',head:true}),
-   client.from('platform_audit_events').select('id,actor_id,event_type,entity_type,entity_id,summary,details,created_at').order('created_at',{ascending:false}).limit(25),\n   client.from('copyright_reports').select('id',{count:'exact',head:true}).eq('status','pending'),\n   client.from('copyright_reports').select('id',{count:'exact',head:true}).eq('status','reviewing'),\n   client.from('collab_agreements').select('id',{count:'exact',head:true}).eq('all_parties_approved',false)
+   client.from('platform_audit_events').select('id,actor_id,event_type,entity_type,entity_id,summary,details,created_at').order('created_at',{ascending:false}).limit(25),
+   client.from('copyright_reports').select('id',{count:'exact',head:true}).eq('status','pending'),
+   client.from('copyright_reports').select('id',{count:'exact',head:true}).eq('status','reviewing'),
+   client.from('collab_agreements').select('id',{count:'exact',head:true}).eq('all_parties_approved',false)
   ])
   if(people.error) setError('Member directory is not available to this staff role.')
   else{
@@ -43,7 +46,7 @@ export default function AdminOperations({userId}:{userId:string}){
   }
   if(audit.error) setError('Audit history is currently unavailable; other permitted summaries may still be shown.')
   else {const rows=(audit.data??[]) as AuditRow[];setEvents(rows);setCounts(v=>({...v,events:rows.length}))}
-  setCounts(v=>({...v,published:live.count??0,review:review.count??0,contests:contests.count??0,copyrightPending:audit[5].count??0,copyrightReviewing:audit[6].count??0,agreementsPending:audit[7].count??0}))
+  setCounts(v=>({...v,published:live.count??0,review:review.count??0,contests:contests.count??0,copyrightPending:copyrightPending.count??0,copyrightReviewing:copyrightReviewing.count??0,agreementsPending:agreementsPending.count??0}))
   setUpdated(new Date());setLoading(false)
  },[userId])
  useEffect(()=>{void load()},[load])
