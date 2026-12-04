@@ -116,6 +116,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   }, [loadProfile, loadSales, loadStorefront, loadSubscription, loadTracks])
 
 
+  const genreBreakdown = Object.entries(myTracks.reduce<Record<string, number>>((counts, track) => {
+    const name = track.genre?.trim() || 'Other'
+    counts[name] = (counts[name] || 0) + 1
+    return counts
+  }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5)
+  const latestReleases = myTracks.slice(0, 4)
   const storefrontAccess = Boolean(profile?.storefront_enabled && subscription && (
     (subscription.status === 'active' && (!subscription.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now())) ||
     (subscription.status === 'trialing' && !!subscription.current_period_end && new Date(subscription.current_period_end).getTime() > Date.now())
@@ -267,6 +273,13 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="creator-form-actions"><span>Only you can edit this storefront. Visitors can view it only while your subscription is active.</span><button className="primary-btn" type="submit" disabled={savingStorefront}>{savingStorefront ? 'Saving…' : 'Save storefront'}</button></div>
     </form>}
     <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div><div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div><div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
+    <section className="creator-catalogue-insights" aria-label="Catalogue insights">
+      <div className="creator-list-heading"><div><h2>Catalogue insights</h2><p>Live breakdown from your uploaded releases. No estimated streams or invented performance numbers.</p></div><Activity size={19} /></div>
+      <div className="creator-insights-grid">
+        <div className="creator-insight-panel"><div className="eyebrow">TOP GENRES</div>{genreBreakdown.length ? <div className="creator-genre-list">{genreBreakdown.map(([name, count]) => <div className="creator-genre-row" key={name}><div><span>{name}</span><strong>{count}</strong></div><div className="creator-genre-track"><i style={{ width: (count / myTracks.length * 100) + '%' }} /></div></div>)}</div> : <div className="creator-insight-empty">Your genre breakdown will appear after your first upload.</div>}</div>
+        <div className="creator-insight-panel"><div className="eyebrow">RECENT RELEASE ACTIVITY</div>{latestReleases.length ? <div className="creator-recent-list">{latestReleases.map(track => <div className="creator-recent-row" key={track.id}><span className="creator-recent-icon"><AudioLines size={14} /></span><div><strong>{track.title}</strong><small>{new Date(track.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</small></div><span className={'creator-release-status status-' + track.status}>{track.status.replace(/_/g, ' ')}</span></div>)}</div> : <div className="creator-insight-empty">Your latest uploads and their review status will appear here.</div>}</div>
+      </div>
+    </section>
     <div className="creator-sales">
       <div className="creator-list-heading"><div><h2>Verified sales activity</h2><p>Only verified paid INR purchase records are included here. Pending or failed payments never count as earnings.</p></div><strong className="sales-total">₹{(sales.reduce((sum, sale) => sum + (Number(sale.amount_cents) || 0), 0) / 100).toLocaleString('en-IN')}<small>Recent paid volume · last 50</small></strong></div>
       {sales.length ? <div className="creator-track-list">{sales.map(sale => <article key={sale.id} className="creator-track-row"><div className="creator-track-icon"><CheckCircle2 size={18} /></div><div className="creator-track-copy"><strong>{sale.track_licenses?.tracks?.title || 'Sound license purchase'}</strong><span>{(sale.track_licenses?.tier || 'License').toUpperCase()} · {new Date(sale.created_at).toLocaleDateString()}</span></div><strong className="sale-amount">{sale.currency === 'INR' ? '₹' : sale.currency + ' '}{(Number(sale.amount_cents) / 100).toLocaleString('en-IN')}</strong></article>)}</div> : <div className="creator-empty compact-empty"><CheckCircle2 size={23} /><strong>No verified sales yet.</strong><span>When a payment is confirmed, its sale will appear here automatically.</span></div>}
