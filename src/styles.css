@@ -800,3 +800,15 @@ select:focus-visible {
 .moderation-artwork-review img{display:block;max-width:100%;max-height:450px;width:auto;height:auto;object-fit:contain}
 .moderation-artwork-review>a:last-child{display:inline-flex;align-items:center;gap:6px;width:max-content;color:#c4b3ff;font-size:9px;text-decoration:none}
 @media(max-width:760px){.moderation-artwork-review>a:first-of-type{min-height:130px}.moderation-artwork-review img{max-height:320px}}
+
+
+/* Moderator workspace overview */
+.moderator-welcome{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0 14px;padding:16px 18px;border:1px solid #a991ff35;border-radius:12px;background:radial-gradient(ellipse at 90% 0%,#8061ff18,transparent 48%),#151420}
+.moderator-welcome>div{display:grid;gap:5px}.moderator-welcome strong{font:600 14px 'Space Grotesk';color:#f1edff}.moderator-welcome span{font-size:10px;line-height:1.6;color:#aaa5b9}
+.moderator-role-chip{flex:none;padding:7px 9px;border:1px solid #a991ff40;border-radius:20px;color:#c8b8ff!important;background:#a991ff0d;font-size:8px!important;font-weight:700;letter-spacing:.08em}
+.moderator-workload{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.moderator-workload>div{display:grid;gap:6px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#14131e}
+.moderator-workload span{font-size:8px;letter-spacing:.1em;color:#918ba5;font-weight:700}.moderator-workload strong{font:600 19px 'Space Grotesk';color:#f1edff}.moderator-workload small{font-size:9px;color:#908b9f}
+.moderator-checklist{display:grid;gap:8px;margin:14px 0 20px;padding:15px 17px;border:1px solid #ffffff13;border-radius:10px;background:#ffffff04}
+.moderator-checklist strong{font-size:11px;color:#e8e2f5;margin-bottom:2px}.moderator-checklist span{font-size:9px;line-height:1.5;color:#a49eb2}
+@media(max-width:600px){.moderator-welcome{align-items:flex-start;flex-direction:column}.moderator-workload{grid-template-columns:1fr}.moderator-workload>div{grid-template-columns:1fr auto;align-items:center}.moderator-workload small{grid-column:1/-1}}
