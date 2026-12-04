@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, AudioLines, LoaderCircle, Music2, Store } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowUpRight, AudioLines, LoaderCircle, Music2, Pause, Play, Store } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type StorefrontView = { tagline: string; banner_url: string | null; accent_color: string; social_links: Record<string, string> | null }
@@ -13,6 +13,8 @@ export default function StorefrontDirectory() {
   const [loading, setLoading] = useState(true)
   const [detailLoading, setDetailLoading] = useState(false)
   const [error, setError] = useState('')
+  const [previewing, setPreviewing] = useState<string | null>(null)
+  const previewAudio = useRef<HTMLAudioElement | null>(null)
   const basePath = import.meta.env.BASE_URL
   const routeUsername = () => {
     const path = window.location.pathname.startsWith(basePath) ? window.location.pathname.slice(basePath.length) : window.location.pathname.replace(/^\/+/, '')
@@ -37,6 +39,9 @@ export default function StorefrontDirectory() {
   const openCreator = useCallback(async (creator: Creator, updateUrl = true) => {
     if (!supabase) return
     if (updateUrl && creator.username) window.history.pushState({}, '', `${basePath}store/${encodeURIComponent(creator.username)}`)
+    previewAudio.current?.pause()
+    previewAudio.current = null
+    setPreviewing(null)
     setSelected(creator); setTracks([]); setDetailLoading(true); setError('')
     const { data, error: queryError } = await supabase
       .from('tracks')
@@ -56,7 +61,7 @@ export default function StorefrontDirectory() {
       const username = routeUsername()
       if (!username) { setSelected(null); setTracks([]); return }
       if (!supabase) return
-      const { data, error: queryError } = await supabase.from('profiles').select('id,username,display_name,bio,avatar_url,storefront_enabled,creator_storefronts(tagline,banner_url,accent_color)').eq('username', username).maybeSingle()
+      const { data, error: queryError } = await supabase.from('profiles').select('id,username,display_name,bio,avatar_url,storefront_enabled,creator_storefronts(tagline,banner_url,accent_color,social_links)').eq('username', username).maybeSingle()
       if (queryError) { setError(queryError.message); return }
       if (data) await openCreator(data as Creator, false)
       else { setSelected(null); setTracks([]); setError('This creator profile could not be found.') }
@@ -70,7 +75,7 @@ export default function StorefrontDirectory() {
 
   return <section className="storefront-page">
     {selected ? <>
-      <button className="storefront-back" onClick={() => { window.history.pushState({}, '', basePath); setSelected(null); setTracks([]); setError('') }}><ArrowLeft size={15} /> All creators</button>
+      <button className="storefront-back" onClick={() => { previewAudio.current?.pause(); previewAudio.current = null; setPreviewing(null); window.history.pushState({}, '', basePath); setSelected(null); setTracks([]); setError('') }}><ArrowLeft size={15} /> All creators</button>
       <div className="storefront-profile-hero" style={{ '--storefront-accent': selected.creator_storefronts?.[0]?.accent_color || '#a991ff' } as React.CSSProperties}><div className="storefront-avatar">{selected.avatar_url ? <img src={selected.avatar_url} alt="" /> : (selected.display_name || 'C').slice(0,1).toUpperCase()}</div><div className="storefront-profile-copy"><div className="eyebrow">{selected.storefront_enabled ? 'SONIQRA PRO STOREFRONT' : 'PUBLIC CREATOR PROFILE'}</div><h1>{selected.display_name}</h1><span>@{selected.username}</span><p>{selected.creator_storefronts?.[0]?.tagline || selected.bio || 'Independent creator on SONIQRA.'}</p></div><span className={selected.storefront_enabled ? 'storefront-state active' : 'storefront-state'}>{selected.storefront_enabled ? 'STOREFRONT ACTIVE' : 'PROFILE'}</span></div>
       {selected.storefront_enabled && selected.creator_storefronts?.[0]?.banner_url && /^https:\/\//i.test(selected.creator_storefronts[0].banner_url) && <div className="storefront-custom-banner" style={{ backgroundImage: 'linear-gradient(90deg,#0d0d16aa,#0d0d1666),url("' + selected.creator_storefronts[0].banner_url.replace(/"/g, '') + '")' }} />}
       {selected.storefront_enabled && selected.creator_storefronts?.[0]?.social_links && Object.entries(selected.creator_storefronts[0].social_links).filter(([key, value]) => ['instagram', 'youtube', 'tiktok', 'soundcloud'].includes(key) && typeof value === 'string' && /^https:\/\//i.test(value)).length > 0 && <nav className="storefront-social-links" aria-label="Creator social links">
@@ -81,7 +86,17 @@ export default function StorefrontDirectory() {
       {detailLoading ? <div className="creator-loading"><LoaderCircle className="spin" size={20} /> Loading releases…</div> : tracks.length ? <div className="storefront-track-list">{tracks.map(track => {
         const licenses = track.track_licenses.filter(license => license.is_available && license.tier !== 'custom' && license.price_cents > 0)
         const minPrice = licenses.length ? Math.min(...licenses.map(license => license.price_cents)) / 100 : null
-        return <article className="storefront-track-row" key={track.id}><div className="storefront-track-art">{track.cover_path ? <img src={track.cover_path} alt="" /> : <AudioLines size={20} />}</div><div className="storefront-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.musical_key || 'Key —'}</span></div><div className="storefront-track-price">{minPrice === null ? 'Ask creator' : 'From ₹' + minPrice.toLocaleString('en-IN')}<small>{licenses.length} license options</small></div>{track.preview_path && <a className="storefront-preview" href={track.preview_path} target="_blank" rel="noreferrer" aria-label={'Open preview for ' + track.title}><ArrowUpRight size={16} /></a>}</article>
+        return <article className="storefront-track-row" key={track.id}><div className="storefront-track-art">{track.cover_path ? <img src={track.cover_path} alt="" /> : <AudioLines size={20} />}</div><div className="storefront-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.musical_key || 'Key —'}</span></div><div className="storefront-track-price">{minPrice === null ? 'Ask creator' : 'From ₹' + minPrice.toLocaleString('en-IN')}<small>{licenses.length} license options</small></div>{track.preview_path && /^https:\/\//i.test(track.preview_path) && <button className={previewing === track.id ? 'storefront-preview is-playing' : 'storefront-preview'} onClick={() => {
+          if (previewing === track.id) { previewAudio.current?.pause(); previewAudio.current = null; setPreviewing(null); return }
+          previewAudio.current?.pause()
+          const audio = new Audio(track.preview_path!)
+          previewAudio.current = audio
+          audio.preload = 'metadata'
+          audio.onended = () => { setPreviewing(null); previewAudio.current = null }
+          audio.onerror = () => { setPreviewing(null); previewAudio.current = null; setError('This audio preview could not be played.') }
+          setPreviewing(track.id)
+          void audio.play().catch(() => { setPreviewing(null); previewAudio.current = null; setError('This audio preview could not be played.') })
+        }} aria-label={(previewing === track.id ? 'Pause preview for ' : 'Play preview for ') + track.title} title={previewing === track.id ? 'Pause preview' : 'Play preview'}>{previewing === track.id ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}</button>}</article>
       })}</div> : <div className="creator-empty"><Music2 size={25} /><strong>No published releases yet.</strong><span>Approved creator uploads will appear here.</span></div>}
       {!selected.storefront_enabled && <div className="storefront-upgrade-note"><Store size={17} /><span><strong>Personal storefront is not active.</strong> This is a public creator profile. A paid storefront becomes available only after a verified subscription.</span></div>}
     </> : <>
