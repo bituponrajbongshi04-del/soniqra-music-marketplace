@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import {
-  Activity, ArrowDownToLine, ArrowRight, AudioLines, BadgeCheck, Bell, Bookmark,
-  ChevronDown, CircleHelp, Disc3, Filter, Headphones, Heart, LayoutDashboard,
+  Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
+  ChevronDown, CircleHelp, Disc3, Heart, LayoutDashboard,
   Menu, MessageCircle, Mic2, Music2, Play, Plus, Search, Settings2, ShoppingBag,
   SlidersHorizontal, Sparkles, Store, UploadCloud, Users, Wallet, X
 } from 'lucide-react'
@@ -21,7 +21,7 @@ type Track = {
 const tracks: Track[] = [
   { id: 1, title: 'MIDNIGHT RUN', producer: 'prod. by kxro', genre: 'Trap', bpm: 142, key: 'F min', price: 29, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85', tag: 'TRENDING' },
   { id: 2, title: 'NEON HEARTS', producer: 'Luca Saint', genre: 'R&B', bpm: 94, key: 'C min', price: 35, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=-25', tag: 'NEW DROP' },
-  { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: ig, key: 'D min', price: 25, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'HOT' },
+  { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: 136, key: 'D min', price: 25, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'HOT' },
   { id: 4, title: 'SLOW MOTION', producer: 'Mila Beats', genre: 'Afro', bpm: 108, key: 'A min', price: 32, image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=700&q=85', tag: 'EDITOR PICK' },
   { id: 5, title: 'BLUE LIGHTS', producer: 'Juno.wav', genre: 'R&B', bpm: 88, key: 'E♭ maj', price: 39, image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=700&q=85', tag: 'NEW DROP' },
   { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 27, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'TRENDING' },
