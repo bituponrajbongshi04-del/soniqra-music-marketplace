@@ -208,6 +208,11 @@
 .creator-plan-card>small{font-size:8px;color:#c6ad7b;max-width:240px;line-height:1.5}
 .creator-plan-card .storefront-state{justify-self:start}
 .storefront-custom-banner{height:155px;margin:16px 0 22px;border-radius:12px;border:1px solid #ffffff20;background-position:center;background-size:cover}
+.storefront-social-links{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 22px}
+.storefront-social-links a{display:inline-flex;align-items:center;gap:6px;padding:8px 11px;border:1px solid color-mix(in srgb,var(--storefront-accent,#a991ff) 38%,transparent);border-radius:999px;background:color-mix(in srgb,var(--storefront-accent,#a991ff) 9%,#11111a);color:#e8e2fb;font-size:9px;font-weight:700;text-decoration:none;transition:background .18s,border-color .18s,transform .18s}
+.storefront-social-links a:hover{background:color-mix(in srgb,var(--storefront-accent,#a991ff) 18%,#11111a);transform:translateY(-1px)}
+.storefront-design-preview-socials{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.storefront-design-preview-socials span{padding:5px 8px;border:1px solid color-mix(in srgb,var(--storefront-preview-accent) 42%,transparent);border-radius:999px;color:#e5dcff;font-size:8px}
 @media(max-width:760px){.creator-plan-card{align-items:flex-start;flex-direction:column;gap:8px}.storefront-custom-banner{height:115px}}
 
 /* Private collaboration workspaces */
