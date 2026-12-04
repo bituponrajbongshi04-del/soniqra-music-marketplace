@@ -22,7 +22,9 @@ function classifyText(value: unknown): boolean | null {
   return null;
 }
 function parseScore(value: string): number | null {
-  const m = value.match(/(?:confidence|probability|score)\s*[:=]\s*(\d+(?:\.\d+)?)\s*%?/i);
+  // Orphea's observed result format: "Human-Made — 99% human".
+  const humanMatch = value.match(/(\d+(?:\.\d+)?)\s*%\s*human\b/i);
+  const m = humanMatch ?? value.match(/(?:confidence|probability|score)\s*[:=]\s*(\d+(?:\.\d+)?)\s*%?/i);
   if (!m) return null;
   const n = Number(m[1]);
   if (!Number.isFinite(n)) return null;
