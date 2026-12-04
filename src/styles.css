@@ -490,3 +490,8 @@ select:focus-visible {
 .storefront-design-preview p{margin:0;color:#e0d9ee;font-size:11px}
 .storefront-design-preview>small{color:#91899f;font-size:9px}
 @media(max-width:520px){.storefront-design-preview-banner{min-height:88px;padding:10px}.storefront-design-preview-live{font-size:7px}}
+
+
+.storefront-profile-hero{border-color:color-mix(in srgb,var(--storefront-accent,#a991ff) 42%,transparent);background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--storefront-accent,#a991ff) 22%,transparent),transparent 48%),#151420}
+.storefront-profile-hero .storefront-avatar{outline:2px solid color-mix(in srgb,var(--storefront-accent,#a991ff) 58%,transparent);outline-offset:3px}
+.storefront-profile-hero .storefront-state.active{border-color:color-mix(in srgb,var(--storefront-accent,#a991ff) 50%,transparent)}
