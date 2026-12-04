@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AuthModal from './components/AuthModal'
+import ThemedSelect from './components/ThemedSelect'
 import CopyrightReportModal from './components/CopyrightReportModal'
 import LegalModal, { type LegalSection } from './components/LegalModal'
 import CreatorDashboard from './components/CreatorDashboard'
@@ -318,7 +319,7 @@ function App() {
               <div className="genre-pills">{genres.map(item => <button key={item} className={genre === item ? 'genre-pill selected' : 'genre-pill'} onClick={() => setGenre(item)}>{item}</button>)}</div>
               <button className={showFilters ? 'filter-button filter-active' : 'filter-button'} onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={15} /> Filters</button>
             </div>
-            {showFilters && <div className="filter-panel"><label>Sort by<select value={sortBy} onChange={event => setSortBy(event.target.value)}><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="tempo">Tempo</option></select></label><label>Tempo<select value={tempoRange} onChange={event => setTempoRange(event.target.value)}><option value="any">Any BPM</option><option value="slow">Slow · 30–100</option><option value="mid">Mid · 101–130</option><option value="fast">Fast · 131+</option></select></label></div>}
+            {showFilters && <div className="filter-panel"><label>Sort by<ThemedSelect value={sortBy} onChange={setSortBy} options={[{value:"newest",label:"Newest"},{value:"price-low",label:"Price: low to high"},{value:"price-high",label:"Price: high to low"},{value:"tempo",label:"Tempo"}]}/></label><label>Tempo<ThemedSelect value={tempoRange} onChange={setTempoRange} options={[{value:"any",label:"Any BPM"},{value:"slow",label:"Slow · 30–100"},{value:"mid",label:"Mid · 101–130"},{value:"fast",label:"Fast · 131+"}]}/></label></div>}
             {catalogueMessage && <div className="market-notice" role="status">{catalogueMessage}</div>}
             <div className="track-grid">
               {filtered.map(track => <article className="track-card" key={track.id}>
@@ -329,7 +330,7 @@ function App() {
                   <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : track.previewUrl ? 'AUDIO PREVIEW' : 'PREVIEW PENDING'}</span>
                 </div>
                 <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p>{track.producer} <BadgeCheck size={12} /></p></div><strong>{track.hasLicenses ? `₹${track.price}` : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
-                  <div className="license-select-row"><label htmlFor={`license-${track.id}`}>LICENSE</label><select id={`license-${track.id}`} value={selectedLicenses[String(track.id)] || track.licenses?.[0]?.id || ''} onChange={event => setSelectedLicenses(current => ({ ...current, [String(track.id)]: event.target.value }))} disabled={!track.licenses?.length}>{(track.licenses ?? []).map(license => <option key={license.id} value={license.id}>{license.tier.toUpperCase()} · ₹{license.price.toLocaleString('en-IN')}</option>)}</select></div>
+                  <div className="license-select-row"><label htmlFor={`license-${track.id}`}>LICENSE</label><ThemedSelect value={selectedLicenses[String(track.id)] || track.licenses?.[0]?.id || ''} onChange={value => setSelectedLicenses(current => ({ ...current, [String(track.id)]: value }))} disabled={!track.licenses?.length} options={(track.licenses ?? []).map(license => ({value:license.id,label:license.tier.toUpperCase() + ' · ₹' + license.price.toLocaleString('en-IN')}))}/></div>
                   <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses} onClick={() => addToCart(track)}>{!track.hasLicenses ? 'No license' : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button>{isTrackUuid(track.id) && <button className="report-track-btn" onClick={() => userId ? setReportTrack({ id: String(track.id), title: track.title }) : setAuthOpen(true)} title="Report copyright or licensing issue"><Flag size={12}/> Report</button>}</div>
                 </div>
               </article>)}
