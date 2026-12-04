@@ -5,9 +5,9 @@ import CollabExchange from './components/CollabExchange'
 import StorefrontDirectory from './components/StorefrontDirectory'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
-  Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
-  ChevronDown, CircleHelp, Disc3, Heart, LayoutDashboard,
-  Menu, Mic2, Play, Search, Settings2, ShoppingBag,
+  Activity, ArrowRight, AudioLines, BadgeCheck,
+  ChevronDown, CircleHelp, Heart, LayoutDashboard,
+  Menu, Mic2, Play, Search, ShoppingBag,
   SlidersHorizontal, Sparkles, Store, Users
 } from 'lucide-react'
 
@@ -171,8 +171,8 @@ function App() {
         </nav>
         <div className="side-label explore-label">EXPLORE</div>
         <nav className="side-nav">
-          <button className="nav-link" onClick={() => { setGenre('All sounds'); setActiveNav('Beats') }}><Disc3 size={18} /><span>Sound kits</span></button>
-          <button className="nav-link" onClick={() => setActiveNav('Artists')}><Mic2 size={18} /><span>Artists</span></button>
+          <button className="nav-link" onClick={() => { setGenre('All sounds'); setActiveNav('Beats') }}><AudioLines size={18} /><span>Browse beats</span></button>
+          <button className="nav-link" onClick={() => setActiveNav('Storefronts')}><Mic2 size={18} /><span>Creators</span></button>
           <button className="nav-link" onClick={() => setActiveNav('Storefronts')}><Store size={18} /><span>Storefronts</span></button>
         </nav>
         <div className="sidebar-bottom">
@@ -180,10 +180,9 @@ function App() {
             <div className="upgrade-icon"><Sparkles size={17} /></div>
             <strong>Make it yours.</strong>
             <p>Launch your own creator storefront and grow your sound.</p>
-            <button onClick={() => setActiveNav('Plans')}>Explore SONIQRA Pro <ArrowRight size={14} /></button>
+            <button onClick={() => setActiveNav('My dashboard')}>Open creator studio <ArrowRight size={14} /></button>
           </div>
           <button className="nav-link" onClick={() => setAuthOpen(true)}><CircleHelp size={18} /><span>{userEmail ? 'Account settings' : 'Sign in / Sign up'}</span></button>
-          <button className="nav-link" onClick={() => setAuthOpen(true)}><Settings2 size={18} /><span>Account settings</span></button>
           <div className="profile-mini">
             <div className="avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><div><strong>{userEmail || 'Iced Zeno'}</strong><small>{userEmail ? 'Signed-in account' : 'Preview profile'}</small></div><ChevronDown size={15} />
           </div>
@@ -197,8 +196,7 @@ function App() {
           <button className="mobile-menu-btn icon-button" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu size={20} /></button>
           <div className="breadcrumb">Marketplace <span>/</span> <strong>{activeNav}</strong></div>
           <div className="top-actions">
-            <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /><kbd>⌘ K</kbd></label>
-            <button className="icon-button notification-btn" aria-label="Notifications not enabled yet" title="Notifications will be enabled in a later release" disabled><Bell size={18} /></button>
+            <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /></label>
             <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{cart.length}</b></button>
             <button className="user-pill" onClick={() => setAuthOpen(true)} aria-label="Account"><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
           </div>
