@@ -1,0 +1,131 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Activity, AudioLines, CheckCircle2, FileAudio, ImagePlus, LoaderCircle, Music2, Plus, UploadCloud } from 'lucide-react'
+import type { User } from '@supabase/supabase-js'
+import { supabase } from '../lib/supabase'
+
+type CreatorTrack = { id: string; title: string; genre: string | null; bpm: number | null; status: string; created_at: string }
+type Tier = 'mp3' | 'wav' | 'premium' | 'trackout' | 'exclusive' | 'custom'
+const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string }> = [
+  { id: 'mp3', label: 'MP3 License', defaultPrice: '499', hint: 'MP3 delivery' },
+  { id: 'wav', label: 'WAV License', defaultPrice: '999', hint: 'High-quality WAV' },
+  { id: 'trackout', label: 'Trackout License', defaultPrice: '1999', hint: 'WAV stems / trackouts' },
+]
+
+export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded: () => void; onSignIn: () => void }) {
+  const [user, setUser] = useState<User | null>(null)
+  const [myTracks, setMyTracks] = useState<CreatorTrack[]>([])
+  const [loading, setLoading] = useState(true)
+  const [uploading, setUploading] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [genre, setGenre] = useState('Trap')
+  const [bpm, setBpm] = useState('140')
+  const [musicalKey, setMusicalKey] = useState('C min')
+  const [preview, setPreview] = useState<File | null>(null)
+  const [original, setOriginal] = useState<File | null>(null)
+  const [cover, setCover] = useState<File | null>(null)
+  const [prices, setPrices] = useState<Record<Tier, string>>({ mp3: '499', wav: '999', premium: '1499', trackout: '1999', exclusive: '9999', custom: '0' })
+  const [selectedTiers, setSelectedTiers] = useState<Tier[]>(['mp3', 'wav', 'trackout'])
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+
+  const loadTracks = useCallback(async (creatorId: string) => {
+    if (!supabase) return
+    const { data, error: queryError } = await supabase.from('tracks').select('id,title,genre,bpm,status,created_at').eq('creator_id', creatorId).order('created_at', { ascending: false })
+    if (queryError) setError(queryError.message)
+    else setMyTracks((data ?? []) as CreatorTrack[])
+  }, [])
+
+  useEffect(() => {
+    if (!supabase) { setLoading(false); return }
+    let alive = true
+    const client = supabase
+    void client.auth.getUser().then(async ({ data }) => {
+      if (!alive) return
+      setUser(data.user)
+      if (data.user) await loadTracks(data.user.id)
+      if (alive) setLoading(false)
+    })
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+      if (session?.user) void loadTracks(session.user.id)
+      else setMyTracks([])
+    })
+    return () => { alive = false; listener.subscription.unsubscribe() }
+  }, [loadTracks])
+
+  const submitUpload = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!supabase || !user) { onSignIn(); return }
+    if (!title.trim()) { setError('Please enter a track title.'); return }
+    if (!preview || !original || !cover) { setError('Add an audio preview, original audio file and cover image.'); return }
+    if (!preview.type.startsWith('audio/') || !original.type.startsWith('audio/')) { setError('Preview and original files must be audio files.'); return }
+    if (!cover.type.startsWith('image/')) { setError('Cover must be an image file.'); return }
+    if (preview.size > 30 * 1024 * 1024 || original.size > 500 * 1024 * 1024 || cover.size > 10 * 1024 * 1024) { setError('File size limit: preview 30 MB, original 500 MB, cover 10 MB.'); return }
+    if (!selectedTiers.length) { setError('Select at least one license tier.'); return }
+    for (const tier of selectedTiers) if (tier !== 'custom' && (!Number.isFinite(Number(prices[tier])) || Number(prices[tier]) < 1)) { setError('Enter a valid price for every selected license.'); return }
+
+    const uploaded: Array<{ bucket: string; path: string }> = []
+    let createdTrackId: string | null = null
+    setUploading(true); setError(''); setNotice('Uploading your files securely…')
+    try {
+      const upload = async (bucket: string, file: File) => {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+        const path = user.id + '/' + crypto.randomUUID() + '-' + safeName
+        const { error: storageError } = await supabase!.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false })
+        if (storageError) throw storageError
+        uploaded.push({ bucket, path })
+        return path
+      }
+      const [previewPath, originalPath, coverPath] = await Promise.all([
+        upload('track-previews', preview), upload('track-originals', original), upload('track-covers', cover),
+      ])
+      const coverUrl = supabase.storage.from('track-covers').getPublicUrl(coverPath).data.publicUrl
+      const previewUrl = supabase.storage.from('track-previews').getPublicUrl(previewPath).data.publicUrl
+      const { data: track, error: insertError } = await supabase.from('tracks').insert({
+        creator_id: user.id, title: title.trim(), description: description.trim() || null,
+        genre, bpm: bpm ? Number(bpm) : null, musical_key: musicalKey.trim() || null,
+        status: 'draft', preview_path: previewUrl, original_path: originalPath, cover_path: coverUrl,
+      }).select('id').single()
+      if (insertError) throw insertError
+      createdTrackId = track.id
+      const licenseRows = selectedTiers.map(tier => ({
+        track_id: track.id, tier, price_cents: tier === 'custom' ? 0 : Math.round(Number(prices[tier]) * 100),
+        terms: tier === 'custom' ? 'Custom license terms to be agreed in writing before purchase.' : tiers.find(item => item.id === tier)?.hint ?? 'License terms supplied by creator.',
+      }))
+      const { error: licenseError } = await supabase.from('track_licenses').insert(licenseRows)
+      if (licenseError) throw licenseError
+      const { error: reviewError } = await supabase.from('tracks').update({ status: 'under_review' }).eq('id', track.id)
+      if (reviewError) throw reviewError
+      setNotice('Upload received. Your track is now submitted for review.')
+      setTitle(''); setDescription(''); setPreview(null); setOriginal(null); setCover(null)
+      setShowForm(false)
+      await loadTracks(user.id)
+      onUploaded()
+    } catch (cause) {
+      if (createdTrackId) await supabase.from('tracks').delete().eq('id', createdTrackId)
+      await Promise.all(uploaded.map(file => supabase!.storage.from(file.bucket).remove([file.path])))
+      setNotice('')
+      setError(cause instanceof Error ? cause.message : 'Upload failed. Please retry.')
+    } finally { setUploading(false) }
+  }
+
+  if (loading) return <section className="creator-page"><div className="creator-loading"><LoaderCircle className="spin" size={22} /> Loading your studio…</div></section>
+  if (!user) return <section className="creator-page"><div className="creator-header"><div className="eyebrow">SONIQRA CREATOR STUDIO</div><h1>Your sound.<br /><em>Your business.</em></h1><p>Sign in to upload tracks, manage licenses and follow every release from one workspace.</p><button className="primary-btn" onClick={onSignIn}>Sign in to creator studio <AudioLines size={16} /></button></div></section>
+
+  return <section className="creator-page">
+    <div className="creator-heading-row"><div><div className="eyebrow"><span className="pulse-dot" /> CREATOR WORKSPACE</div><h1>Your creator <em>studio.</em></h1><p>Manage releases, submit new sounds and keep your catalogue moving.</p></div><button className="primary-btn" onClick={() => { setShowForm(value => !value); setError(''); setNotice('') }}><Plus size={16} /> Upload a sound</button></div>
+    <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div><div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div><div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
+    {notice && <div className="creator-notice"><CheckCircle2 size={17} />{notice}</div>}{error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
+    {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
+      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. Preview and cover art are served separately.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
+      <div className="creator-form-grid"><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<select value={genre} onChange={event => setGenre(event.target.value)}>{['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item => <option key={item}>{item}</option>)}</select></label><label>BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key<input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
+      <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 500 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP (max 10 MB)'}</span><input type="file" accept="image/*" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
+      <div className="license-builder"><div className="eyebrow">LICENSE OPTIONS · PRICES IN INR</div><div className="license-options">{tiers.map(tier => <label key={tier.id} className="license-option"><input type="checkbox" checked={selectedTiers.includes(tier.id)} onChange={event => setSelectedTiers(current => event.target.checked ? [...current, tier.id] : current.filter(item => item !== tier.id))} /><span>{tier.label}</span>{tier.id === 'custom' ? <small>Custom quote</small> : <input aria-label={tier.label + ' price in rupees'} type="number" min="1" value={prices[tier.id]} onChange={event => setPrices(current => ({ ...current, [tier.id]: event.target.value }))} />}</label>)}</div></div>
+      <div className="creator-form-actions"><span>Uploads enter review first; only approved tracks become public.</span><button className="primary-btn" type="submit" disabled={uploading}>{uploading ? <><LoaderCircle className="spin" size={16} /> Uploading…</> : <><UploadCloud size={16} /> Submit for review</>}</button></div>
+    </form>}
+    <div className="creator-list-heading"><div><h2>Your releases</h2><p>Review the current status of each upload.</p></div><Activity size={19} /></div>
+    {myTracks.length ? <div className="creator-track-list">{myTracks.map(track => <article key={track.id} className="creator-track-row"><div className="creator-track-icon"><AudioLines size={19} /></div><div className="creator-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span></div><span className={'status-pill status-' + track.status}>{track.status.replace('_', ' ')}</span></article>)}</div> : <div className="creator-empty"><AudioLines size={25} /><strong>Your catalogue starts here.</strong><span>Upload your first beat, song or sound kit.</span><button onClick={() => setShowForm(true)}>Upload first sound <Plus size={14} /></button></div>}
+  </section>
+}
