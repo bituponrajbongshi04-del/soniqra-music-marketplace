@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AuthModal from './components/AuthModal'
 import CopyrightReportModal from './components/CopyrightReportModal'
+import LegalModal, { type LegalSection } from './components/LegalModal'
 import CreatorDashboard from './components/CreatorDashboard'
 import CollabExchange from './components/CollabExchange'
 import StorefrontDirectory from './components/StorefrontDirectory'
@@ -60,6 +61,7 @@ function App() {
   const [userId, setUserId] = useState<string | null>(null)
   const [userRole, setUserRole] = useState<string | null>(null)
   const [reportTrack, setReportTrack] = useState<{ id: string; title: string } | null>(null)
+  const [legalSection, setLegalSection] = useState<LegalSection | null>(null)
   const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
   const [authOpen, setAuthOpen] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
   const [catalogueMessage, setCatalogueMessage] = useState('')
@@ -329,9 +331,10 @@ function App() {
           </section>
         </> : activeNav === 'Notifications' ? <NotificationsCenter userId={userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} license(s) selected. Review the license and price before checkout.` : 'Your cart is waiting for its first sound.'}</p>{cart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{cart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t) return null; const license = t.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t.price; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{t.title} <small>by {t.producer} · {(item.tier || license?.tier || 'License').toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button></div> })}<div className="cart-checkout-note"><strong>Secure checkout is being built.</strong><span>No payment is taken and no download is issued from this preview cart.</span></div></section> : activeNav === 'Storefronts' ? <StorefrontDirectory /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
 
-        <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#copyright">Copyright</a></span></footer>
+        <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><button type="button" onClick={() => setLegalSection('terms')}>Terms</button><button type="button" onClick={() => setLegalSection('privacy')}>Privacy</button><button type="button" onClick={() => setLegalSection('copyright')}>Copyright</button></span></footer>
       </main>
 
+      {legalSection && <LegalModal section={legalSection} onClose={() => setLegalSection(null)} />}
       {reportTrack && userId && <CopyrightReportModal trackId={reportTrack.id} trackTitle={reportTrack.title} userId={userId} onClose={() => setReportTrack(null)} />}
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => setUserEmail(null)} passwordRecovery={passwordRecovery} onPasswordUpdated={() => { setPasswordRecovery(false); setAuthOpen(false); window.history.replaceState({}, document.title, window.location.pathname) }} />}
     </div>
