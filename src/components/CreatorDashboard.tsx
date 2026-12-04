@@ -90,6 +90,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       .select('id,buyer_id,amount_cents,currency,created_at,track_licenses(tier,tracks(title))')
       .eq('creator_id', creatorId)
       .eq('payment_status', 'paid')
+      .eq('currency', 'INR')
       .order('created_at', { ascending: false })
       .limit(50)
     if (queryError) { setError('Verified sales could not be loaded. Please refresh your studio.'); return }
@@ -239,7 +240,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     </form>}
     <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div><div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div><div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
     <div className="creator-sales">
-      <div className="creator-list-heading"><div><h2>Verified sales activity</h2><p>Only paid purchase records are included. Pending or failed payments never count as earnings.</p></div><strong className="sales-total">₹{(sales.reduce((sum, sale) => sum + (Number(sale.amount_cents) || 0), 0) / 100).toLocaleString('en-IN')}<small>Recent paid volume · last 50</small></strong></div>
+      <div className="creator-list-heading"><div><h2>Verified sales activity</h2><p>Only verified paid INR purchase records are included here. Pending or failed payments never count as earnings.</p></div><strong className="sales-total">₹{(sales.reduce((sum, sale) => sum + (Number(sale.amount_cents) || 0), 0) / 100).toLocaleString('en-IN')}<small>Recent paid volume · last 50</small></strong></div>
       {sales.length ? <div className="creator-track-list">{sales.map(sale => <article key={sale.id} className="creator-track-row"><div className="creator-track-icon"><CheckCircle2 size={18} /></div><div className="creator-track-copy"><strong>{sale.track_licenses?.tracks?.title || 'Sound license purchase'}</strong><span>{(sale.track_licenses?.tier || 'License').toUpperCase()} · {new Date(sale.created_at).toLocaleDateString()}</span></div><strong className="sale-amount">{sale.currency === 'INR' ? '₹' : sale.currency + ' '}{(Number(sale.amount_cents) / 100).toLocaleString('en-IN')}</strong></article>)}</div> : <div className="creator-empty compact-empty"><CheckCircle2 size={23} /><strong>No verified sales yet.</strong><span>When a payment is confirmed, its sale will appear here automatically.</span></div>}
     </div>
     {notice && <div className="creator-notice"><CheckCircle2 size={17} />{notice}</div>}{error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
