@@ -154,9 +154,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         if (scanError) throw scanError
         const status = data?.status as string | undefined
         if (status === 'flagged') {
-          setNotice('AI-generated audio was detected. This release remains private and cannot be submitted.')
-          await loadTracks(user.id)
-          return
+          setNotice('The experimental detector flagged this audio. It will go to a moderator for a human decision; the detector alone will not decide the release.')
         }
         if (status === 'pending') {
           setNotice('AI screening is still processing. Check again shortly.')
@@ -172,7 +170,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       const { error: submitError } = await supabase.from('tracks').update({ status: 'under_review' })
         .eq('id', trackId).eq('creator_id', user.id).in('status', ['draft', 'rejected'])
       if (submitError) throw submitError
-      setNotice('AI audio screening passed. Your release has been submitted for moderation.')
+      setNotice('Preliminary AI screening completed. Your release is now with a human moderator; a detector result is not proof of authorship.')
       await loadTracks(user.id)
       onUploaded()
     } catch (cause) {
@@ -414,17 +412,17 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       setUploadStep(6); setNotice('Screening the original audio for AI-generated music…')
       const { data: screening, error: screeningError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: track.id } })
       if (screeningError) throw screeningError
-      if (screening?.status !== 'clear') {
+      if (!['clear', 'flagged'].includes(screening?.status)) {
         setTitle(''); setDescription(''); setPreview(null); setOriginal(null); setCover(null)
         setShowForm(false)
-        setNotice(screening?.message || (screening?.status === 'flagged'
-          ? 'AI-generated audio detected. Your release is blocked and remains a private draft.'
-          : 'AI screening did not pass yet. Your release remains a private draft; retry the scan from Your releases.'))
+        setNotice(screening?.message || 'The preliminary detector could not complete. Your release remains a private draft; retry the scan from Your releases.')
         await loadTracks(user.id)
         onUploaded()
         return
       }
-      setNotice('AI screening passed. Submitting your release for moderation…')
+      setNotice(screening.status === 'flagged'
+        ? 'The experimental detector flagged this audio. Sending it to a human moderator for a decision…'
+        : 'Preliminary scan complete. Sending your release to a human moderator…')
       const { error: reviewError } = await supabase.from('tracks').update({ status: 'under_review' }).eq('id', track.id)
       if (reviewError) throw reviewError
       setNotice('Upload received. Your track is now submitted for review.')
@@ -504,7 +502,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="creator-form-actions"><span>Original audio and license pricing stay unchanged.</span><button className="primary-btn" type="submit" disabled={savingRelease}>{savingRelease ? 'Saving changes…' : 'Save & submit for review'}</button></div>
     </form>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
-      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. AI music screening runs before a release can enter moderation.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
+      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. An experimental AI detector provides a preliminary signal only; every release must pass human moderation.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
+      <div className="creator-ai-screening-note ai-screening-pending" role="note"><strong>Important: AI detection is not definitive</strong><span>Orphea can miss AI-generated music, including some Suno outputs. A “human-made” score is not proof. SONIQRA moderators make the final publication decision.</span></div>
       <div className="creator-form-grid"><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key<input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
       <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP (max 10 MB)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
       {coverPreviewUrl && <div className="creator-artwork-preview"><img src={coverPreviewUrl} alt="Selected release cover preview" /><div><strong>Artwork preview</strong><span>{cover?.name} · {cover ? (cover.size / (1024 * 1024)).toFixed(2) + ' MB' : ''}</span><button type="button" className="outline-small" onClick={() => setCover(null)}>Remove artwork</button></div></div>}
@@ -536,21 +535,21 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                  </div>
                  {aiScreenings[track.id] && (
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
-                     <strong>{aiScreenings[track.id].status === 'clear' ? 'AI audio check passed' : aiScreenings[track.id].status === 'flagged' ? 'AI-generated audio detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
+                     <strong>{aiScreenings[track.id].status === 'clear' ? 'Preliminary scan: no AI flag' : aiScreenings[track.id].status === 'flagged' ? 'Preliminary scan: possible AI detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
                      <span>{aiScreenings[track.id].status === 'clear'
-                       ? 'Automated screening did not flag this master.'
+                       ? 'Orphea did not flag this master, but it can miss AI music (including some Suno tracks). This is not proof of human authorship. Every release still requires human moderation.'
                        : aiScreenings[track.id].status === 'flagged'
-                         ? 'Submission is blocked. If you believe this is incorrect, contact SONIQRA support for a manual review.'
+                         ? 'The detector raised a possible AI flag. A human moderator will review it before any publication decision.'
                          : aiScreenings[track.id].status === 'pending'
                            ? 'The detector is still processing. Check again shortly.'
                            : aiScreenings[track.id].status === 'error'
                              ? 'The detector could not complete. This release stays private until a scan succeeds.'
                              : 'This release predates automated screening. Run a scan before resubmitting it.'}
                      </span>
-                     {aiScreenings[track.id].ai_score !== null && <small>Detector score: {(aiScreenings[track.id].ai_score! * 100).toFixed(1)}%</small>}
+                     {aiScreenings[track.id].ai_score !== null && <small>Experimental detector estimate: {(aiScreenings[track.id].ai_score! * 100).toFixed(1)}% · not proof</small>}
                    </div>
                  )}
-                 {['draft', 'rejected'].includes(track.status) && aiScreenings[track.id]?.status !== 'flagged' && (
+                 {['draft', 'rejected'].includes(track.status) && (
                    <div className="creator-ai-screening-action">
                      <button type="button" className="outline-small" disabled={scanningTrackId === track.id || !!scanningTrackId} onClick={() => void runAiScan(track.id)}>
                        {scanningTrackId === track.id ? 'Please wait…' : aiScreenings[track.id]?.status === 'clear' ? 'Submit for review' : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan'}
