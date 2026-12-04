@@ -9,6 +9,56 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      html, body { min-height: 100%; margin: 0; background: #090910; }
+      #root { min-height: 100vh; }
+    </style>
+    <script>
+      (() => {
+        let shown = false;
+        const showStartupFailure = (detail) => {
+          if (shown) return;
+          shown = true;
+          const root = document.getElementById('root');
+          if (!root || root.childElementCount > 0) return;
+          const panel = document.createElement('main');
+          panel.style.cssText = 'min-height:100vh;box-sizing:border-box;padding:12vh 22px 40px;background:#090910;color:#f5f4fb;font:15px system-ui,sans-serif';
+          const card = document.createElement('section');
+          card.style.cssText = 'max-width:680px;margin:auto;padding:26px;border:1px solid #ffffff25;border-radius:18px;background:#14131f';
+          const heading = document.createElement('h1');
+          heading.textContent = 'SONIQRA could not start';
+          heading.style.cssText = 'font-size:26px;margin:0 0 12px';
+          const message = document.createElement('p');
+          message.textContent = 'The page loaded, but its app script did not start correctly. Please share this diagnostic with support:';
+          message.style.cssText = 'color:#aaa6bc;line-height:1.6';
+          const error = document.createElement('pre');
+          error.textContent = String(detail || 'The app did not mount within 10 seconds.');
+          error.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;background:#090910;border-radius:10px;padding:14px;color:#ffb8c1;font-size:13px';
+          const retry = document.createElement('button');
+          retry.textContent = 'Reload SONIQRA';
+          retry.onclick = () => window.location.reload();
+          retry.style.cssText = 'border:0;border-radius:9px;padding:12px 18px;color:white;background:#7658d8;font-weight:700';
+          card.append(heading, message, error, retry);
+          panel.append(card);
+          root.replaceChildren(panel);
+        };
+        window.addEventListener('error', event => {
+          if (event.target && event.target !== window) {
+            showStartupFailure('Failed to load a page asset: ' + (event.target.src || event.target.href || event.target.tagName));
+          } else {
+            showStartupFailure(event.message || 'A JavaScript startup error occurred.');
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', event => {
+          const reason = event.reason;
+          showStartupFailure(reason && reason.message ? reason.message : String(reason || 'Unhandled startup rejection.'));
+        });
+        window.setTimeout(() => {
+          const root = document.getElementById('root');
+          if (root && root.childElementCount === 0) showStartupFailure('The app did not mount within 10 seconds. Check whether the JavaScript bundle was blocked, cached incorrectly, or failed during startup.');
+        }, 10000);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
