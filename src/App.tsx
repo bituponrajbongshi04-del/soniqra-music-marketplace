@@ -55,6 +55,7 @@ function App() {
   const [saved, setSaved] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:saved') || '[]') as Array<string | number> } catch { return [] } })
   const [cart, setCart] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:cart') || '[]') as Array<string | number> } catch { return [] } })
   const [mobileMenu, setMobileMenu] = useState(false)
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
   const [sortBy, setSortBy] = useState('newest')
   const [tempoRange, setTempoRange] = useState('any')
@@ -173,7 +174,7 @@ function App() {
           <button className="mobile-menu-btn icon-button" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu size={20} /></button>
           <div className="breadcrumb">Marketplace <span>/</span> <strong>{activeNav}</strong></div>
           <div className="top-actions">
-            <label className="top-search"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /><kbd>⌘ K</kbd></label>
+            <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /><kbd>⌘ K</kbd></label>
             <button className="icon-button notification-btn" aria-label="Notifications not enabled yet" title="Notifications will be enabled in a later release" disabled><Bell size={18} /></button>
             <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{cart.length}</b></button>
             <button className="user-pill" onClick={() => setAuthOpen(true)} aria-label="Account"><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
