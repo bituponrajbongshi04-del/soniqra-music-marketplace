@@ -71,7 +71,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     const { data, error: queryError } = await supabase.from('creator_storefronts')
       .select('tagline,banner_url,accent_color,social_links').eq('creator_id', creatorId).maybeSingle()
     if (queryError) { setError('Storefront settings could not be loaded.'); return }
-    if (data) setStorefront({ tagline: data.tagline || '', banner_url: data.banner_url || '', accent_color: data.accent_color || '#a991ff', social_links: (data.social_links || {}) as Record<string, string> })
+    setStorefront(data ? { tagline: data.tagline || '', banner_url: data.banner_url || '', accent_color: data.accent_color || '#a991ff', social_links: (data.social_links || {}) as Record<string, string> } : { tagline: '', banner_url: '', accent_color: '#a991ff', social_links: {} })
   }, [])
 
   const loadTracks = useCallback(async (creatorId: string) => {
