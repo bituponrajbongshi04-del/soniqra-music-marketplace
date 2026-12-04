@@ -62,7 +62,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (!preview || !original || !cover) { setError('Add an audio preview, original audio file and cover image.'); return }
     if (!preview.type.startsWith('audio/') || !original.type.startsWith('audio/')) { setError('Preview and original files must be audio files.'); return }
     if (!cover.type.startsWith('image/')) { setError('Cover must be an image file.'); return }
-    if (preview.size > 30 * 1024 * 1024 || original.size > 500 * 1024 * 1024 || cover.size > 10 * 1024 * 1024) { setError('File size limit: preview 30 MB, original 500 MB, cover 10 MB.'); return }
+    if (preview.size > 30 * 1024 * 1024 || original.size > 50 * 1024 * 1024 || cover.size > 10 * 1024 * 1024) { setError('File size limit: preview 30 MB, original 50 MB, cover 10 MB.'); return }
     if (!selectedTiers.length) { setError('Select at least one license tier.'); return }
     for (const tier of selectedTiers) if (tier !== 'custom' && (!Number.isFinite(Number(prices[tier])) || Number(prices[tier]) < 1)) { setError('Enter a valid price for every selected license.'); return }
 
@@ -78,9 +78,9 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         uploaded.push({ bucket, path })
         return path
       }
-      const [previewPath, originalPath, coverPath] = await Promise.all([
-        upload('track-previews', preview), upload('track-originals', original), upload('track-covers', cover),
-      ])
+      const previewPath = await upload('track-previews', preview)
+      const originalPath = await upload('track-originals', original)
+      const coverPath = await upload('track-covers', cover)
       const coverUrl = supabase.storage.from('track-covers').getPublicUrl(coverPath).data.publicUrl
       const previewUrl = supabase.storage.from('track-previews').getPublicUrl(previewPath).data.publicUrl
       const { data: track, error: insertError } = await supabase.from('tracks').insert({
@@ -121,7 +121,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
       <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. Preview and cover art are served separately.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
       <div className="creator-form-grid"><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<select value={genre} onChange={event => setGenre(event.target.value)}>{['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item => <option key={item}>{item}</option>)}</select></label><label>BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key<input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
-      <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 500 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP (max 10 MB)'}</span><input type="file" accept="image/*" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
+      <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP (max 10 MB)'}</span><input type="file" accept="image/*" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
       <div className="license-builder"><div className="eyebrow">LICENSE OPTIONS · PRICES IN INR</div><div className="license-options">{tiers.map(tier => <label key={tier.id} className="license-option"><input type="checkbox" checked={selectedTiers.includes(tier.id)} onChange={event => setSelectedTiers(current => event.target.checked ? [...current, tier.id] : current.filter(item => item !== tier.id))} /><span>{tier.label}</span>{tier.id === 'custom' ? <small>Custom quote</small> : <input aria-label={tier.label + ' price in rupees'} type="number" min="1" value={prices[tier.id]} onChange={event => setPrices(current => ({ ...current, [tier.id]: event.target.value }))} />}</label>)}</div></div>
       <div className="creator-form-actions"><span>Uploads enter review first; only approved tracks become public.</span><button className="primary-btn" type="submit" disabled={uploading}>{uploading ? <><LoaderCircle className="spin" size={16} /> Uploading…</> : <><UploadCloud size={16} /> Submit for review</>}</button></div>
     </form>}
