@@ -7,6 +7,7 @@ import ThemedSelect from './ThemedSelect'
 type TrackMetadata = { title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; cover_path: string | null; status: string }
 type TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }
 type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; status: string; created_at: string; cover_path: string | null }
+type TrackReviewDecision = { track_id: string; reason: string | null; created_at: string }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
@@ -24,6 +25,7 @@ const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string
 export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded: () => void; onSignIn: () => void }) {
   const [user, setUser] = useState<User | null>(null)
   const [myTracks, setMyTracks] = useState<CreatorTrack[]>([])
+  const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({})
   const [sales, setSales] = useState<CreatorSale[]>([])
   const [profile, setProfile] = useState<CreatorProfile | null>(null)
   const [subscription, setSubscription] = useState<CreatorSubscription | null>(null)
@@ -102,8 +104,22 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const loadTracks = useCallback(async (creatorId: string) => {
     if (!supabase) return
     const { data, error: queryError } = await supabase.from('tracks').select('id,title,description,genre,bpm,musical_key,status,created_at,cover_path').eq('creator_id', creatorId).order('created_at', { ascending: false })
-    if (queryError) setError(queryError.message)
-    else setMyTracks((data ?? []) as CreatorTrack[])
+    if (queryError) { setError(queryError.message); return }
+    const tracks = (data ?? []) as CreatorTrack[]
+    setMyTracks(tracks)
+    if (!tracks.length) { setRejectionReasons({}); return }
+    const { data: decisions, error: decisionError } = await supabase
+      .from('track_review_decisions')
+      .select('track_id,reason,created_at')
+      .eq('decision', 'rejected')
+      .in('track_id', tracks.map(track => track.id))
+      .order('created_at', { ascending: false })
+    if (decisionError) { setError('Release review feedback could not be loaded.'); return }
+    const latest: Record<string, string> = {}
+    for (const decision of (decisions ?? []) as TrackReviewDecision[]) {
+      if (decision.reason && !latest[decision.track_id]) latest[decision.track_id] = decision.reason
+    }
+    setRejectionReasons(latest)
   }, [])
 
   const loadSales = useCallback(async (creatorId: string) => {
@@ -429,6 +445,13 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    </button>
                  </div>
                </article>
+               {track.status === 'rejected' && rejectionReasons[track.id] && (
+                 <div className="creator-rejection-feedback">
+                   <strong>Moderator feedback · what to fix</strong>
+                   <p>{rejectionReasons[track.id]}</p>
+                   <span>Edit your release, make the requested changes, then submit it again for review.</span>
+                 </div>
+               )}
                {historyTrackId === track.id && (
                  <div className="creator-history-panel">
                    {loadingHistory ? <span>Loading version history…</span> : (
