@@ -2,14 +2,16 @@ import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, LoaderCircle, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type AuditEvent = { id:number; summary:string; created_at:string; actor_id:string|null }\ntype Report = {
+type AuditEvent = { id:number; summary:string; created_at:string; actor_id:string|null }
+type Report = {
   id: string; track_id: string; rights_holder_name: string; contact_email: string | null
   claim_type: string; description: string; evidence_url: string | null; status: string
   created_at: string; review_notes: string | null; tracks?: { title?: string } | Array<{ title?: string }> | null
 }
 
 export default function CopyrightReviewQueue({ userId }: { userId: string }) {
-  const [reports, setReports] = useState<Report[]>([])\n  const [history, setHistory] = useState<Record<string, AuditEvent[]>>({})
+  const [reports, setReports] = useState<Report[]>([])
+  const [history, setHistory] = useState<Record<string, AuditEvent[]>>({})
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [status, setStatus] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
