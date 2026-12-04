@@ -765,3 +765,30 @@ select:focus-visible {
 @media (max-width: 600px) {
   .creator-release-status-note { margin: 0 0 5px; }
 }
+
+
+/* AI-generated music screening in the creator release library */
+.creator-ai-screening-note {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0 0 10px 58px;
+  padding: 11px 13px;
+  border: 1px solid rgba(145, 145, 165, .22);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .025);
+  color: var(--muted, #aaa7b8);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.creator-ai-screening-note strong { color: var(--text, #f5f3ff); font-size: 12px; }
+.creator-ai-screening-note small { opacity: .8; }
+.creator-ai-screening-note.ai-screening-clear { border-color: rgba(70, 190, 135, .28); }
+.creator-ai-screening-note.ai-screening-flagged { border-color: rgba(239, 92, 112, .42); background: rgba(239, 92, 112, .07); }
+.creator-ai-screening-note.ai-screening-flagged strong { color: #ff9ba9; }
+.creator-ai-screening-note.ai-screening-pending { border-color: rgba(169, 145, 255, .34); }
+.creator-ai-screening-note.ai-screening-error { border-color: rgba(240, 173, 78, .36); }
+.creator-ai-screening-action { margin: 0 0 12px 58px; }
+@media (max-width: 640px) {
+  .creator-ai-screening-note, .creator-ai-screening-action { margin-left: 0; }
+}
