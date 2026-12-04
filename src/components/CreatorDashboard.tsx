@@ -261,6 +261,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
           <span className="storefront-design-preview-live">STOREFRONT</span>
         </div>
         <p>{storefront.tagline.trim() || 'Your tagline will appear here when visitors open your storefront.'}</p>
+        {Object.entries(storefront.social_links).some(([key, value]) => ['instagram', 'youtube', 'tiktok', 'soundcloud'].includes(key) && value.trim()) && <div className="storefront-design-preview-socials">{Object.entries(storefront.social_links).filter(([key, value]) => ['instagram', 'youtube', 'tiktok', 'soundcloud'].includes(key) && value.trim()).map(([key]) => <span key={key}>{key === 'youtube' ? 'YouTube' : key === 'tiktok' ? 'TikTok' : key === 'soundcloud' ? 'SoundCloud' : 'Instagram'}</span>)}</div>}
         <small>Preview only — save your changes to publish this design.</small>
       </div>
       <div className="creator-form-actions"><span>Only you can edit this storefront. Visitors can view it only while your subscription is active.</span><button className="primary-btn" type="submit" disabled={savingStorefront}>{savingStorefront ? 'Saving…' : 'Save storefront'}</button></div>
