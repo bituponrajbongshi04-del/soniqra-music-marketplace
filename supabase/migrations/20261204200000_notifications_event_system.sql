@@ -105,3 +105,6 @@ drop trigger if exists trg_notify_purchase_paid on public.purchases;
 create trigger trg_notify_purchase_paid after update of payment_status on public.purchases for each row execute function app_private.notify_purchase_paid();
 revoke all on schema app_private from public,anon,authenticated;
 revoke all on all functions in schema app_private from public,anon,authenticated;
+
+-- Index the actor foreign key to keep event-history joins efficient.
+create index if not exists notifications_actor_id_idx on public.notifications(actor_id);
