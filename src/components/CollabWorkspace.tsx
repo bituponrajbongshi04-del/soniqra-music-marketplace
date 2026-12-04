@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 
 type Project = { id: string; title: string }
 type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string }
-type ProjectFile = { id: string; project_id: string; object_path: string; file_name: string; mime_type: string | null; file_size: number; created_at: string }
+type ProjectFile = { id: string; project_id: string; object_path: string; file_name: string; mime_type: string | null; file_size: number; created_at: string; revision_group_id: string; revision_number: number; revision_notes: string | null }
 
 export default function CollabWorkspace({ userId }: { userId: string }) {
   const [projects, setProjects] = useState<Project[]>([])
@@ -12,6 +12,8 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const [files, setFiles] = useState<ProjectFile[]>([])
+  const [revisionTarget, setRevisionTarget] = useState<ProjectFile | null>(null)
+  const [revisionNotes, setRevisionNotes] = useState('')
   const [uploading, setUploading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -48,7 +50,7 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
   const loadFiles = useCallback(async () => {
     if (!supabase || !selected) { setFiles([]); return }
     const { data, error: queryError } = await supabase.from('collab_files')
-      .select('id,project_id,object_path,file_name,mime_type,file_size,created_at')
+      .select('id,project_id,object_path,file_name,mime_type,file_size,created_at,revision_group_id,revision_number,revision_notes')
       .eq('project_id', selected).order('created_at', { ascending: false }).limit(100)
     if (queryError) setError(queryError.message)
     else setFiles((data ?? []) as ProjectFile[])
@@ -72,12 +74,15 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     const { error: recordError } = await supabase.from('collab_files').insert({
       project_id: selected, uploaded_by: userId, object_path: path, file_name: file.name,
       mime_type: contentType, file_size: file.size,
+      ...(revisionTarget ? { revision_group_id: revisionTarget.revision_group_id } : {}),
+      revision_notes: revisionNotes.trim() || null,
     })
     setUploading(false)
     if (recordError) {
       await supabase.storage.from('collab-files').remove([path])
       setError(recordError.message); return
     }
+    setRevisionTarget(null); setRevisionNotes('')
     await loadFiles()
   }
 
@@ -114,7 +119,15 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {!projects.length ? <div className="agreement-empty"><MessageCircle size={22}/><strong>No active collaboration rooms yet.</strong><span>When an owner accepts your application, the private project room appears here.</span></div> : <>
       <label className="workspace-project-select">Project<select value={selected} onChange={event => setSelected(event.target.value)}>{projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select></label>
-      <div className="workspace-files"><div className="workspace-files-heading"><strong><FileAudio size={15}/> Project files</strong><label className="outline-small"><FileUp size={13}/> {uploading ? 'Uploading…' : 'Share file'}<input type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/flac,application/pdf,image/jpeg,image/png,image/webp,application/zip,text/plain" onChange={uploadFile} disabled={uploading} /></label></div><small>Private to accepted participants · maximum 50 MB per file</small>{files.length ? <div className="workspace-file-list">{files.map(file => <div className="workspace-file" key={file.id}><span><strong>{file.file_name}</strong><small>{(file.file_size / (1024 * 1024)).toFixed(2)} MB · {new Date(file.created_at).toLocaleDateString()}</small></span><button className="outline-small" onClick={() => void downloadFile(file)}><Download size={13}/> Download</button></div>)}</div> : <div className="workspace-file-empty">No files shared yet.</div>}</div>
+      <div className="workspace-files">
+        <div className="workspace-files-heading"><strong><FileAudio size={15}/> Project files & revisions</strong><label className="outline-small"><FileUp size={13}/> {uploading ? 'Uploading…' : 'Share file'}<input type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/flac,application/pdf,image/jpeg,image/png,image/webp,application/zip,text/plain" onClick={() => { setRevisionTarget(null); setRevisionNotes('') }} onChange={uploadFile} disabled={uploading} /></label></div>
+        <small>Private to accepted participants · maximum 50 MB per file · older revisions are preserved</small>
+        {revisionTarget && <div className="workspace-revision-note"><span>New revision for <strong>{revisionTarget.file_name}</strong></span><input value={revisionNotes} onChange={event => setRevisionNotes(event.target.value)} maxLength={500} placeholder="What changed in this revision? (optional)" /></div>}
+        {files.length ? <div className="workspace-file-list">{files.map(file => <div className="workspace-file" key={file.id}>
+          <span><strong>{file.file_name} <i>v{file.revision_number}</i></strong><small>{(file.file_size / (1024 * 1024)).toFixed(2)} MB · {new Date(file.created_at).toLocaleDateString()}{file.revision_notes ? ' · ' + file.revision_notes : ''}</small></span>
+          <div className="workspace-file-actions"><label className="outline-small">Upload revision<input type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/flac,application/pdf,image/jpeg,image/png,image/webp,application/zip,text/plain" onClick={() => { setRevisionTarget(file); setRevisionNotes('') }} onChange={uploadFile} disabled={uploading} /></label><button className="outline-small" onClick={() => void downloadFile(file)}><Download size={13}/> Download</button></div>
+        </div>)}</div> : <div className="workspace-file-empty">No files shared yet.</div>}
+      </div>
       <div className="workspace-message-list">{messages.length ? messages.map(message => <article className={message.sender_id === userId ? 'workspace-message own-message' : 'workspace-message'} key={message.id}><p>{message.body}</p><small>{message.sender_id === userId ? 'You' : 'Collaborator'} · {new Date(message.created_at).toLocaleString()}</small></article>) : <div className="agreement-empty"><MessageCircle size={20}/><strong>Start the conversation.</strong><span>Share project updates, questions and next steps.</span></div>}</div>
       <form className="workspace-compose" onSubmit={send}><textarea rows={2} maxLength={4000} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Write a private project message…" required/><button className="primary-btn" disabled={busy || !draft.trim()}>{busy ? <LoaderCircle className="spin" size={14}/> : <Send size={14}/>} Send</button></form>
       <button className="outline-small" type="button" onClick={() => void loadMessages()}>Refresh messages</button>
