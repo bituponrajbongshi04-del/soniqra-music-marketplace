@@ -11,6 +11,9 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 - Creator studio for profile editing, cover/preview/master uploads, license pricing and track review submissions.
 - Private master-audio storage with creator ownership restrictions; separate public preview and cover buckets.
 - Moderator/admin track review with role-gated database permissions.
+- In-app Terms of Service, Privacy Notice and Copyright/Licensing policy pages; these are beta policy drafts requiring legal review before commercial launch.
+- Copyright issue intake and a moderator-only review workflow with evidence links, case status and review notes.
+- Collaboration file revision history with database-assigned sequential versions and preserved prior files.
 - Creator directory and shareable `/store/username` pages, including direct-link refresh support.
 - Paid creator storefront entitlement checks, plus tagline, banner and accent-colour customization.
 - Saved Sounds with local guest storage and account-synced saved tracks.
