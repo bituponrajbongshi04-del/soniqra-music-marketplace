@@ -13,6 +13,32 @@ type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currenc
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
 type StorefrontSettings = { tagline: string; banner_url: string | null; accent_color: string; social_links: Record<string, string> }
+type ArtworkDimensions = { width: number; height: number }
+
+async function getArtworkDimensions(file: File): Promise<ArtworkDimensions> {
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error('Artwork could not be opened. Please choose a valid JPG, PNG or WEBP image.'))
+      image.src = url
+    })
+    return { width: image.naturalWidth, height: image.naturalHeight }
+  } finally { URL.revokeObjectURL(url) }
+}
+
+async function validateArtwork(file: File): Promise<string | null> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return 'Cover artwork must be JPG, PNG or WEBP.'
+  if (file.size > 10 * 1024 * 1024) return 'Cover artwork must be no larger than 10 MB.'
+  try {
+    const dimensions = await getArtworkDimensions(file)
+    if (dimensions.width !== dimensions.height) return 'Artwork must be square. Your image is ' + dimensions.width + ' × ' + dimensions.height + 'px.'
+    if (dimensions.width < 3000 || dimensions.height < 3000) return 'Artwork must be at least 3000 × 3000px. Your image is ' + dimensions.width + ' × ' + dimensions.height + 'px.'
+    return null
+  } catch (error) { return error instanceof Error ? error.message : 'Artwork could not be checked.' }
+}
+
 type Tier = 'mp3' | 'wav' | 'premium' | 'trackout' | 'exclusive' | 'custom'
 const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string }> = [
   { id: 'mp3', label: 'MP3 License', defaultPrice: '499', hint: 'MP3 delivery' },
@@ -294,7 +320,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (!cleanTitle) { setError('Track title is required.'); return }
     if (cleanTitle.length > 100 || editDescription.length > 1000) { setError('Title or description is too long.'); return }
     if (cleanBpm !== null && (!Number.isInteger(cleanBpm) || cleanBpm < 30 || cleanBpm > 300)) { setError('BPM must be a whole number between 30 and 300.'); return }
-    if (editCover && (!['image/jpeg', 'image/png', 'image/webp'].includes(editCover.type) || editCover.size > 10 * 1024 * 1024)) { setError('Artwork must be JPG, PNG or WEBP and no larger than 10 MB.'); return }
+    if (editCover) {
+      const artworkError = await validateArtwork(editCover)
+      if (artworkError) { setError(artworkError); return }
+    }
     const screeningStatus = aiScreenings[editingTrack.id]?.status
     const nextStatus = screeningStatus === 'clear'
       ? 'under_review'
@@ -371,8 +400,9 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (!preview || !original || !cover) { setError('Add an audio preview, original audio file and cover image.'); return }
     if (!preview.type.startsWith('audio/') || !original.type.startsWith('audio/')) { setError('Preview and original files must be audio files.'); return }
     if (!cover.type.startsWith('image/')) { setError('Cover must be an image file.'); return }
-    if (preview.size > 30 * 1024 * 1024 || original.size > 50 * 1024 * 1024 || cover.size > 10 * 1024 * 1024) { setError('File size limit exceeded: preview 30 MB, original 50 MB, cover 10 MB.'); return }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(cover.type)) { setError('Cover artwork must be JPG, PNG or WEBP.'); return }
+    if (preview.size > 30 * 1024 * 1024 || original.size > 50 * 1024 * 1024) { setError('File size limit exceeded: preview 30 MB, original 50 MB.'); return }
+    const artworkError = await validateArtwork(cover)
+    if (artworkError) { setError(artworkError); return }
     if (!selectedTiers.length) { setError('Select at least one license tier.'); return }
     for (const tier of selectedTiers) if (tier !== 'custom' && (!Number.isFinite(Number(prices[tier])) || Number(prices[tier]) < 1)) { setError('Enter a valid price for every selected license.'); return }
 
@@ -502,10 +532,11 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="creator-form-actions"><span>Original audio and license pricing stay unchanged.</span><button className="primary-btn" type="submit" disabled={savingRelease}>{savingRelease ? 'Saving changes…' : 'Save & submit for review'}</button></div>
     </form>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
-      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. An experimental AI detector provides a preliminary signal only; every release must pass human moderation.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
+      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. Upload square artwork at least 3000 × 3000px. Every release must pass human moderation.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
       <div className="creator-ai-screening-note ai-screening-pending" role="note"><strong>Important: AI detection is not definitive</strong><span>Orphea can miss AI-generated music, including some Suno outputs. A “human-made” score is not proof. SONIQRA moderators make the final publication decision.</span></div>
       <div className="creator-form-grid"><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key<input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
-      <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP (max 10 MB)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
+      <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'Square JPG / PNG / WEBP · minimum 3000 × 3000px · max 10 MB'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
+      <p className="creator-artwork-guidance">Artwork standard: 1:1 square · minimum 3000 × 3000 pixels · JPG, PNG or WEBP · maximum 10 MB. Larger square images are accepted.</p>
       {coverPreviewUrl && <div className="creator-artwork-preview"><img src={coverPreviewUrl} alt="Selected release cover preview" /><div><strong>Artwork preview</strong><span>{cover?.name} · {cover ? (cover.size / (1024 * 1024)).toFixed(2) + ' MB' : ''}</span><button type="button" className="outline-small" onClick={() => setCover(null)}>Remove artwork</button></div></div>}
       {uploading && <div className="creator-upload-progress" role="status" aria-live="polite"><div className="creator-upload-progress-top"><strong>{notice}</strong><span>STEP {uploadStep} / 6</span></div><div className="creator-upload-progress-track"><i style={{ width: (uploadStep / 6 * 100) + '%' }} /></div><div className="creator-upload-progress-steps"><span className={uploadStep >= 1 ? 'done' : ''}>Preview</span><span className={uploadStep >= 2 ? 'done' : ''}>Original</span><span className={uploadStep >= 3 ? 'done' : ''}>Artwork</span><span className={uploadStep >= 4 ? 'done' : ''}>Details</span><span className={uploadStep >= 5 ? 'done' : ''}>Licenses</span><span className={uploadStep >= 6 ? 'done' : ''}>AI scan</span></div><small>Keep this page open while your files are being securely uploaded. This shows upload stages, not a byte-level percentage.</small></div>}
       <div className="license-builder"><div className="eyebrow">LICENSE OPTIONS · PRICES IN INR</div><div className="license-options">{tiers.map(tier => <label key={tier.id} className="license-option"><input type="checkbox" checked={selectedTiers.includes(tier.id)} onChange={event => setSelectedTiers(current => event.target.checked ? [...current, tier.id] : current.filter(item => item !== tier.id))} /><span>{tier.label}</span>{tier.id === 'custom' ? <small>Custom quote</small> : <input aria-label={tier.label + ' price in rupees'} type="number" min="1" value={prices[tier.id]} onChange={event => setPrices(current => ({ ...current, [tier.id]: event.target.value }))} />}</label>)}</div></div>
