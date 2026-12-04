@@ -21,6 +21,7 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 - Verified sales activity reads only records marked paid by the trusted payment backend.
 - Crystal Collab Exchange: collaboration listings, incoming and outgoing application tracking, owner review, written split proposals and participant-by-participant approval.
 - Creator Matchmaking: opt-in public creator cards searchable by role, genre, language, skills, availability and remote/local preference. Cards remain private unless the creator explicitly enables discovery.
+- Rights Center: authenticated creators can review their uploaded works and collaboration agreements, participant approval status and recorded split proposals. It distinguishes uploaded-by-account records from legal proof of ownership and does not imply rights transfer.
 - Collaboration milestones: project owners define deliverables and due dates; accepted collaborators update progress through to-do, in-progress, review and completed states.
 - Exportable collaboration agreement records with written terms, proposed split, approval timestamps and a clear note that exports are platform records rather than cryptographic signatures.
 - Private collaboration project rooms with RLS-protected text messaging and private file exchange for project owners and accepted collaborators only. Files use a private storage bucket and short-lived signed download URLs.
