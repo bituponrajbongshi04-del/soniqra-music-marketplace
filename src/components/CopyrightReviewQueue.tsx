@@ -56,7 +56,7 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
     {loading ? <div className="creator-loading"><LoaderCircle className="spin" size={18}/> Loading reports…</div> : reports.length ? <div className="copyright-report-list">{reports.map(report => {
       const track = Array.isArray(report.tracks) ? report.tracks[0] : report.tracks
       return <article className="copyright-report-card" key={report.id}>
-        <div className="copyright-report-top"><strong>{track?.title || 'Release'} · {report.claim_type.replaceAll('_',' ')}</strong><span>{new Date(report.created_at).toLocaleDateString()}</span></div>
+        <div className="copyright-report-top"><strong>{track?.title || 'Release'} · {report.claim_type.replace(/_/g,' ')}</strong><span>{new Date(report.created_at).toLocaleDateString()}</span></div>
         <p><b>Claimant:</b> {report.rights_holder_name}{report.contact_email ? ` · ${report.contact_email}` : ''}</p>
         <p>{report.description}</p>
         {report.evidence_url && <a href={report.evidence_url} target="_blank" rel="noreferrer">Open evidence link</a>}
