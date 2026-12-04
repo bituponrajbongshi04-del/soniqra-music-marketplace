@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Activity, AudioLines, CheckCircle2, FileAudio, ImagePlus, LoaderCircle, Music2, Plus, UploadCloud } from 'lucide-react'
+import { Activity, AudioLines, CheckCircle2, Clock3, FileAudio, ImagePlus, LoaderCircle, Music2, Plus, UploadCloud } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import ThemedSelect from './ThemedSelect'
 
-type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; status: string; created_at: string; cover_path: string | null }
+type TrackMetadata = { title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; cover_path: string | null; status: string }\ntype TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }\ntype CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; status: string; created_at: string; cover_path: string | null }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
@@ -67,7 +67,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [editBpm, setEditBpm] = useState('')
   const [editKey, setEditKey] = useState('')
   const [editCover, setEditCover] = useState<File | null>(null)
-  const [savingRelease, setSavingRelease] = useState(false)
+  const [savingRelease, setSavingRelease] = useState(false)\n  const [historyTrackId, setHistoryTrackId] = useState<string | null>(null)\n  const [trackHistory, setTrackHistory] = useState<TrackRevision[]>([])\n  const [loadingHistory, setLoadingHistory] = useState(false)
 
   const loadProfile = useCallback(async (creatorId: string) => {
     if (!supabase) return
@@ -250,6 +250,24 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     } finally { setSavingRelease(false) }
   }
 
+  const toggleReleaseHistory = async (trackId: string) => {
+    if (!supabase || !user) return
+    if (historyTrackId === trackId) { setHistoryTrackId(null); return }
+    setHistoryTrackId(trackId)
+    setLoadingHistory(true)
+    const { data, error: historyError } = await supabase.from('track_metadata_revisions')
+      .select('id,track_id,revision_number,changed_by,old_metadata,new_metadata,created_at')
+      .eq('track_id', trackId).order('revision_number', { ascending: false }).limit(20)
+    setLoadingHistory(false)
+    if (historyError) { setError('Release history could not be loaded. Please retry.'); setTrackHistory([]); return }
+    setTrackHistory((data ?? []) as TrackRevision[])
+  }
+
+  const changedMetadataLabels = (revision: TrackRevision) => {
+    const labels: Record<string, string> = { title: 'Title', description: 'Description', genre: 'Genre', bpm: 'BPM', musical_key: 'Key', cover_path: 'Artwork', status: 'Status' }
+    return Object.keys(labels).filter(key => JSON.stringify(revision.old_metadata[key as keyof TrackMetadata]) !== JSON.stringify(revision.new_metadata[key as keyof TrackMetadata])).map(key => labels[key])
+  }
+
   const submitUpload = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase || !user) { onSignIn(); return }
@@ -385,6 +403,6 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     </form>}
     <div className="creator-list-heading"><div><h2>Your releases</h2><p>Search your catalogue and filter by moderation status.</p></div><Activity size={19} /></div>
     {myTracks.length > 0 && <div className="creator-release-tools"><input type="search" value={releaseSearch} onChange={event => setReleaseSearch(event.target.value)} placeholder="Search title or genre…" aria-label="Search releases" /><ThemedSelect value={releaseStatus} onChange={setReleaseStatus} options={[{value:'all',label:'All statuses'},{value:'draft',label:'Drafts'},{value:'under_review',label:'Under review'},{value:'published',label:'Published'},{value:'rejected',label:'Rejected'}]} /></div>}
-    {myTracks.length ? filteredReleases.length ? <div className="creator-track-list">{filteredReleases.map(track => <article key={track.id} className="creator-track-row"><div className="creator-track-icon">{track.cover_path ? <img className="creator-release-cover" src={track.cover_path} alt="" loading="lazy" /> : <AudioLines size={19} />}</div><div className="creator-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span></div><span className={'status-pill status-' + track.status}>{track.status.replace('_', ' ')}</span><button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit release</button></article>)}</div> : <div className="creator-empty compact-empty"><AudioLines size={22} /><strong>No matching releases.</strong><span>Try another search or status filter.</span><button onClick={() => { setReleaseSearch(''); setReleaseStatus('all') }}>Clear filters</button></div> : <div className="creator-empty"><AudioLines size={25} /><strong>Your catalogue starts here.</strong><span>Upload your first beat, song or sound kit.</span><button onClick={() => setShowForm(true)}>Upload first sound <Plus size={14} /></button></div>}
+    {myTracks.length ? filteredReleases.length ? <div className="creator-track-list">{filteredReleases.map(track => <article key={track.id} className="creator-track-row"><div className="creator-track-icon">{track.cover_path ? <img className="creator-release-cover" src={track.cover_path} alt="" loading="lazy" /> : <AudioLines size={19} />}</div><div className="creator-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span></div><span className={'status-pill status-' + track.status}>{track.status.replace('_', ' ')}</span><div className="creator-release-actions"><button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit release</button><button type="button" className="outline-small creator-history-btn" onClick={() => void toggleReleaseHistory(track.id)}><Clock3 size={13} /> {historyTrackId === track.id ? 'Hide history' : 'History'}</button></div></article>{historyTrackId === track.id && <div className="creator-history-panel">{loadingHistory ? <span>Loading version history…</span> : trackHistory.length ? trackHistory.map(revision => <div className="creator-history-item" key={revision.id}><div><strong>Revision {revision.revision_number}</strong><span>{new Date(revision.created_at).toLocaleString()} · {changedMetadataLabels(revision).join(', ') || 'Metadata updated'}</span></div><span className={'status-pill status-' + revision.new_metadata.status}>{revision.new_metadata.status.replace('_', ' ')}</span><details><summary>View changes</summary><div className="creator-history-diff"><p><b>Previous:</b> {revision.old_metadata.title} · {revision.old_metadata.genre || 'Other'} · {revision.old_metadata.bpm ? revision.old_metadata.bpm + ' BPM' : 'BPM not set'}</p><p><b>Submitted:</b> {revision.new_metadata.title} · {revision.new_metadata.genre || 'Other'} · {revision.new_metadata.bpm ? revision.new_metadata.bpm + ' BPM' : 'BPM not set'}</p></div></details></div>) : <span>No metadata changes recorded yet. New edits will appear here.</span>}</div>})}</div> : <div className="creator-empty compact-empty"><AudioLines size={22} /><strong>No matching releases.</strong><span>Try another search or status filter.</span><button onClick={() => { setReleaseSearch(''); setReleaseStatus('all') }}>Clear filters</button></div> : <div className="creator-empty"><AudioLines size={25} /><strong>Your catalogue starts here.</strong><span>Upload your first beat, song or sound kit.</span><button onClick={() => setShowForm(true)}>Upload first sound <Plus size={14} /></button></div>}
   </section>
 }
