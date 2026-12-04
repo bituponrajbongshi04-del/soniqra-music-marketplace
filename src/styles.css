@@ -222,3 +222,16 @@
 .workspace-compose textarea{resize:vertical;min-height:48px}
 .workspace-compose .primary-btn{height:39px;white-space:nowrap}
 @media(max-width:600px){.workspace-compose{align-items:stretch;flex-direction:column}.workspace-compose .primary-btn{width:100%;justify-content:center}.workspace-message{max-width:94%}}
+
+.workspace-files{margin:15px 0;padding:13px;border:1px solid #ffffff17;border-radius:10px;background:#ffffff05}
+.workspace-files-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.workspace-files-heading>strong{display:flex;align-items:center;gap:7px;font-size:11px;color:#e9e4f7}
+.workspace-files-heading label{position:relative;cursor:pointer}
+.workspace-files-heading input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.workspace-files>small{display:block;color:#89869b;font-size:8px;margin:7px 0 10px}
+.workspace-file-list{display:grid;gap:7px}
+.workspace-file{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid #ffffff12;border-radius:7px;background:#0d0d16}
+.workspace-file>span{display:grid;gap:4px;min-width:0}
+.workspace-file strong{font-size:9px;color:#e5e0f0;overflow-wrap:anywhere}
+.workspace-file small,.workspace-file-empty{font-size:8px;color:#8f8a9e}
+.workspace-file-empty{padding:12px 2px}
