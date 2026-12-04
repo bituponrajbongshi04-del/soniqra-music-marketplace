@@ -6,7 +6,9 @@ A creator-first music marketplace for beats, songs, albums, samples and sound ki
 
 - Responsive discovery marketplace with genre and text search.
 - Supabase email/password sign-up and sign-in with persistent sessions.
-- Live published-track catalogue, creator names, license prices and real audio previews when a public preview file exists.
+- Live published-track catalogue, creator names, license options with per-tier prices, and real audio previews when a public preview file exists.
+- License-aware cart that stores the selected tier and price snapshot locally; checkout remains disabled until server-side payment verification is implemented.
+- Creator directory with public profile views and each creator's approved published releases; Pro storefront status is displayed only when the backend entitlement is active.
 - Creator studio: upload cover art, preview audio and private original audio; define license prices; submit tracks for review; view upload status.
 - Crystal Collab Exchange: publish collaboration opportunities, apply to projects and review incoming applications as the project owner.
 - Collaboration agreement approvals are participant-scoped; the approval RPC is invoker-scoped and a restricted trigger updates the final approval state.
