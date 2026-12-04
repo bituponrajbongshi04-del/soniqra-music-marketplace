@@ -133,11 +133,12 @@ function App() {
 
   useEffect(() => {
     if (!supabase || !userId) return
+    const client = supabase
     let alive = true
     const syncSavedTracks = async () => {
       const guestTrackIds = saved.filter(isTrackUuid)
       if (guestTrackIds.length) {
-        const { error: mergeError } = await supabase.from('saved_tracks').upsert(
+        const { error: mergeError } = await client.from('saved_tracks').upsert(
           guestTrackIds.map(track_id => ({ user_id: userId, track_id })),
           { onConflict: 'user_id,track_id', ignoreDuplicates: true },
         )
@@ -146,7 +147,7 @@ function App() {
           return
         }
       }
-      const { data, error } = await supabase.from('saved_tracks').select('track_id').eq('user_id', userId)
+      const { data, error } = await client.from('saved_tracks').select('track_id').eq('user_id', userId)
       if (!alive) return
       if (error) {
         setCatalogueMessage('Your account saved sounds could not be loaded. Please refresh.')
