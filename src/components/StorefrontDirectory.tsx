@@ -1,0 +1,69 @@
+import { useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, ArrowUpRight, AudioLines, BadgeCheck, LoaderCircle, Music2, Store } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+
+type Creator = { id: string; username: string | null; display_name: string; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
+type StoreTrack = { id: string; title: string; genre: string | null; bpm: number | null; musical_key: string | null; preview_path: string | null; cover_path: string | null; track_licenses: Array<{ id: string; tier: string; price_cents: number; is_available: boolean }> }
+
+export default function StorefrontDirectory() {
+  const [creators, setCreators] = useState<Creator[]>([])
+  const [selected, setSelected] = useState<Creator | null>(null)
+  const [tracks, setTracks] = useState<StoreTrack[]>([])
+  const [loading, setLoading] = useState(true)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const loadCreators = useCallback(async () => {
+    if (!supabase) { setLoading(false); return }
+    setLoading(true); setError('')
+    const { data, error: queryError } = await supabase
+      .from('profiles')
+      .select('id,username,display_name,bio,avatar_url,storefront_enabled')
+      .not('username', 'is', null)
+      .order('display_name', { ascending: true })
+      .limit(60)
+    if (queryError) setError(queryError.message)
+    else setCreators((data ?? []) as Creator[])
+    setLoading(false)
+  }, [])
+
+  useEffect(() => { void loadCreators() }, [loadCreators])
+
+  const openCreator = async (creator: Creator) => {
+    if (!supabase) return
+    setSelected(creator); setTracks([]); setDetailLoading(true); setError('')
+    const { data, error: queryError } = await supabase
+      .from('tracks')
+      .select('id,title,genre,bpm,musical_key,preview_path,cover_path,track_licenses(id,tier,price_cents,is_available)')
+      .eq('creator_id', creator.id)
+      .eq('status', 'published')
+      .order('created_at', { ascending: false })
+      .limit(30)
+    if (queryError) setError(queryError.message)
+    else setTracks((data ?? []) as StoreTrack[])
+    setDetailLoading(false)
+  }
+
+  if (!supabase) return <section className="storefront-page"><div className="eyebrow">CREATOR DIRECTORY</div><h1>Find your <em>people.</em></h1><p>Connect the live SONIQRA backend to browse creator profiles and published releases.</p><div className="creator-empty"><Store size={25} /><strong>Live creator directory is not connected.</strong><span>The demo catalogue does not contain real creator accounts.</span></div></section>
+
+  return <section className="storefront-page">
+    {selected ? <>
+      <button className="storefront-back" onClick={() => { setSelected(null); setTracks([]); setError('') }}><ArrowLeft size={15} /> All creators</button>
+      <div className="storefront-profile-hero"><div className="storefront-avatar">{selected.avatar_url ? <img src={selected.avatar_url} alt="" /> : (selected.display_name || 'C').slice(0,1).toUpperCase()}</div><div className="storefront-profile-copy"><div className="eyebrow">{selected.storefront_enabled ? 'SONIQRA PRO STOREFRONT' : 'PUBLIC CREATOR PROFILE'}</div><h1>{selected.display_name}</h1><span>@{selected.username}</span><p>{selected.bio || 'Independent creator on SONIQRA.'}</p></div><span className={selected.storefront_enabled ? 'storefront-state active' : 'storefront-state'}>{selected.storefront_enabled ? 'STOREFRONT ACTIVE' : 'PROFILE'}</span></div>
+      <div className="collab-section-heading"><div><div className="eyebrow muted-eyebrow">PUBLISHED RELEASES</div><h2>Sounds by {selected.display_name}</h2><p>Only approved, published uploads appear here.</p></div><span className="collab-count">{tracks.length} RELEASES</span></div>
+      {error && <div className="market-notice">{error}</div>}
+      {detailLoading ? <div className="creator-loading"><LoaderCircle className="spin" size={20} /> Loading releases…</div> : tracks.length ? <div className="storefront-track-list">{tracks.map(track => {
+        const licenses = track.track_licenses.filter(license => license.is_available && license.tier !== 'custom' && license.price_cents > 0)
+        const minPrice = licenses.length ? Math.min(...licenses.map(license => license.price_cents)) / 100 : null
+        return <article className="storefront-track-row" key={track.id}><div className="storefront-track-art">{track.cover_path ? <img src={track.cover_path} alt="" /> : <AudioLines size={20} />}</div><div className="storefront-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.musical_key || 'Key —'}</span></div><div className="storefront-track-price">{minPrice === null ? 'Ask creator' : 'From ₹' + minPrice.toLocaleString('en-IN')}<small>{licenses.length} license options</small></div>{track.preview_path && <a className="storefront-preview" href={track.preview_path} target="_blank" rel="noreferrer" aria-label={'Open preview for ' + track.title}><ArrowUpRight size={16} /></a>}</article>
+      })}</div> : <div className="creator-empty"><Music2 size={25} /><strong>No published releases yet.</strong><span>Approved creator uploads will appear here.</span></div>}
+      {!selected.storefront_enabled && <div className="storefront-upgrade-note"><Store size={17} /><span><strong>Personal storefront is not active.</strong> This is a public creator profile. A paid storefront becomes available only after a verified subscription.</span></div>}
+    </> : <>
+      <div className="storefront-directory-hero"><div className="eyebrow"><span className="pulse-dot" /> THE PEOPLE BEHIND THE SOUND</div><h1>Meet the <em>creators.</em></h1><p>Explore independent producers and artists on SONIQRA. Open a profile to discover their published releases.</p></div>
+      {error && <div className="market-notice">{error}</div>}
+      {loading ? <div className="creator-loading"><LoaderCircle className="spin" size={20} /> Loading creators…</div> : creators.length ? <div className="creator-directory-grid">{creators.map(creator => <article className="creator-directory-card" key={creator.id}><div className="creator-directory-avatar">{creator.avatar_url ? <img src={creator.avatar_url} alt="" /> : (creator.display_name || 'C').slice(0,1).toUpperCase()}</div><div className="creator-directory-copy"><strong>{creator.display_name}</strong><span>@{creator.username}</span><p>{creator.bio || 'Independent creator on SONIQRA.'}</p></div><span className={creator.storefront_enabled ? 'storefront-state active' : 'storefront-state'}>{creator.storefront_enabled ? 'PRO STOREFRONT' : 'CREATOR'}</span><button onClick={() => void openCreator(creator)}>View profile <ArrowUpRight size={14} /></button></article>)}</div> : <div className="creator-empty"><UsersIcon /><strong>No creator profiles found.</strong><span>Creators who choose a username will appear here.</span></div>}
+    </>}
+  </section>
+}
+
+function UsersIcon() { return <AudioLines size={25} /> }
