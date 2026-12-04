@@ -47,7 +47,7 @@ const navItems = [
 ]
 
 function App() {
-  const [activeNav, setActiveNav] = useState('Discover')
+  const [activeNav, setActiveNav] = useState(() => window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
