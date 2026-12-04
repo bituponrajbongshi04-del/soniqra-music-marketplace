@@ -384,3 +384,36 @@
 .copyright-history-event>div{display:grid;gap:3px}
 .copyright-history-event span{font-size:9px;color:#ded8ed;line-height:1.5}
 .copyright-history-event small{font-size:8px;color:#858095}
+
+
+/* SONIQRA global dropdown theme — keep native selects consistent with the dark glass UI. */
+:root {
+  color-scheme: dark;
+  accent-color: #a58aff;
+}
+select,
+select:focus,
+select:active {
+  color-scheme: dark;
+  color: #f1edff;
+  background-color: #171622;
+  border-color: rgba(165, 138, 255, .28);
+  outline-color: #a58aff;
+}
+select option,
+select optgroup {
+  color: #f1edff;
+  background-color: #171622;
+}
+select option:checked {
+  color: #ffffff;
+  background-color: #6547a8;
+}
+select option:disabled {
+  color: #777286;
+  background-color: #12111a;
+}
+select:focus-visible {
+  border-color: #a58aff;
+  box-shadow: 0 0 0 3px rgba(165, 138, 255, .16);
+}
