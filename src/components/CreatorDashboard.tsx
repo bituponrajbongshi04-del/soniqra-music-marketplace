@@ -8,6 +8,7 @@ type TrackMetadata = { title: string; description: string | null; genre: string 
 type TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }
 type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; status: string; created_at: string; cover_path: string | null }
 type TrackReviewDecision = { track_id: string; decision: 'published' | 'rejected'; reason: string | null; created_at: string }
+type TrackAiScreening = { track_id: string; status: 'pending' | 'clear' | 'flagged' | 'error' | 'legacy_unscanned'; is_ai: boolean | null; ai_score: number | null; detected_model: string | null; error_code: string | null; updated_at: string }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
@@ -26,6 +27,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [user, setUser] = useState<User | null>(null)
   const [myTracks, setMyTracks] = useState<CreatorTrack[]>([])
   const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({})
+  const [aiScreenings, setAiScreenings] = useState<Record<string, TrackAiScreening>>({})
+  const [scanningTrackId, setScanningTrackId] = useState<string | null>(null)
   const [sales, setSales] = useState<CreatorSale[]>([])
   const [profile, setProfile] = useState<CreatorProfile | null>(null)
   const [subscription, setSubscription] = useState<CreatorSubscription | null>(null)
@@ -108,7 +111,15 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (queryError) { setError(queryError.message); return }
     const tracks = (data ?? []) as CreatorTrack[]
     setMyTracks(tracks)
-    if (!tracks.length) { setRejectionReasons({}); return }
+    if (!tracks.length) { setRejectionReasons({}); setAiScreenings({}); return }
+    const { data: screenings, error: screeningError } = await supabase
+      .from('track_ai_screenings')
+      .select('track_id,status,is_ai,ai_score,detected_model,error_code,updated_at')
+      .in('track_id', tracks.map(track => track.id))
+    if (screeningError) { setError('AI screening results could not be loaded.'); return }
+    const screeningMap: Record<string, TrackAiScreening> = {}
+    for (const screening of (screenings ?? []) as TrackAiScreening[]) screeningMap[screening.track_id] = screening
+    setAiScreenings(screeningMap)
     const { data: decisions, error: decisionError } = await supabase
       .from('track_review_decisions')
       .select('track_id,decision,reason,created_at')
@@ -124,6 +135,23 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     }
     setRejectionReasons(latest)
   }, [])
+
+  const runAiScan = async (trackId: string) => {
+    if (!supabase || !user || scanningTrackId) return
+    setScanningTrackId(trackId); setError(''); setNotice('Checking the original master for AI-generated music…')
+    try {
+      const { data, error: scanError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: trackId } })
+      if (scanError) throw scanError
+      const status = data?.status as string | undefined
+      if (status === 'clear') setNotice('AI audio screening passed. This release is eligible for moderation.')
+      else if (status === 'flagged') setNotice('AI-generated audio was detected. This release remains private and cannot be submitted.')
+      else if (status === 'pending') setNotice('AI screening is still processing. Tap Check AI scan again shortly.')
+      else setNotice(data?.message || 'AI screening could not complete. The release remains private.')
+      await loadTracks(user.id)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'AI screening failed. The release remains private.')
+    } finally { setScanningTrackId(null) }
+  }
 
   const loadSales = useCallback(async (creatorId: string) => {
     if (!supabase) return
@@ -348,7 +376,20 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       }))
       const { error: licenseError } = await supabase.from('track_licenses').insert(licenseRows)
       if (licenseError) throw licenseError
-      setUploadStep(6); setNotice('Submitting your release for review…')
+      setUploadStep(6); setNotice('Screening the original audio for AI-generated music…')
+      const { data: screening, error: screeningError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: track.id } })
+      if (screeningError) throw screeningError
+      if (screening?.status !== 'clear') {
+        setTitle(''); setDescription(''); setPreview(null); setOriginal(null); setCover(null)
+        setShowForm(false)
+        setNotice(screening?.message || (screening?.status === 'flagged'
+          ? 'AI-generated audio detected. Your release is blocked and remains a private draft.'
+          : 'AI screening did not pass yet. Your release remains a private draft; retry the scan from Your releases.'))
+        await loadTracks(user.id)
+        onUploaded()
+        return
+      }
+      setNotice('AI screening passed. Submitting your release for moderation…')
       const { error: reviewError } = await supabase.from('tracks').update({ status: 'under_review' }).eq('id', track.id)
       if (reviewError) throw reviewError
       setNotice('Upload received. Your track is now submitted for review.')
@@ -428,11 +469,11 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="creator-form-actions"><span>Original audio and license pricing stay unchanged.</span><button className="primary-btn" type="submit" disabled={savingRelease}>{savingRelease ? 'Saving changes…' : 'Save & submit for review'}</button></div>
     </form>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
-      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. Preview and cover art are served separately.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
+      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. AI music screening runs before a release can enter moderation.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
       <div className="creator-form-grid"><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key<input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
       <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP (max 10 MB)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
       {coverPreviewUrl && <div className="creator-artwork-preview"><img src={coverPreviewUrl} alt="Selected release cover preview" /><div><strong>Artwork preview</strong><span>{cover?.name} · {cover ? (cover.size / (1024 * 1024)).toFixed(2) + ' MB' : ''}</span><button type="button" className="outline-small" onClick={() => setCover(null)}>Remove artwork</button></div></div>}
-      {uploading && <div className="creator-upload-progress" role="status" aria-live="polite"><div className="creator-upload-progress-top"><strong>{notice}</strong><span>STEP {uploadStep} / 6</span></div><div className="creator-upload-progress-track"><i style={{ width: (uploadStep / 6 * 100) + '%' }} /></div><div className="creator-upload-progress-steps"><span className={uploadStep >= 1 ? 'done' : ''}>Preview</span><span className={uploadStep >= 2 ? 'done' : ''}>Original</span><span className={uploadStep >= 3 ? 'done' : ''}>Artwork</span><span className={uploadStep >= 4 ? 'done' : ''}>Details</span><span className={uploadStep >= 5 ? 'done' : ''}>Licenses</span><span className={uploadStep >= 6 ? 'done' : ''}>Review</span></div><small>Keep this page open while your files are being securely uploaded. This shows upload stages, not a byte-level percentage.</small></div>}
+      {uploading && <div className="creator-upload-progress" role="status" aria-live="polite"><div className="creator-upload-progress-top"><strong>{notice}</strong><span>STEP {uploadStep} / 6</span></div><div className="creator-upload-progress-track"><i style={{ width: (uploadStep / 6 * 100) + '%' }} /></div><div className="creator-upload-progress-steps"><span className={uploadStep >= 1 ? 'done' : ''}>Preview</span><span className={uploadStep >= 2 ? 'done' : ''}>Original</span><span className={uploadStep >= 3 ? 'done' : ''}>Artwork</span><span className={uploadStep >= 4 ? 'done' : ''}>Details</span><span className={uploadStep >= 5 ? 'done' : ''}>Licenses</span><span className={uploadStep >= 6 ? 'done' : ''}>AI scan</span></div><small>Keep this page open while your files are being securely uploaded. This shows upload stages, not a byte-level percentage.</small></div>}
       <div className="license-builder"><div className="eyebrow">LICENSE OPTIONS · PRICES IN INR</div><div className="license-options">{tiers.map(tier => <label key={tier.id} className="license-option"><input type="checkbox" checked={selectedTiers.includes(tier.id)} onChange={event => setSelectedTiers(current => event.target.checked ? [...current, tier.id] : current.filter(item => item !== tier.id))} /><span>{tier.label}</span>{tier.id === 'custom' ? <small>Custom quote</small> : <input aria-label={tier.label + ' price in rupees'} type="number" min="1" value={prices[tier.id]} onChange={event => setPrices(current => ({ ...current, [tier.id]: event.target.value }))} />}</label>)}</div></div>
       <div className="creator-form-actions"><span>Uploads enter review first; only approved tracks become public.</span><button className="primary-btn" type="submit" disabled={uploading}>{uploading ? <><LoaderCircle className="spin" size={16} /> Uploading…</> : <><UploadCloud size={16} /> Submit for review</>}</button></div>
     </form>}
@@ -458,6 +499,29 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    {track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
                    {track.status === 'published' && 'Published · Your release is approved and visible in the marketplace.'}
                  </div>
+                 {aiScreenings[track.id] && (
+                   <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
+                     <strong>{aiScreenings[track.id].status === 'clear' ? 'AI audio check passed' : aiScreenings[track.id].status === 'flagged' ? 'AI-generated audio detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
+                     <span>{aiScreenings[track.id].status === 'clear'
+                       ? 'Automated screening did not flag this master.'
+                       : aiScreenings[track.id].status === 'flagged'
+                         ? 'Submission is blocked. If you believe this is incorrect, contact SONIQRA support for a manual review.'
+                         : aiScreenings[track.id].status === 'pending'
+                           ? 'The detector is still processing. Check again shortly.'
+                           : aiScreenings[track.id].status === 'error'
+                             ? 'The detector could not complete. This release stays private until a scan succeeds.'
+                             : 'This release predates automated screening. Run a scan before resubmitting it.'}
+                     </span>
+                     {aiScreenings[track.id].ai_score !== null && <small>Detector score: {(aiScreenings[track.id].ai_score! * 100).toFixed(1)}%</small>}
+                   </div>
+                 )}
+                 {track.status !== 'published' && !['clear', 'flagged'].includes(aiScreenings[track.id]?.status || '') && (
+                   <div className="creator-ai-screening-action">
+                     <button type="button" className="outline-small" disabled={scanningTrackId === track.id || !!scanningTrackId} onClick={() => void runAiScan(track.id)}>
+                       {scanningTrackId === track.id ? 'Checking audio…' : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan'}
+                     </button>
+                   </div>
+                 )}
                  <div className="creator-release-actions">
                    <button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit release</button>
                    <button type="button" className="outline-small creator-history-btn" onClick={() => void toggleReleaseHistory(track.id)}>
