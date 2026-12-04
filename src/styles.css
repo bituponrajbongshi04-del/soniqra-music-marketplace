@@ -452,3 +452,21 @@ select:focus-visible {
 .creator-upload-progress-steps span.done{color:#c6b5ff}
 .creator-upload-progress>small{font-size:9px;line-height:1.55;color:#898398}
 @media(max-width:520px){.creator-upload-progress{padding:12px}.creator-upload-progress-steps span{font-size:7px}}
+
+
+/* Persistent SONIQRA preview deck */
+.soniqra-now-playing{position:fixed;z-index:80;left:calc(var(--sidebar-width, 248px) + 22px);right:22px;bottom:14px;display:grid;grid-template-columns:minmax(180px,1fr) minmax(260px,1.5fr) minmax(110px,.55fr) 28px;align-items:center;gap:18px;padding:11px 14px;border:1px solid rgba(165,138,255,.28);border-radius:13px;background:linear-gradient(115deg,rgba(29,26,42,.97),rgba(15,15,23,.98));box-shadow:0 14px 45px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.05);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.soniqra-now-track{display:flex;align-items:center;gap:10px;min-width:0}
+.soniqra-now-track img{width:42px;height:42px;object-fit:cover;border-radius:7px;background:#252232}
+.soniqra-now-track>div{display:grid;gap:5px;min-width:0}
+.soniqra-now-track strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1edff;font-size:11px}
+.soniqra-now-track span{color:#a29bb5;font-size:8px;letter-spacing:.09em}
+.soniqra-now-controls{display:flex;align-items:center;gap:10px;min-width:0}
+.soniqra-now-play{display:grid;place-items:center;flex:none;width:30px;height:30px;border:1px solid #a58aff55;border-radius:50%;background:#a58aff1b;color:#e8ddff;cursor:pointer}
+.soniqra-time{flex:none;color:#aaa4b8;font-size:9px;font-variant-numeric:tabular-nums}
+.soniqra-seek,.soniqra-now-volume input{width:100%;height:4px;min-width:0;accent-color:#b49cff;cursor:pointer}
+.soniqra-now-volume{display:flex;align-items:center;gap:8px;color:#b9a8ef;min-width:0}
+.soniqra-now-close{width:27px;height:27px;border:0;border-radius:7px;background:#ffffff0b;color:#aaa3b9;font-size:20px;cursor:pointer}
+.soniqra-now-close:hover{background:#ffffff18;color:#fff}
+.app-shell:has(.soniqra-now-playing) .footer{padding-bottom:100px}
+@media(max-width:760px){.soniqra-now-playing{left:10px;right:10px;bottom:9px;grid-template-columns:minmax(0,1fr) 28px;gap:8px 12px;padding:9px 11px;border-radius:12px}.soniqra-now-track{grid-column:1}.soniqra-now-track img{width:36px;height:36px}.soniqra-now-track strong{font-size:10px}.soniqra-now-controls{grid-column:1/-1;grid-row:2;gap:8px}.soniqra-now-volume{grid-column:1;grid-row:3;max-width:150px;padding-left:2px}.soniqra-now-close{grid-column:2;grid-row:1}.app-shell:has(.soniqra-now-playing) .footer{padding-bottom:150px}}
