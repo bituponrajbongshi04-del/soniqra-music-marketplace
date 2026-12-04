@@ -33,7 +33,7 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 
 ## Not yet production-enabled
 
-- **AI screening provider:** the screening workflow is implemented, but the external detector API key is not configured yet. New uploads remain private until a detector is configured and tested.
+- **AI screening provider:** the upload gate now targets a self-hosted Orphea open-source music detector through a private server-to-server API. The Supabase bridge is being deployed; the model host and its two server-side secrets (`ORPHEA_DETECTOR_URL`, `ORPHEA_DETECTOR_TOKEN`) still must be configured and tested. Until then, new uploads remain private. See `ai-detector/README.md`.
 - **Payments and refunds:** no payment provider is connected. No buyer can be charged, and no purchase is marked paid from the browser.
 - **Automated license delivery:** signed, expiring download entitlements must be issued only after a verified payment webhook.
 - **Creator payouts:** requires a payout provider, KYC/compliance setup, reconciliation and explicit payout approval.
