@@ -12,6 +12,12 @@ export default function StorefrontDirectory() {
   const [loading, setLoading] = useState(true)
   const [detailLoading, setDetailLoading] = useState(false)
   const [error, setError] = useState('')
+  const basePath = import.meta.env.BASE_URL
+  const routeUsername = () => {
+    const path = window.location.pathname.startsWith(basePath) ? window.location.pathname.slice(basePath.length) : window.location.pathname.replace(/^\\/+/, '')
+    const parts = path.split('/').filter(Boolean)
+    return parts[0] === 'store' && parts[1] ? decodeURIComponent(parts[1]) : null
+  }
 
   const loadCreators = useCallback(async () => {
     if (!supabase) { setLoading(false); return }
@@ -27,10 +33,9 @@ export default function StorefrontDirectory() {
     setLoading(false)
   }, [])
 
-  useEffect(() => { void loadCreators() }, [loadCreators])
-
-  const openCreator = async (creator: Creator) => {
+  const openCreator = useCallback(async (creator: Creator, updateUrl = true) => {
     if (!supabase) return
+    if (updateUrl && creator.username) window.history.pushState({}, '', `${basePath}store/${encodeURIComponent(creator.username)}`)
     setSelected(creator); setTracks([]); setDetailLoading(true); setError('')
     const { data, error: queryError } = await supabase
       .from('tracks')
@@ -42,13 +47,29 @@ export default function StorefrontDirectory() {
     if (queryError) setError(queryError.message)
     else setTracks((data ?? []) as StoreTrack[])
     setDetailLoading(false)
-  }
+  }, [basePath])
+
+  useEffect(() => {
+    void loadCreators()
+    const syncRoute = async () => {
+      const username = routeUsername()
+      if (!username) { setSelected(null); setTracks([]); return }
+      if (!supabase) return
+      const { data, error: queryError } = await supabase.from('profiles').select('id,username,display_name,bio,avatar_url,storefront_enabled').eq('username', username).maybeSingle()
+      if (queryError) { setError(queryError.message); return }
+      if (data) await openCreator(data as Creator, false)
+      else { setSelected(null); setTracks([]); setError('This creator profile could not be found.') }
+    }
+    window.addEventListener('popstate', syncRoute)
+    if (routeUsername()) void syncRoute()
+    return () => window.removeEventListener('popstate', syncRoute)
+  }, [loadCreators, openCreator])
 
   if (!supabase) return <section className="storefront-page"><div className="eyebrow">CREATOR DIRECTORY</div><h1>Find your <em>people.</em></h1><p>Connect the live SONIQRA backend to browse creator profiles and published releases.</p><div className="creator-empty"><Store size={25} /><strong>Live creator directory is not connected.</strong><span>The demo catalogue does not contain real creator accounts.</span></div></section>
 
   return <section className="storefront-page">
     {selected ? <>
-      <button className="storefront-back" onClick={() => { setSelected(null); setTracks([]); setError('') }}><ArrowLeft size={15} /> All creators</button>
+      <button className="storefront-back" onClick={() => { window.history.pushState({}, '', basePath); setSelected(null); setTracks([]); setError('') }}><ArrowLeft size={15} /> All creators</button>
       <div className="storefront-profile-hero"><div className="storefront-avatar">{selected.avatar_url ? <img src={selected.avatar_url} alt="" /> : (selected.display_name || 'C').slice(0,1).toUpperCase()}</div><div className="storefront-profile-copy"><div className="eyebrow">{selected.storefront_enabled ? 'SONIQRA PRO STOREFRONT' : 'PUBLIC CREATOR PROFILE'}</div><h1>{selected.display_name}</h1><span>@{selected.username}</span><p>{selected.bio || 'Independent creator on SONIQRA.'}</p></div><span className={selected.storefront_enabled ? 'storefront-state active' : 'storefront-state'}>{selected.storefront_enabled ? 'STOREFRONT ACTIVE' : 'PROFILE'}</span></div>
       <div className="collab-section-heading"><div><div className="eyebrow muted-eyebrow">PUBLISHED RELEASES</div><h2>Sounds by {selected.display_name}</h2><p>Only approved, published uploads appear here.</p></div><span className="collab-count">{tracks.length} RELEASES</span></div>
       {error && <div className="market-notice">{error}</div>}
