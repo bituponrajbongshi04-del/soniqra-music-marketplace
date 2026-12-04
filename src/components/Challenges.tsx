@@ -89,6 +89,15 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
     setBusy(false)
   }
 
+  const changeContestStatus = async (contest: Contest, status: 'open' | 'voting' | 'completed' | 'cancelled') => {
+    if (!supabase) return
+    setBusy(true); setError('')
+    const { error: statusError } = await supabase.from('challenge_contests').update({ status }).eq('id', contest.id)
+    if (statusError) setError('Could not update challenge status. Only the challenge creator with staff access can manage it.')
+    else { setNotice('Challenge status updated.'); await load() }
+    setBusy(false)
+  }
+
   const reviewEntry = async (entry: Entry, status: 'approved' | 'rejected') => {
     if (!supabase || !userId) return
     setBusy(true)
@@ -128,7 +137,7 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
         const canSubmit = contest.status === 'open' && Date.now() >= new Date(contest.starts_at).getTime() && Date.now() <= new Date(contest.ends_at).getTime()
         const canVote = contest.status === 'voting' && Date.now() > new Date(contest.ends_at).getTime() && Date.now() <= new Date(contest.voting_ends_at).getTime() && !myVotes.includes(contest.id)
         return <article className="challenge-card" key={contest.id}>
-          <div className="challenge-card-top"><span className="challenge-kind">{contest.challenge_type.replace(/_/g,' ')}</span><span className={'challenge-status status-'+contest.status}>{contest.status}</span></div>
+          <div className="challenge-card-top"><span className="challenge-kind">{contest.challenge_type.replace(/_/g,' ')}</span><span className={'challenge-status status-'+contest.status}>{contest.status}</span></div>{staff && <div className="challenge-staff-actions">{contest.status === 'draft' && <button onClick={() => void changeContestStatus(contest,'open')}>Open entries</button>}{contest.status === 'open' && <button onClick={() => void changeContestStatus(contest,'voting')}>Start voting</button>}{contest.status === 'voting' && <button onClick={() => void changeContestStatus(contest,'completed')}>Complete challenge</button>}{!['completed','cancelled'].includes(contest.status) && <button onClick={() => void changeContestStatus(contest,'cancelled')}>Cancel</button>}</div>}
           <h3>{contest.title}</h3><p>{contest.description}</p><div className="challenge-meta"><span>{contest.genre}</span><span><Clock3 size={13}/> Entries close {date(contest.ends_at)}</span><span>Voting closes {date(contest.voting_ends_at)}</span></div>
           <details className="challenge-rules"><summary>Read challenge rules</summary><p>{contest.rules}</p></details>
           {canSubmit && !myEntry && <form className="challenge-submit" onSubmit={submitEntry}><strong>Submit your published track</strong><select required value={contestId === contest.id ? trackId : ''} onFocus={() => setContestId(contest.id)} onChange={e => { setContestId(contest.id); setTrackId(e.target.value) }}><option value="">Choose one of your published tracks</option>{tracks.map(track => <option key={track.id} value={track.id}>{track.title}</option>)}</select><textarea rows={2} maxLength={500} value={contestId === contest.id ? statement : ''} onChange={e => { setContestId(contest.id); setStatement(e.target.value) }} placeholder="Tell the judges what makes your entry special (optional)." /><button className="primary-btn" disabled={busy || !trackId}>Submit entry for review</button>{tracks.length === 0 && <small>Publish a track in Creator Studio before entering.</small>}</form>}
