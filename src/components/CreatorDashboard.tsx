@@ -74,6 +74,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [savingRelease, setSavingRelease] = useState(false)
   const [historyTrackId, setHistoryTrackId] = useState<string | null>(null)
   const [trackHistory, setTrackHistory] = useState<TrackRevision[]>([])
+  const [reviewHistory, setReviewHistory] = useState<TrackReviewDecision[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
 
   const loadProfile = useCallback(async (creatorId: string) => {
@@ -278,12 +279,23 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (historyTrackId === trackId) { setHistoryTrackId(null); return }
     setHistoryTrackId(trackId)
     setLoadingHistory(true)
-    const { data, error: historyError } = await supabase.from('track_metadata_revisions')
-      .select('id,track_id,revision_number,changed_by,old_metadata,new_metadata,created_at')
-      .eq('track_id', trackId).order('revision_number', { ascending: false }).limit(20)
+    const [revisionsResult, decisionsResult] = await Promise.all([
+      supabase.from('track_metadata_revisions')
+        .select('id,track_id,revision_number,changed_by,old_metadata,new_metadata,created_at')
+        .eq('track_id', trackId).order('revision_number', { ascending: false }).limit(20),
+      supabase.from('track_review_decisions')
+        .select('track_id,decision,reason,created_at')
+        .eq('track_id', trackId).order('created_at', { ascending: false }).limit(20),
+    ])
     setLoadingHistory(false)
-    if (historyError) { setError('Release history could not be loaded. Please retry.'); setTrackHistory([]); return }
-    setTrackHistory((data ?? []) as TrackRevision[])
+    if (revisionsResult.error) {
+      setError('Release version history could not be loaded. Please retry.')
+      setTrackHistory([])
+    } else setTrackHistory((revisionsResult.data ?? []) as TrackRevision[])
+    if (decisionsResult.error) {
+      setError('Review activity could not be loaded. Please retry.')
+      setReviewHistory([])
+    } else setReviewHistory((decisionsResult.data ?? []) as TrackReviewDecision[])
   }
 
   const changedMetadataLabels = (revision: TrackRevision) => {
@@ -456,25 +468,42 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                )}
                {historyTrackId === track.id && (
                  <div className="creator-history-panel">
-                   {loadingHistory ? <span>Loading version history…</span> : (
-                     trackHistory.length ? (
-                       <div className="creator-history-list">
-                         {trackHistory.map(revision => (
-                           <article className="creator-history-item" key={revision.id}>
-                             <strong>Revision {revision.revision_number}</strong>
-                             <span>{new Date(revision.created_at).toLocaleString()}</span>
-                             <span>{changedMetadataLabels(revision).join(', ') || 'Metadata updated'}</span>
-                             <details>
-                               <summary>View changes</summary>
-                               <div className="creator-history-diff">
-                                 <p><b>Previous:</b> {revision.old_metadata.title} · {revision.old_metadata.genre || 'Other'}</p>
-                                 <p><b>Submitted:</b> {revision.new_metadata.title} · {revision.new_metadata.genre || 'Other'}</p>
-                               </div>
-                             </details>
+                   {loadingHistory ? <span>Loading release activity…</span> : (
+                     <>
+                       <div className="creator-history-section">
+                         <strong className="creator-history-section-title">REVIEW ACTIVITY</strong>
+                         {reviewHistory.length ? reviewHistory.map((decision, index) => (
+                           <article className="creator-review-event" key={decision.track_id + decision.created_at + index}>
+                             <div className="creator-review-event-heading">
+                               <span className={'creator-review-event-status ' + (decision.decision === 'published' ? 'is-approved' : 'is-rejected')}>{decision.decision === 'published' ? 'Approved & published' : 'Changes requested'}</span>
+                               <time>{new Date(decision.created_at).toLocaleString()}</time>
+                             </div>
+                             {decision.decision === 'rejected' && decision.reason && <p>{decision.reason}</p>}
                            </article>
-                         ))}
+                         )) : <span>No moderator decisions have been recorded yet.</span>}
                        </div>
-                     ) : <span>No metadata changes recorded yet. New edits will appear here.</span>
+                       <div className="creator-history-section">
+                         <strong className="creator-history-section-title">VERSION HISTORY</strong>
+                         {trackHistory.length ? (
+                           <div className="creator-history-list">
+                             {trackHistory.map(revision => (
+                               <article className="creator-history-item" key={revision.id}>
+                                 <strong>Revision {revision.revision_number}</strong>
+                                 <span>{new Date(revision.created_at).toLocaleString()}</span>
+                                 <span>{changedMetadataLabels(revision).join(', ') || 'Metadata updated'}</span>
+                                 <details>
+                                   <summary>View changes</summary>
+                                   <div className="creator-history-diff">
+                                     <p><b>Previous:</b> {revision.old_metadata.title} · {revision.old_metadata.genre || 'Other'}</p>
+                                     <p><b>Submitted:</b> {revision.new_metadata.title} · {revision.new_metadata.genre || 'Other'}</p>
+                                   </div>
+                                 </details>
+                               </article>
+                             ))}
+                           </div>
+                         ) : <span>No metadata changes recorded yet. New edits will appear here.</span>}
+                       </div>
+                     </>
                    )}
                  </div>
                )}
