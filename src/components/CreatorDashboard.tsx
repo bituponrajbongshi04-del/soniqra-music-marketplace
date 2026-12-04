@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 
 type CreatorTrack = { id: string; title: string; genre: string | null; bpm: number | null; status: string; created_at: string }
+type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
 type Tier = 'mp3' | 'wav' | 'premium' | 'trackout' | 'exclusive' | 'custom'
 const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string }> = [
   { id: 'mp3', label: 'MP3 License', defaultPrice: '499', hint: 'MP3 delivery' },
@@ -14,6 +15,13 @@ const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string
 export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded: () => void; onSignIn: () => void }) {
   const [user, setUser] = useState<User | null>(null)
   const [myTracks, setMyTracks] = useState<CreatorTrack[]>([])
+  const [profile, setProfile] = useState<CreatorProfile | null>(null)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [displayName, setDisplayName] = useState('')
+  const [username, setUsername] = useState('')
+  const [bio, setBio] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [savingProfile, setSavingProfile] = useState(false)
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [showForm, setShowForm] = useState(false)
@@ -30,6 +38,14 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
+  const loadProfile = useCallback(async (creatorId: string) => {
+    if (!supabase) return
+    const { data, error: queryError } = await supabase.from('profiles').select('display_name,username,bio,avatar_url,storefront_enabled').eq('id', creatorId).single()
+    if (queryError) { setError(queryError.message); return }
+    const value = data as CreatorProfile
+    setProfile(value); setDisplayName(value.display_name || ''); setUsername(value.username || ''); setBio(value.bio || ''); setAvatarUrl(value.avatar_url || '')
+  }, [])
+
   const loadTracks = useCallback(async (creatorId: string) => {
     if (!supabase) return
     const { data, error: queryError } = await supabase.from('tracks').select('id,title,genre,bpm,status,created_at').eq('creator_id', creatorId).order('created_at', { ascending: false })
@@ -44,16 +60,34 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     void client.auth.getUser().then(async ({ data }) => {
       if (!alive) return
       setUser(data.user)
-      if (data.user) await loadTracks(data.user.id)
+      if (data.user) await Promise.all([loadTracks(data.user.id), loadProfile(data.user.id)])
       if (alive) setLoading(false)
     })
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
-      if (session?.user) void loadTracks(session.user.id)
+      if (session?.user) { void loadTracks(session.user.id); void loadProfile(session.user.id) }
       else setMyTracks([])
     })
     return () => { alive = false; listener.subscription.unsubscribe() }
-  }, [loadTracks])
+  }, [loadProfile, loadTracks])
+
+
+  const saveProfile = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!supabase || !user) return
+    const cleanUsername = username.trim().toLowerCase()
+    if (cleanUsername && !/^[a-z0-9_]{3,24}$/.test(cleanUsername)) { setError('Username must be 3–24 characters using lowercase letters, numbers or underscores.'); return }
+    if (!displayName.trim()) { setError('Display name is required.'); return }
+    setSavingProfile(true); setError(''); setNotice('')
+    const { data, error: updateError } = await supabase.from('profiles').update({
+      display_name: displayName.trim(), username: cleanUsername || null,
+      bio: bio.trim() || null, avatar_url: avatarUrl.trim() || null,
+    }).eq('id', user.id).select('display_name,username,bio,avatar_url,storefront_enabled').single()
+    setSavingProfile(false)
+    if (updateError) { setError(updateError.message); return }
+    setProfile(data as CreatorProfile); setNotice('Creator profile saved.')
+    setProfileOpen(false)
+  }
 
   const submitUpload = async (event: FormEvent) => {
     event.preventDefault()
@@ -116,6 +150,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
 
   return <section className="creator-page">
     <div className="creator-heading-row"><div><div className="eyebrow"><span className="pulse-dot" /> CREATOR WORKSPACE</div><h1>Your creator <em>studio.</em></h1><p>Manage releases, submit new sounds and keep your catalogue moving.</p></div><button className="primary-btn" onClick={() => { setShowForm(value => !value); setError(''); setNotice('') }}><Plus size={16} /> Upload a sound</button></div>
+    <div className="creator-profile-bar"><div className="creator-profile-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="Creator avatar" /> : (profile?.display_name || user.email || 'C').slice(0,1).toUpperCase()}</div><div className="creator-profile-info"><strong>{profile?.display_name || 'Creator profile'}</strong><span>{profile?.username ? '@' + profile.username : 'Choose a username for your creator identity'}</span></div><span className={profile?.storefront_enabled ? 'storefront-state active' : 'storefront-state'}>{profile?.storefront_enabled ? 'STOREFRONT ACTIVE' : 'STOREFRONT · PRO PLAN'}</span><button className="outline-small" onClick={() => setProfileOpen(value => !value)}>{profileOpen ? 'Close profile' : 'Edit profile'}</button></div>
+    {profileOpen && <form className="creator-profile-form" onSubmit={saveProfile}><div className="eyebrow">CREATOR IDENTITY</div><div className="creator-form-grid"><label>Display name<input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={60} required /></label><label>Username<input value={username} onChange={event => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} maxLength={24} placeholder="yourname" /></label><label className="wide-field">Avatar image URL<input type="url" value={avatarUrl} onChange={event => setAvatarUrl(event.target.value)} placeholder="https://…" /></label><label className="wide-field">Creator bio<textarea rows={3} maxLength={500} value={bio} onChange={event => setBio(event.target.value)} placeholder="Tell listeners about your sound…" /></label></div><div className="creator-form-actions"><span>Public creator profiles can be discovered by listeners. Paid storefront controls remain locked until subscription verification.</span><button className="primary-btn" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button></div></form>}
     <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div><div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div><div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
     {notice && <div className="creator-notice"><CheckCircle2 size={17} />{notice}</div>}{error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
