@@ -190,3 +190,13 @@
 .notification-copy small{font-size:10px;color:#898397}
 .notification-dot{width:8px;height:8px;border-radius:50%;background:#a991ff;flex-shrink:0;margin-top:6px}
 @media(max-width:640px){.notifications-heading{align-items:flex-start;flex-direction:column}.notifications-actions{width:100%}.notifications-actions button{flex:1;justify-content:center}}
+
+/* Verified creator sales */
+.creator-sales{margin:28px 0 34px}
+.creator-sales .creator-list-heading{align-items:center}
+.sales-total{font:600 21px 'Space Grotesk';text-align:right;color:#bca8ff;white-space:nowrap}
+.sales-total small{display:block;font:400 9px 'DM Sans';color:#9691a5;margin-top:4px}
+.sale-amount{font:600 12px 'DM Sans';white-space:nowrap;color:#e9e4f7}
+.compact-empty{padding:22px;min-height:120px}
+.creator-metrics{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+@media(max-width:640px){.creator-sales .creator-list-heading{align-items:flex-start;flex-direction:column}.sales-total{text-align:left}}
