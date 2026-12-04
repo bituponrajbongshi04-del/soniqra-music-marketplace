@@ -62,7 +62,14 @@ const navItems = [
   { label: 'Growth Studio', icon: ChartNoAxesCombined },
 ]
 
-function formatAudioTime(value: number) {\n  if (!Number.isFinite(value) || value < 0) return '0:00'\n  const minutes = Math.floor(value / 60)\n  const seconds = Math.floor(value % 60)\n  return minutes + ':' + String(seconds).padStart(2, '0')\n}\n\nfunction App() {
+function formatAudioTime(value: number) {
+  if (!Number.isFinite(value) || value < 0) return '0:00'
+  const minutes = Math.floor(value / 60)
+  const seconds = Math.floor(value % 60)
+  return minutes + ':' + String(seconds).padStart(2, '0')
+}
+
+function App() {
   const [activeNav, setActiveNav] = useState(() => window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
