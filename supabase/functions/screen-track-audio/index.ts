@@ -120,14 +120,25 @@ Deno.serve(async (req: Request) => {
 
     const payload = await providerResponse.json().catch(() => ({}));
     if (!providerResponse.ok) {
-      const providerCode = String(payload?.error?.code || payload?.code || "detector_request_failed").slice(0, 100);
+      const providerCode = providerResponse.status === 402
+        ? "detector_payment_required"
+        : String(payload?.error?.code || payload?.code || "detector_request_failed").slice(0, 100);
+      const providerMessage = providerResponse.status === 402
+        ? "Resemble AI requires billing/available credits and Deepfake Detection access before it can run this scan."
+        : "The AI detection provider could not complete the request.";
       await admin.from("track_ai_screenings").upsert({
         track_id: trackId, creator_id: user.id, detector: "resemble_music_detection",
         status: "error", is_ai: null, error_code: providerCode,
         result: { http_status: providerResponse.status },
         updated_at: new Date().toISOString(),
       });
-      return json({ status: "error", error_code: providerCode, message: "The AI detector could not complete this scan. Your release remains a private draft; retry the scan later." });
+      return json({
+        status: "error",
+        error_code: providerCode,
+        message: providerResponse.status === 402
+          ? providerMessage + " Check your Resemble account billing and enable Deepfake Detection. Your release remains a private draft."
+          : "The AI detector could not complete this scan. Your release remains a private draft; retry the scan later.",
+      });
     }
 
     const item = payload?.item ?? payload;
