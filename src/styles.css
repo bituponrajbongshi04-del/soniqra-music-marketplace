@@ -749,3 +749,19 @@ select:focus-visible {
   line-height: 1.6;
   white-space: pre-wrap;
 }
+
+
+/* Clear creator release status guidance */
+.creator-release-status-note {
+  grid-column: 2 / -1;
+  margin: -3px 0 8px;
+  color: #9994aa;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.creator-release-status-note.release-note-rejected { color: #ffb0ad; }
+.creator-release-status-note.release-note-published { color: #91dcb1; }
+.creator-release-status-note.release-note-under_review { color: #c3b2ff; }
+@media (max-width: 600px) {
+  .creator-release-status-note { grid-column: 1 / -1; margin: 0 0 5px; }
+}
