@@ -36,6 +36,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [savingProfile, setSavingProfile] = useState(false)
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
+  const [uploadStep, setUploadStep] = useState(0)
   const [showForm, setShowForm] = useState(false)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -167,9 +168,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
 
     const uploaded: Array<{ bucket: string; path: string }> = []
     let createdTrackId: string | null = null
-    setUploading(true); setError(''); setNotice('Uploading your files securely…')
+    setUploading(true); setUploadStep(0); setError(''); setNotice('Preparing secure upload…')
     try {
-      const upload = async (bucket: string, file: File) => {
+      const upload = async (bucket: string, file: File, step: number, label: string) => {
+        setUploadStep(step); setNotice(label)
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
         const path = user.id + '/' + crypto.randomUUID() + '-' + safeName
         const { error: storageError } = await supabase!.storage.from(bucket).upload(path, file, { contentType: file.type, upsert: false })
@@ -177,11 +179,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         uploaded.push({ bucket, path })
         return path
       }
-      const previewPath = await upload('track-previews', preview)
-      const originalPath = await upload('track-originals', original)
-      const coverPath = await upload('track-covers', cover)
+      const previewPath = await upload('track-previews', preview, 1, 'Uploading audio preview…')
+      const originalPath = await upload('track-originals', original, 2, 'Uploading private original…')
+      const coverPath = await upload('track-covers', cover, 3, 'Uploading cover artwork…')
       const coverUrl = supabase.storage.from('track-covers').getPublicUrl(coverPath).data.publicUrl
       const previewUrl = supabase.storage.from('track-previews').getPublicUrl(previewPath).data.publicUrl
+      setUploadStep(4); setNotice('Saving release details…')
       const { data: track, error: insertError } = await supabase.from('tracks').insert({
         creator_id: user.id, title: title.trim(), description: description.trim() || null,
         genre, bpm: bpm ? Number(bpm) : null, musical_key: musicalKey.trim() || null,
@@ -189,12 +192,14 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       }).select('id').single()
       if (insertError) throw insertError
       createdTrackId = track.id
+      setUploadStep(5); setNotice('Creating your license options…')
       const licenseRows = selectedTiers.map(tier => ({
         track_id: track.id, tier, price_cents: tier === 'custom' ? 0 : Math.round(Number(prices[tier]) * 100),
         terms: tier === 'custom' ? 'Custom license terms to be agreed in writing before purchase.' : tiers.find(item => item.id === tier)?.hint ?? 'License terms supplied by creator.',
       }))
       const { error: licenseError } = await supabase.from('track_licenses').insert(licenseRows)
       if (licenseError) throw licenseError
+      setUploadStep(6); setNotice('Submitting your release for review…')
       const { error: reviewError } = await supabase.from('tracks').update({ status: 'under_review' }).eq('id', track.id)
       if (reviewError) throw reviewError
       setNotice('Upload received. Your track is now submitted for review.')
@@ -207,7 +212,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       await Promise.all(uploaded.map(file => supabase!.storage.from(file.bucket).remove([file.path])))
       setNotice('')
       setError(cause instanceof Error ? cause.message : 'Upload failed. Please retry.')
-    } finally { setUploading(false) }
+    } finally { setUploading(false); setUploadStep(0) }
   }
 
   if (loading) return <section className="creator-page"><div className="creator-loading"><LoaderCircle className="spin" size={22} /> Loading your studio…</div></section>
@@ -242,6 +247,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. Preview and cover art are served separately.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
       <div className="creator-form-grid"><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key<input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
       <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP (max 10 MB)'}</span><input type="file" accept="image/*" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
+      {uploading && <div className="creator-upload-progress" role="status" aria-live="polite"><div className="creator-upload-progress-top"><strong>{notice}</strong><span>STEP {uploadStep} / 6</span></div><div className="creator-upload-progress-track"><i style={{ width: (uploadStep / 6 * 100) + '%' }} /></div><div className="creator-upload-progress-steps"><span className={uploadStep >= 1 ? 'done' : ''}>Preview</span><span className={uploadStep >= 2 ? 'done' : ''}>Original</span><span className={uploadStep >= 3 ? 'done' : ''}>Artwork</span><span className={uploadStep >= 4 ? 'done' : ''}>Details</span><span className={uploadStep >= 5 ? 'done' : ''}>Licenses</span><span className={uploadStep >= 6 ? 'done' : ''}>Review</span></div><small>Keep this page open while your files are being securely uploaded. This shows upload stages, not a byte-level percentage.</small></div>}
       <div className="license-builder"><div className="eyebrow">LICENSE OPTIONS · PRICES IN INR</div><div className="license-options">{tiers.map(tier => <label key={tier.id} className="license-option"><input type="checkbox" checked={selectedTiers.includes(tier.id)} onChange={event => setSelectedTiers(current => event.target.checked ? [...current, tier.id] : current.filter(item => item !== tier.id))} /><span>{tier.label}</span>{tier.id === 'custom' ? <small>Custom quote</small> : <input aria-label={tier.label + ' price in rupees'} type="number" min="1" value={prices[tier.id]} onChange={event => setPrices(current => ({ ...current, [tier.id]: event.target.value }))} />}</label>)}</div></div>
       <div className="creator-form-actions"><span>Uploads enter review first; only approved tracks become public.</span><button className="primary-btn" type="submit" disabled={uploading}>{uploading ? <><LoaderCircle className="spin" size={16} /> Uploading…</> : <><UploadCloud size={16} /> Submit for review</>}</button></div>
     </form>}
