@@ -29,6 +29,16 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Check Supabase public key configuration
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::VITE_SUPABASE_PUBLISHABLE_KEY is not configured; the deployed app will use demo mode."
+          else
+            echo "Supabase publishable key is configured."
+          fi
+
       - name: Build production site
         run: npm run build
         env:
