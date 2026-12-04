@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Download, FileAudio, FileUp, LoaderCircle, MessageCircle, Send, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -54,12 +54,14 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     else setFiles((data ?? []) as ProjectFile[])
   }, [selected])
 
-  const uploadFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const uploadFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file || !supabase || !selected) return
     if (file.size > 50 * 1024 * 1024) { setError('Files must be 50 MB or smaller.'); return }
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-180) || 'project-file'
+    const allowedTypes = ['audio/mpeg','audio/wav','audio/x-wav','audio/mp4','audio/aac','audio/flac','application/pdf','image/jpeg','image/png','image/webp','text/plain','application/zip']
+    if (file.type && !allowedTypes.includes(file.type)) { setError('This file type is not supported. Use MP3/WAV/FLAC, PDF, JPG/PNG/WebP, TXT or ZIP.'); return }
     const path = selected + '/' + userId + '/' + crypto.randomUUID() + '-' + safeName
     setUploading(true); setError('')
     const { error: uploadError } = await supabase.storage.from('collab-files').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false })
@@ -105,7 +107,7 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {!projects.length ? <div className="agreement-empty"><MessageCircle size={22}/><strong>No active collaboration rooms yet.</strong><span>When an owner accepts your application, the private project room appears here.</span></div> : <>
       <label className="workspace-project-select">Project<select value={selected} onChange={event => setSelected(event.target.value)}>{projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select></label>
-      <div className="workspace-files"><div className="workspace-files-heading"><strong><FileAudio size={15}/> Project files</strong><label className="outline-small"><FileUp size={13}/> {uploading ? 'Uploading…' : 'Share file'}<input type="file" accept="audio/*,.pdf,.zip,image/*,.txt" onChange={uploadFile} disabled={uploading} /></label></div><small>Private to accepted participants · maximum 50 MB per file</small>{files.length ? <div className="workspace-file-list">{files.map(file => <div className="workspace-file" key={file.id}><span><strong>{file.file_name}</strong><small>{(file.file_size / (1024 * 1024)).toFixed(2)} MB · {new Date(file.created_at).toLocaleDateString()}</small></span><button className="outline-small" onClick={() => void downloadFile(file)}><Download size={13}/> Download</button></div>)}</div> : <div className="workspace-file-empty">No files shared yet.</div>}</div>
+      <div className="workspace-files"><div className="workspace-files-heading"><strong><FileAudio size={15}/> Project files</strong><label className="outline-small"><FileUp size={13}/> {uploading ? 'Uploading…' : 'Share file'}<input type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/flac,application/pdf,image/jpeg,image/png,image/webp,application/zip,text/plain" onChange={uploadFile} disabled={uploading} /></label></div><small>Private to accepted participants · maximum 50 MB per file</small>{files.length ? <div className="workspace-file-list">{files.map(file => <div className="workspace-file" key={file.id}><span><strong>{file.file_name}</strong><small>{(file.file_size / (1024 * 1024)).toFixed(2)} MB · {new Date(file.created_at).toLocaleDateString()}</small></span><button className="outline-small" onClick={() => void downloadFile(file)}><Download size={13}/> Download</button></div>)}</div> : <div className="workspace-file-empty">No files shared yet.</div>}</div>
       <div className="workspace-message-list">{messages.length ? messages.map(message => <article className={message.sender_id === userId ? 'workspace-message own-message' : 'workspace-message'} key={message.id}><p>{message.body}</p><small>{message.sender_id === userId ? 'You' : 'Collaborator'} · {new Date(message.created_at).toLocaleString()}</small></article>) : <div className="agreement-empty"><MessageCircle size={20}/><strong>Start the conversation.</strong><span>Share project updates, questions and next steps.</span></div>}</div>
       <form className="workspace-compose" onSubmit={send}><textarea rows={2} maxLength={4000} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Write a private project message…" required/><button className="primary-btn" disabled={busy || !draft.trim()}>{busy ? <LoaderCircle className="spin" size={14}/> : <Send size={14}/>} Send</button></form>
       <button className="outline-small" type="button" onClick={() => void loadMessages()}>Refresh messages</button>
