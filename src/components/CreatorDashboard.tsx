@@ -7,7 +7,7 @@ import ThemedSelect from './ThemedSelect'
 type TrackMetadata = { title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; cover_path: string | null; status: string }
 type TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }
 type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; status: string; created_at: string; cover_path: string | null }
-type TrackReviewDecision = { track_id: string; reason: string | null; created_at: string }
+type TrackReviewDecision = { track_id: string; decision: 'published' | 'rejected'; reason: string | null; created_at: string }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
@@ -110,14 +110,16 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (!tracks.length) { setRejectionReasons({}); return }
     const { data: decisions, error: decisionError } = await supabase
       .from('track_review_decisions')
-      .select('track_id,reason,created_at')
-      .eq('decision', 'rejected')
+      .select('track_id,decision,reason,created_at')
       .in('track_id', tracks.map(track => track.id))
       .order('created_at', { ascending: false })
     if (decisionError) { setError('Release review feedback could not be loaded.'); return }
     const latest: Record<string, string> = {}
+    const seen = new Set<string>()
     for (const decision of (decisions ?? []) as TrackReviewDecision[]) {
-      if (decision.reason && !latest[decision.track_id]) latest[decision.track_id] = decision.reason
+      if (seen.has(decision.track_id)) continue
+      seen.add(decision.track_id)
+      if (decision.decision === 'rejected' && decision.reason) latest[decision.track_id] = decision.reason
     }
     setRejectionReasons(latest)
   }, [])
@@ -447,7 +449,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                </article>
                {track.status === 'rejected' && rejectionReasons[track.id] && (
                  <div className="creator-rejection-feedback">
-                   <strong>Moderator feedback · what to fix</strong>
+                   <strong>Latest moderator feedback · what to fix</strong>
                    <p>{rejectionReasons[track.id]}</p>
                    <span>Edit your release, make the requested changes, then submit it again for review.</span>
                  </div>
