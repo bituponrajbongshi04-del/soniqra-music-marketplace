@@ -111,6 +111,10 @@ function App() {
   })
   const [selectedLicenses, setSelectedLicenses] = useState<Record<string, string>>({})
   const [mobileMenu, setMobileMenu] = useState(false)
+  useEffect(() => {
+    if (userRole === 'moderator' && activeNav === 'My dashboard') setActiveNav('Moderation')
+  }, [userRole, activeNav])
+
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
   const [sortBy, setSortBy] = useState('newest')
@@ -271,7 +275,7 @@ function App() {
         </a>
         <div className="side-label">WORKSPACE</div>
         <nav className="side-nav">
-          {[...navItems, ...(userRole === 'admin' || userRole === 'moderator' ? [{ label: 'Moderation', icon: ShieldCheck }, { label: 'Admin Operations', icon: Settings2 }] : [])].map(item => {
+          {[...navItems.filter(item => !(userRole === 'moderator' && item.label === 'My dashboard')), ...(userRole === 'admin' || userRole === 'moderator' ? [{ label: 'Moderation', icon: ShieldCheck }] : []), ...(userRole === 'admin' ? [{ label: 'Admin Operations', icon: Settings2 }] : [])].map(item => {
             const Icon = item.icon
             return <button key={item.label} className={`nav-link ${activeNav === item.label ? 'active' : ''}`} onClick={() => { setActiveNav(item.label); setMobileMenu(false) }}>
               <Icon size={18} /><span>{item.label}</span>{item.label === 'Collab Exchange' && <span className="nav-new">NEW</span>}
@@ -285,12 +289,12 @@ function App() {
           <button className="nav-link" onClick={() => setActiveNav('Storefronts')}><Store size={18} /><span>Storefronts</span></button>
         </nav>
         <div className="sidebar-bottom">
-          <div className="upgrade-card">
-            <div className="upgrade-icon"><Sparkles size={17} /></div>
-            <strong>Make it yours.</strong>
-            <p>Launch your own creator storefront and grow your sound.</p>
-            <button onClick={() => setActiveNav('My dashboard')}>Open creator studio <ArrowRight size={14} /></button>
-          </div>
+          {userRole !== 'moderator' && <div className="upgrade-card">
+                      <div className="upgrade-icon"><Sparkles size={17} /></div>
+                      <strong>Make it yours.</strong>
+                      <p>Launch your own creator storefront and grow your sound.</p>
+                      <button onClick={() => setActiveNav('My dashboard')}>Open creator studio <ArrowRight size={14} /></button>
+                    </div> }
           <button className="nav-link" onClick={() => setAuthOpen(true)}><CircleHelp size={18} /><span>{userEmail ? 'Account settings' : 'Sign in / Sign up'}</span></button>
           <div className="profile-mini">
             <div className="avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><div><strong>{userEmail || 'Iced Zeno'}</strong><small>{userEmail ? 'Signed-in account' : 'Preview profile'}</small></div><ChevronDown size={15} />
