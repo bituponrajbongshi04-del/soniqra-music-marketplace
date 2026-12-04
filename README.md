@@ -8,7 +8,9 @@ A creator-first music marketplace for beats, songs, albums, samples and sound ki
 - Supabase email/password sign-up and sign-in with persistent sessions.
 - Live published-track catalogue, creator names, license prices and real audio previews when a public preview file exists.
 - Creator studio: upload cover art, preview audio and private original audio; define license prices; submit tracks for review; view upload status.
-- Crystal Collab Exchange: publish collaboration opportunities and submit applications.
+- Crystal Collab Exchange: publish collaboration opportunities, apply to projects and review incoming applications as the project owner.
+- Collaboration agreement approvals are participant-scoped; the approval RPC is invoker-scoped and a restricted trigger updates the final approval state.
+- Paid storefront entitlement and account role fields cannot be edited from the public client; profile self-service is limited to display name, username, bio and avatar URL.
 - Supabase Postgres with Row Level Security, creator-owned storage folders and collaboration agreement approval RPC.
 - Premium charcoal / purple visual system with responsive desktop and mobile layouts.
 
@@ -24,7 +26,7 @@ These modules must be implemented and tested before accepting real payments or l
 
 ## Supabase setup
 
-This project uses the Supabase project named **music website**.
+This project uses the Supabase project named **music website**. The SQL migration history is versioned under `supabase/migrations`; apply the migrations in filename order to a fresh project before connecting the frontend.
 
 1. Copy `.env.example` to `.env.local`.
 2. Set `VITE_SUPABASE_URL` to the project URL.
@@ -60,8 +62,9 @@ The repository includes an automated Pages workflow at `.github/workflows/deploy
 - One-time setup: open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**. The connected GitHub integration cannot change this repository-level Pages setting itself.
 - After that, every push to `main` builds the Vite app and deploys `dist/` to GitHub Pages.
 - The production Vite base path is configured for `/soniqra-music-marketplace/`; local development keeps the normal root path.
-- Add repository variable `VITE_SUPABASE_URL` and repository secret `VITE_SUPABASE_PUBLISHABLE_KEY` under **Settings → Secrets and variables → Actions**. The build reads these values without committing them to source.
-- The Pages workflow attempts to enable GitHub Pages using the Actions deployment source. Choose **Settings → Pages → Build and deployment → Source: GitHub Actions** before the first deployment.
+- The Pages workflow sets `VITE_SUPABASE_URL` to the SONIQRA Supabase project URL. Add the repository secret `VITE_SUPABASE_PUBLISHABLE_KEY` under **Settings → Secrets and variables → Actions**. The key is injected only during the build and is never committed to source.
+- If the publishable-key secret is not configured, the app intentionally falls back to its demo catalogue; sign-in, uploads and live data will not work.
+- Choose **Settings → Pages → Build and deployment → Source: GitHub Actions** before the first deployment.
 
 The default Pages address for this repository is:
 `https://bituponrajbongshi04-del.github.io/soniqra-music-marketplace/`
