@@ -6,8 +6,8 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
   ChevronDown, CircleHelp, Disc3, Heart, LayoutDashboard,
-  Menu, MessageCircle, Mic2, Play, Plus, Search, Settings2, ShoppingBag,
-  SlidersHorizontal, Sparkles, Store, UploadCloud, Users, Wallet, X
+  Menu, Mic2, Play, Plus, Search, Settings2, ShoppingBag,
+  SlidersHorizontal, Sparkles, Store, UploadCloud, Users, X
 } from 'lucide-react'
 
 type Track = {
@@ -24,12 +24,12 @@ type Track = {
 }
 
 const demoTracks: Track[] = [
-  { id: 1, title: 'MIDNIGHT RUN', producer: 'prod. by kxro', genre: 'Trap', bpm: 142, key: 'F min', price: 29, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85', tag: 'TRENDING' },
-  { id: 2, title: 'NEON HEARTS', producer: 'Luca Saint', genre: 'R&B', bpm: 94, key: 'C min', price: 35, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=-25', tag: 'NEW DROP' },
-  { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: 136, key: 'D min', price: 25, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'HOT' },
-  { id: 4, title: 'SLOW MOTION', producer: 'Mila Beats', genre: 'Afro', bpm: 108, key: 'A min', price: 32, image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=700&q=85', tag: 'EDITOR PICK' },
-  { id: 5, title: 'BLUE LIGHTS', producer: 'Juno.wav', genre: 'R&B', bpm: 88, key: 'E♭ maj', price: 39, image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=700&q=85', tag: 'NEW DROP' },
-  { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 27, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'TRENDING' },
+  { id: 1, title: 'MIDNIGHT RUN', producer: 'prod. by kxro', genre: 'Trap', bpm: 142, key: 'F min', price: 499, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85', tag: 'TRENDING' },
+  { id: 2, title: 'NEON HEARTS', producer: 'Luca Saint', genre: 'R&B', bpm: 94, key: 'C min', price: 699, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=-25', tag: 'NEW DROP' },
+  { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: 136, key: 'D min', price: 599, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'HOT' },
+  { id: 4, title: 'SLOW MOTION', producer: 'Mila Beats', genre: 'Afro', bpm: 108, key: 'A min', price: 799, image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=700&q=85', tag: 'EDITOR PICK' },
+  { id: 5, title: 'BLUE LIGHTS', producer: 'Juno.wav', genre: 'R&B', bpm: 88, key: 'E♭ maj', price: 899, image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=700&q=85', tag: 'NEW DROP' },
+  { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 549, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'TRENDING' },
 ]
 
 const genres = ['All sounds', 'Trap', 'R&B', 'Drill', 'Afro', 'Pop', 'Lo-fi']
@@ -42,7 +42,7 @@ const navItems = [
 
 function App() {
   const [activeNav, setActiveNav] = useState('Discover')
-  const [marketTracks, setMarketTracks] = useState<Track[]>(demoTracks)
+  const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [catalogueMessage, setCatalogueMessage] = useState('')
@@ -190,15 +190,15 @@ function App() {
           </section>
 
           <section className="stats-strip">
-            <div><strong>120K<span>+</span></strong><small>Sounds to discover</small></div>
-            <div><strong>18K<span>+</span></strong><small>Independent creators</small></div>
-            <div><strong>64<span>K+</span></strong><small>Licenses sold</small></div>
-            <div className="stats-note"><Activity size={17} /><span>Independent music.<br /><b>Unlimited possibilities.</b></span></div>
+            <div><strong>{isSupabaseConfigured ? marketTracks.length : 'Preview'}</strong><small>{isSupabaseConfigured ? 'Published sounds' : 'Sample catalogue'}</small></div>
+            <div><strong>Creator-first</strong><small>Built for independent music</small></div>
+            <div><strong>Clear</strong><small>Tiered license options</small></div>
+            <div className="stats-note"><Activity size={17} /><span>Original sound.<br /><b>Built to collaborate.</b></span></div>
           </section>
 
           <section className="market-section">
             <div className="section-heading">
-              <div><div className="eyebrow muted-eyebrow">CURATED FOR YOUR CREATIVE FLOW</div><h2>{activeNav === 'Beats' ? 'Explore beats' : 'Sounds worth discovering'}</h2><p>Fresh production. Original energy. Your next favorite is here.</p></div>
+              <div><div className="eyebrow muted-eyebrow">CURATED FOR YOUR CREATIVE FLOW</div><h2>{activeNav === 'Beats' ? 'Explore beats' : 'Sounds worth discovering'}</h2><p>Fresh production. Original energy. Your next favorite is here.</p>{!isSupabaseConfigured && <small className="demo-notice">Preview catalogue · connect the Supabase environment to load real creator uploads.</small>}</div>
               <button className="text-link" onClick={() => setActiveNav('Beats')}>View all sounds <ArrowRight size={15} /></button>
             </div>
             <div className="filter-row">
@@ -214,14 +214,14 @@ function App() {
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={() => toggleSaved(track.id)} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
                   <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : track.previewUrl ? 'AUDIO PREVIEW' : 'PREVIEW PENDING'}</span>
                 </div>
-                <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p>{track.producer} <BadgeCheck size={12} /></p></div><strong>${track.price}<small>+</small></strong></div>
-                  <div className="track-meta"><span>{track.genre}</span><span>{track.bpm} BPM</span><span>{track.key}</span><button onClick={() => addToCart(track.id)}>{cart.includes(track.id) ? 'Added ✓' : 'License'}</button></div>
+                <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p>{track.producer} <BadgeCheck size={12} /></p></div><strong>₹{track.price}<small>+</small></strong></div>
+                  <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button onClick={() => addToCart(track.id)}>{cart.includes(track.id) ? 'Added ✓' : 'Add to cart'}</button></div>
                 </div>
               </article>)}
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{catalogueMessage || 'No sounds found'}</strong><span>{isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds') }}>Clear filters</button></div>}
             </div>
           </section>
-        </> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} sound(s) added. Checkout will be enabled after secure payments are connected.` : 'Your cart is waiting for its first sound.'}</p>{cart.map(id => { const t = marketTracks.find(x => x.id === id) ?? demoTracks.find(x => x.id === id); if (!t) return null; return <div className="cart-line" key={id}><span>{t.title} <small>by {t.producer}</small></span><strong>${t.price}</strong><button onClick={() => setCart(c => c.filter(x => x !== id))}>Remove</button></div> })}</section> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
+        </> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} sound(s) added. Checkout will be enabled after secure payments are connected.` : 'Your cart is waiting for its first sound.'}</p>{cart.map(id => { const t = marketTracks.find(x => x.id === id) ?? demoTracks.find(x => x.id === id); if (!t) return null; return <div className="cart-line" key={id}><span>{t.title} <small>by {t.producer}</small></span><strong>₹{t.price}</strong><button onClick={() => setCart(c => c.filter(x => x !== id))}>Remove</button></div> })}</section> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
 
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#copyright">Copyright</a></span></footer>
       </main>
