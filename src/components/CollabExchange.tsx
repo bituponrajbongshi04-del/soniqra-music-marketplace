@@ -12,7 +12,7 @@ type Application = {
   status: 'pending' | 'accepted' | 'declined' | 'withdrawn'
   created_at: string
   profiles: { display_name?: string; username?: string } | null
-  collab_projects: { title?: string } | null
+  collab_projects: { title?: string; owner_id?: string } | null
 }
 
 export default function CollabExchange({ onSignIn }: { onSignIn: () => void }) {
@@ -40,14 +40,13 @@ export default function CollabExchange({ onSignIn }: { onSignIn: () => void }) {
     if (!supabase) return
     const { data, error: queryError } = await supabase
       .from('collab_applications')
-      .select('id,project_id,applicant_id,message,status,created_at,profiles!collab_applications_applicant_id_fkey(display_name,username),collab_projects!collab_applications_project_id_fkey(title)')
+      .select('id,project_id,applicant_id,message,status,created_at,profiles!collab_applications_applicant_id_fkey(display_name,username),collab_projects!collab_applications_project_id_fkey(title,owner_id)')
       .order('created_at', { ascending: false })
       .limit(100)
     if (queryError) { setError(queryError.message); return }
     const rows = (data ?? []) as Application[]
     // RLS returns only applications sent by this user or received on their own projects.
-    setApplications(rows.filter(application => application.status !== 'withdrawn' && application.collab_projects))
-    void ownerId
+    setApplications(rows.filter(application => application.status !== 'withdrawn' && application.collab_projects?.owner_id === ownerId))
   }, [])
 
   useEffect(() => {
