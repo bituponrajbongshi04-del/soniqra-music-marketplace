@@ -38,3 +38,34 @@ with check (
   creator_id = (select auth.uid())
   and exists (select 1 from public.profiles p where p.id = creator_storefronts.creator_id and p.storefront_enabled = true)
 );
+
+-- Keep storefront reads and edits tied to a genuinely current subscription,
+-- not only to a cached profile flag that may outlive a billing period.
+create or replace function app_private.has_active_creator_subscription(target_creator_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.creator_subscriptions s
+    where s.creator_id = target_creator_id
+      and (
+        (s.status = 'active' and (s.current_period_end is null or s.current_period_end > now()))
+        or (s.status = 'trialing' and s.current_period_end > now())
+      )
+  );
+$$;
+grant usage on schema app_private to anon, authenticated;
+revoke all on function app_private.has_active_creator_subscription(uuid) from public;
+grant execute on function app_private.has_active_creator_subscription(uuid) to anon, authenticated;
+drop policy if exists "Public can view active creator storefronts" on public.creator_storefronts;
+create policy "Public can view active creator storefronts"
+on public.creator_storefronts for select to anon, authenticated
+using (creator_id = (select auth.uid()) or app_private.has_active_creator_subscription(creator_id));
+drop policy if exists "Creators manage own active storefront" on public.creator_storefronts;
+create policy "Creators manage own active storefront"
+on public.creator_storefronts for all to authenticated
+using (creator_id = (select auth.uid()) and app_private.has_active_creator_subscription(creator_id))
+with check (creator_id = (select auth.uid()) and app_private.has_active_creator_subscription(creator_id));
