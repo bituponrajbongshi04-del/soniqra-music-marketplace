@@ -701,3 +701,51 @@ select:focus-visible {
   .moderation-reject-actions { flex-direction: column-reverse; }
   .moderation-reject-actions button { width: 100%; justify-content: center; }
 }
+
+
+/* Creator release review and version timeline */
+.creator-history-section {
+  display: grid;
+  gap: 9px;
+}
+.creator-history-section + .creator-history-section {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.creator-history-section-title {
+  color: #b7a4f7;
+  font-size: 9px;
+  letter-spacing: .12em;
+}
+.creator-review-event {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid #ffffff10;
+  border-radius: 9px;
+  background: #ffffff04;
+}
+.creator-review-event-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.creator-review-event-status {
+  font-size: 10px;
+  font-weight: 700;
+}
+.creator-review-event-status.is-approved { color: #8ee0b0; }
+.creator-review-event-status.is-rejected { color: #ffaaa9; }
+.creator-review-event time {
+  color: #898398;
+  font-size: 9px;
+}
+.creator-review-event p {
+  margin: 0;
+  color: #c9c3d7;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
