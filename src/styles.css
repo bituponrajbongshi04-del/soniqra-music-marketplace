@@ -209,3 +209,16 @@
 .creator-plan-card .storefront-state{justify-self:start}
 .storefront-custom-banner{height:155px;margin:16px 0 22px;border-radius:12px;border:1px solid #ffffff20;background-position:center;background-size:cover}
 @media(max-width:760px){.creator-plan-card{align-items:flex-start;flex-direction:column;gap:8px}.storefront-custom-banner{height:115px}}
+
+/* Private collaboration workspaces */
+.workspace-project-select{display:grid;gap:7px;max-width:520px;margin:15px 0;color:#d7d2e6;font-size:9px;font-weight:700}
+.workspace-project-select select,.workspace-compose textarea{width:100%;border:1px solid #ffffff19;border-radius:8px;background:#0d0d16;color:#f4f1ff;padding:10px 11px;outline:0;font:400 10px 'DM Sans'}
+.workspace-message-list{display:grid;gap:9px;max-height:380px;overflow:auto;padding:12px;border:1px solid #ffffff14;border-radius:10px;background:#0d0d16}
+.workspace-message{justify-self:start;max-width:min(85%,560px);padding:10px 12px;border:1px solid #ffffff16;border-radius:10px;background:#ffffff08}
+.workspace-message.own-message{justify-self:end;border-color:#a991ff35;background:#a991ff12}
+.workspace-message p{font-size:10px;line-height:1.6;color:#eee;margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace-message small{font-size:7px;color:#9691a5}
+.workspace-compose{display:flex;align-items:flex-end;gap:9px;margin:12px 0}
+.workspace-compose textarea{resize:vertical;min-height:48px}
+.workspace-compose .primary-btn{height:39px;white-space:nowrap}
+@media(max-width:600px){.workspace-compose{align-items:stretch;flex-direction:column}.workspace-compose .primary-btn{width:100%;justify-content:center}.workspace-message{max-width:94%}}
