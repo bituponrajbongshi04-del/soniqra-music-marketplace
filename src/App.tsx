@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
   ChevronDown, CircleHelp, Disc3, Heart, LayoutDashboard,
-  Menu, MessageCircle, Mic2, Music2, Play, Plus, Search, Settings2, ShoppingBag,
+  Menu, MessageCircle, Mic2, Play, Plus, Search, Settings2, ShoppingBag,
   SlidersHorizontal, Sparkles, Store, UploadCloud, Users, Wallet, X
 } from 'lucide-react'
 
