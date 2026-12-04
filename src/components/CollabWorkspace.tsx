@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { LoaderCircle, MessageCircle, Send, ShieldCheck } from 'lucide-react'
+import { Download, FileAudio, FileUp, LoaderCircle, MessageCircle, Send, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Project = { id: string; title: string }
 type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string }
+type ProjectFile = { id: string; project_id: string; object_path: string; file_name: string; mime_type: string | null; file_size: number; created_at: string }
 
 export default function CollabWorkspace({ userId }: { userId: string }) {
   const [projects, setProjects] = useState<Project[]>([])
   const [selected, setSelected] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
+  const [files, setFiles] = useState<ProjectFile[]>([])
+  const [uploading, setUploading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -42,8 +45,46 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     else setMessages((data ?? []) as Message[])
   }, [selected])
 
+  const loadFiles = useCallback(async () => {
+    if (!supabase || !selected) { setFiles([]); return }
+    const { data, error: queryError } = await supabase.from('collab_files')
+      .select('id,project_id,object_path,file_name,mime_type,file_size,created_at')
+      .eq('project_id', selected).order('created_at', { ascending: false }).limit(100)
+    if (queryError) setError(queryError.message)
+    else setFiles((data ?? []) as ProjectFile[])
+  }, [selected])
+
+  const uploadFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !supabase || !selected) return
+    if (file.size > 50 * 1024 * 1024) { setError('Files must be 50 MB or smaller.'); return }
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-180) || 'project-file'
+    const path = selected + '/' + userId + '/' + crypto.randomUUID() + '-' + safeName
+    setUploading(true); setError('')
+    const { error: uploadError } = await supabase.storage.from('collab-files').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false })
+    if (uploadError) { setUploading(false); setError(uploadError.message); return }
+    const { error: recordError } = await supabase.from('collab_files').insert({
+      project_id: selected, uploaded_by: userId, object_path: path, file_name: file.name,
+      mime_type: file.type || null, file_size: file.size,
+    })
+    setUploading(false)
+    if (recordError) {
+      await supabase.storage.from('collab-files').remove([path])
+      setError(recordError.message); return
+    }
+    await loadFiles()
+  }
+
+  const downloadFile = async (file: ProjectFile) => {
+    if (!supabase) return
+    const { data, error: signedError } = await supabase.storage.from('collab-files').createSignedUrl(file.object_path, 60)
+    if (signedError || !data?.signedUrl) { setError(signedError?.message || 'Could not create a secure download link.'); return }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+  }
+
   useEffect(() => { void loadProjects() }, [loadProjects])
-  useEffect(() => { void loadMessages() }, [loadMessages])
+  useEffect(() => { void loadMessages(); void loadFiles() }, [loadMessages, loadFiles])
 
   const send = async (event: FormEvent) => {
     event.preventDefault()
@@ -64,6 +105,7 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {!projects.length ? <div className="agreement-empty"><MessageCircle size={22}/><strong>No active collaboration rooms yet.</strong><span>When an owner accepts your application, the private project room appears here.</span></div> : <>
       <label className="workspace-project-select">Project<select value={selected} onChange={event => setSelected(event.target.value)}>{projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select></label>
+      <div className="workspace-files"><div className="workspace-files-heading"><strong><FileAudio size={15}/> Project files</strong><label className="outline-small"><FileUp size={13}/> {uploading ? 'Uploading…' : 'Share file'}<input type="file" accept="audio/*,.pdf,.zip,image/*,.txt" onChange={uploadFile} disabled={uploading} /></label></div><small>Private to accepted participants · maximum 50 MB per file</small>{files.length ? <div className="workspace-file-list">{files.map(file => <div className="workspace-file" key={file.id}><span><strong>{file.file_name}</strong><small>{(file.file_size / (1024 * 1024)).toFixed(2)} MB · {new Date(file.created_at).toLocaleDateString()}</small></span><button className="outline-small" onClick={() => void downloadFile(file)}><Download size={13}/> Download</button></div>)}</div> : <div className="workspace-file-empty">No files shared yet.</div>}</div>
       <div className="workspace-message-list">{messages.length ? messages.map(message => <article className={message.sender_id === userId ? 'workspace-message own-message' : 'workspace-message'} key={message.id}><p>{message.body}</p><small>{message.sender_id === userId ? 'You' : 'Collaborator'} · {new Date(message.created_at).toLocaleString()}</small></article>) : <div className="agreement-empty"><MessageCircle size={20}/><strong>Start the conversation.</strong><span>Share project updates, questions and next steps.</span></div>}</div>
       <form className="workspace-compose" onSubmit={send}><textarea rows={2} maxLength={4000} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Write a private project message…" required/><button className="primary-btn" disabled={busy || !draft.trim()}>{busy ? <LoaderCircle className="spin" size={14}/> : <Send size={14}/>} Send</button></form>
       <button className="outline-small" type="button" onClick={() => void loadMessages()}>Refresh messages</button>
