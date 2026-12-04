@@ -200,3 +200,12 @@
 .compact-empty{padding:22px;min-height:120px}
 .creator-metrics{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
 @media(max-width:640px){.creator-sales .creator-list-heading{align-items:flex-start;flex-direction:column}.sales-total{text-align:left}}
+
+.creator-plan-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 17px;margin:0 0 20px;border:1px solid var(--line);border-radius:11px;background:linear-gradient(105deg,#a991ff10,transparent),#14141e}
+.creator-plan-card>div{display:grid;gap:6px;min-width:145px}
+.creator-plan-card>div>strong{font:600 13px 'Space Grotesk';color:#eee}
+.creator-plan-card>p{font-size:9px;color:#a09bad;flex:1;line-height:1.6}
+.creator-plan-card>small{font-size:8px;color:#c6ad7b;max-width:240px;line-height:1.5}
+.creator-plan-card .storefront-state{justify-self:start}
+.storefront-custom-banner{height:155px;margin:16px 0 22px;border-radius:12px;border:1px solid #ffffff20;background-position:center;background-size:cover}
+@media(max-width:760px){.creator-plan-card{align-items:flex-start;flex-direction:column;gap:8px}.storefront-custom-banner{height:115px}}
