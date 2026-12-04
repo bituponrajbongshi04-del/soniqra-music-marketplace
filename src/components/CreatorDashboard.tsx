@@ -236,6 +236,16 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         <label className="wide-field">Banner image URL (HTTPS)<input type="url" value={storefront.banner_url || ''} onChange={event => setStorefront(current => ({ ...current, banner_url: event.target.value }))} placeholder="https://…" /></label>
         <label>Accent colour<input type="color" value={storefront.accent_color} onChange={event => setStorefront(current => ({ ...current, accent_color: event.target.value }))} /></label>
       </div>
+      <div className="storefront-design-preview" style={{ '--storefront-preview-accent': storefront.accent_color } as React.CSSProperties}>
+        <div className="eyebrow">LIVE DESIGN PREVIEW</div>
+        <div className="storefront-design-preview-banner" style={storefront.banner_url && /^https:\/\//i.test(storefront.banner_url) ? { backgroundImage: 'linear-gradient(90deg,rgba(12,11,19,.78),rgba(12,11,19,.2)),url("' + storefront.banner_url.replace(/"/g, '') + '")' } : undefined}>
+          <span className="storefront-design-preview-avatar">{(profile?.display_name || 'S').slice(0,1).toUpperCase()}</span>
+          <div><strong>{profile?.display_name || 'Your creator name'}</strong><small>@{profile?.username || 'yourusername'}</small></div>
+          <span className="storefront-design-preview-live">STOREFRONT</span>
+        </div>
+        <p>{storefront.tagline.trim() || 'Your tagline will appear here when visitors open your storefront.'}</p>
+        <small>Preview only — save your changes to publish this design.</small>
+      </div>
       <div className="creator-form-actions"><span>Only you can edit this storefront. Visitors can view it only while your subscription is active.</span><button className="primary-btn" type="submit" disabled={savingStorefront}>{savingStorefront ? 'Saving…' : 'Save storefront'}</button></div>
     </form>}
     <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div><div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div><div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
