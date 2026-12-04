@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Activity, ArrowUpRight, AudioLines, BadgeCheck, ChartNoAxesCombined, CircleHelp, Clock3, Compass, Lightbulb, LoaderCircle, Music2, Sparkles, Target, Trophy } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import ThemedSelect from './ThemedSelect'
 
 type TrackRow = { id: string; title: string; genre: string | null; bpm: number | null; status: string; created_at: string }
 type SaleRow = { id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { id?: string; title?: string; genre?: string } | null } | null }
@@ -63,7 +64,7 @@ export default function CreatorGrowthStudio({ userId, onSignIn }: { userId: stri
 
   return <section className="growth-page">
     <div className="growth-hero"><div className="eyebrow"><span className="pulse-dot"/> SONIQRA CREATOR INTELLIGENCE</div><h1>Grow with <em>clarity.</em></h1><p>Understand your real catalogue activity, verified sales and next best moves. No made-up plays, reach or earnings.</p><div className="growth-hero-foot"><span><BadgeCheck size={14}/> Verified sales only</span><span><Activity size={14}/> Live account data</span><span><Lightbulb size={14}/> Actionable insights</span></div></div>
-    <div className="growth-toolbar"><div><div className="eyebrow muted-eyebrow">YOUR PERFORMANCE</div><h2>Creator overview</h2><small>{lastUpdated ? 'Updated '+lastUpdated.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : 'Account insights'}</small></div><select value={period} onChange={e=>setPeriod(e.target.value as '30'|'90'|'all')}><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All available time</option></select></div>
+    <div className="growth-toolbar"><div><div className="eyebrow muted-eyebrow">YOUR PERFORMANCE</div><h2>Creator overview</h2><small>{lastUpdated ? 'Updated '+lastUpdated.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : 'Account insights'}</small></div><ThemedSelect value={period} onChange={value=>setPeriod(value as '30'|'90'|'all')} options={[{value:"30",label:"Last 30 days"},{value:"90",label:"Last 90 days"},{value:"all",label:"All available time"}]}/></div>
     {error && <div className="growth-error">{error}</div>}
     <div className="growth-metrics">
       <article><span>VERIFIED REVENUE</span><strong>{(revenue/100).toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0})}</strong><small>From paid purchases only</small></article>
