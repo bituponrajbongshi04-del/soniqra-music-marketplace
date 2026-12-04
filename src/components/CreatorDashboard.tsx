@@ -297,6 +297,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (cleanTitle.length > 100 || editDescription.length > 1000) { setError('Title or description is too long.'); return }
     if (cleanBpm !== null && (!Number.isInteger(cleanBpm) || cleanBpm < 30 || cleanBpm > 300)) { setError('BPM must be a whole number between 30 and 300.'); return }
     if (editCover && (!['image/jpeg', 'image/png', 'image/webp'].includes(editCover.type) || editCover.size > 10 * 1024 * 1024)) { setError('Artwork must be JPG, PNG or WEBP and no larger than 10 MB.'); return }
+    const screeningStatus = aiScreenings[editingTrack.id]?.status
+    const nextStatus = screeningStatus === 'clear'
+      ? 'under_review'
+      : editingTrack.status === 'published'
+        ? 'draft'
+        : editingTrack.status
     setSavingRelease(true); setError(''); setNotice('')
     let newCoverPath: string | null = null
     try {
@@ -315,10 +321,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         bpm: cleanBpm,
         musical_key: editKey.trim() || null,
         cover_path: coverPath,
-        status: 'under_review',
+        status: nextStatus,
       }).eq('id', editingTrack.id).eq('creator_id', user.id)
       if (updateError) throw updateError
-      setNotice('Release changes saved and sent to moderation. Existing license options and original master were not changed.')
+      setNotice(nextStatus === 'under_review'
+        ? 'Release changes saved and sent to moderation. Existing license options and original master were not changed.'
+        : 'Release changes saved privately. Complete the AI audio check before submitting it for moderation. Existing license options and original master were not changed.')
       setEditingTrack(null)
       setEditCover(null)
       await loadTracks(user.id)
