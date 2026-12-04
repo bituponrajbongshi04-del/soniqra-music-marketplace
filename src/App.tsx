@@ -10,6 +10,9 @@ import {
   SlidersHorizontal, Sparkles, Store, Users
 } from 'lucide-react'
 
+type LicenseOption = { id: string; tier: string; price: number; terms?: string }
+type CartItem = { trackId: string | number; licenseId?: string; tier?: string; price?: number }
+
 type Track = {
   id: string | number
   title: string
@@ -22,15 +25,16 @@ type Track = {
   tag: string
   previewUrl?: string | null
   hasLicenses?: boolean
+  licenses?: LicenseOption[]
 }
 
 const demoTracks: Track[] = [
-  { id: 1, title: 'MIDNIGHT RUN', producer: 'prod. by kxro', genre: 'Trap', bpm: 142, key: 'F min', price: 499, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85', tag: 'DEMO', hasLicenses: true },
-  { id: 2, title: 'NEON HEARTS', producer: 'Luca Saint', genre: 'R&B', bpm: 94, key: 'C min', price: 699, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=-25', tag: 'DEMO', hasLicenses: true },
-  { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: 136, key: 'D min', price: 599, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'DEMO', hasLicenses: true },
-  { id: 4, title: 'SLOW MOTION', producer: 'Mila Beats', genre: 'Afro', bpm: 108, key: 'A min', price: 799, image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=700&q=85', tag: 'DEMO', hasLicenses: true },
-  { id: 5, title: 'BLUE LIGHTS', producer: 'Juno.wav', genre: 'R&B', bpm: 88, key: 'E♭ maj', price: 899, image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=700&q=85', tag: 'DEMO', hasLicenses: true },
-  { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 549, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'DEMO', hasLicenses: true },
+  { id: 1, title: 'MIDNIGHT RUN', producer: 'prod. by kxro', genre: 'Trap', bpm: 142, key: 'F min', price: 499, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-1-mp3', tier: 'mp3', price: 499 }, { id: 'demo-1-wav', tier: 'wav', price: 899 }, { id: 'demo-1-trackout', tier: 'trackout', price: 1899 }] },
+  { id: 2, title: 'NEON HEARTS', producer: 'Luca Saint', genre: 'R&B', bpm: 94, key: 'C min', price: 699, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=-25', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-2-mp3', tier: 'mp3', price: 699 }, { id: 'demo-2-wav', tier: 'wav', price: 1099 }, { id: 'demo-2-trackout', tier: 'trackout', price: 2099 }] },
+  { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: 136, key: 'D min', price: 599, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-3-mp3', tier: 'mp3', price: 599 }, { id: 'demo-3-wav', tier: 'wav', price: 999 }, { id: 'demo-3-trackout', tier: 'trackout', price: 1999 }] },
+  { id: 4, title: 'SLOW MOTION', producer: 'Mila Beats', genre: 'Afro', bpm: 108, key: 'A min', price: 799, image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=700&q=85', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-4-mp3', tier: 'mp3', price: 799 }, { id: 'demo-4-wav', tier: 'wav', price: 1199 }, { id: 'demo-4-trackout', tier: 'trackout', price: 2199 }] },
+  { id: 5, title: 'BLUE LIGHTS', producer: 'Juno.wav', genre: 'R&B', bpm: 88, key: 'E♭ maj', price: 899, image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=700&q=85', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-5-mp3', tier: 'mp3', price: 899 }, { id: 'demo-5-wav', tier: 'wav', price: 1299 }, { id: 'demo-5-trackout', tier: 'trackout', price: 2299 }] },
+  { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 549, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-6-mp3', tier: 'mp3', price: 549 }, { id: 'demo-6-wav', tier: 'wav', price: 949 }, { id: 'demo-6-trackout', tier: 'trackout', price: 1949 }] },
 ]
 
 const genres = ['All sounds', 'Trap', 'R&B', 'Drill', 'Afro', 'Pop', 'Lo-fi', 'Hip-hop', 'Electronic', 'Other']
@@ -53,7 +57,15 @@ function App() {
   const [search, setSearch] = useState('')
   const [playing, setPlaying] = useState<string | number | null>(null)
   const [saved, setSaved] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:saved') || '[]') as Array<string | number> } catch { return [] } })
-  const [cart, setCart] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:cart') || '[]') as Array<string | number> } catch { return [] } })
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const stored = JSON.parse(window.localStorage.getItem('soniqra:cart') || '[]') as unknown[]
+      return stored.map(item => typeof item === 'object' && item !== null && 'trackId' in item
+        ? item as CartItem
+        : { trackId: item as string | number })
+    } catch { return [] }
+  })
+  const [selectedLicenses, setSelectedLicenses] = useState<Record<string, string>>({})
   const [mobileMenu, setMobileMenu] = useState(false)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
@@ -67,7 +79,7 @@ function App() {
     const loadMarketplace = async () => {
       const { data, error } = await client
         .from('tracks')
-        .select('id,title,genre,bpm,musical_key,preview_path,cover_path,profiles(display_name,username),track_licenses(price_cents,tier,is_available)')
+        .select('id,title,genre,bpm,musical_key,preview_path,cover_path,profiles(display_name,username),track_licenses(id,price_cents,tier,terms,is_available)')
         .eq('status', 'published')
         .order('created_at', { ascending: false })
         .limit(24)
@@ -76,8 +88,11 @@ function App() {
       const rows = (data ?? []) as Array<Record<string, unknown>>
       const liveTracks: Track[] = rows.map((row, index) => {
         const profileValue = row.profiles as { display_name?: string; username?: string } | null
-        const licenses = (row.track_licenses ?? []) as Array<{ price_cents?: number; is_available?: boolean; tier?: string }>
-        const availablePrices = licenses.filter(license => license.is_available !== false && license.tier !== 'custom' && typeof license.price_cents === 'number' && license.price_cents > 0)
+        const licenses = (row.track_licenses ?? []) as Array<{ id?: string; price_cents?: number; is_available?: boolean; tier?: string; terms?: string }>
+        const availableLicenses: LicenseOption[] = licenses
+          .filter(license => license.is_available !== false && license.tier !== 'custom' && typeof license.price_cents === 'number' && license.price_cents > 0)
+          .map(license => ({ id: String(license.id), tier: String(license.tier), price: (license.price_cents ?? 0) / 100, terms: license.terms }))
+        const availablePrices = availableLicenses.map(license => license.price)
         const coverPath = typeof row.cover_path === 'string' ? row.cover_path : ''
         const previewPath = typeof row.preview_path === 'string' ? row.preview_path : ''
         return {
@@ -85,7 +100,7 @@ function App() {
           producer: profileValue?.display_name || profileValue?.username || 'Independent creator',
           genre: String(row.genre ?? 'Other'), bpm: Number(row.bpm ?? 0),
           key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices.map(item => (item.price_cents ?? 0) / 100)) : 0,
-          hasLicenses: availablePrices.length > 0,
+          hasLicenses: availableLicenses.length > 0, licenses: availableLicenses,
           image: coverPath.startsWith('http') ? coverPath : demoTracks[index % demoTracks.length].image,
           tag: index === 0 ? 'LATEST DROP' : 'CREATOR UPLOAD',
           previewUrl: previewPath.startsWith('http') ? previewPath : null,
@@ -118,7 +133,14 @@ function App() {
   }, [marketTracks, genre, search, sortBy, tempoRange])
 
   const toggleSaved = (id: string | number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
-  const addToCart = (id: string | number) => setCart(current => current.includes(id) ? current : [...current, id])
+  const addToCart = (track: Track) => {
+    const licenseId = selectedLicenses[String(track.id)] || track.licenses?.[0]?.id
+    const license = track.licenses?.find(item => item.id === licenseId)
+    if (!license) return
+    setCart(current => current.some(item => item.trackId === track.id && item.licenseId === license.id)
+      ? current
+      : [...current, { trackId: track.id, licenseId: license.id, tier: license.tier, price: license.price }])
+  }
   const togglePreview = (track: Track) => {
     if (!track.previewUrl) { setCatalogueMessage('A preview is not available for this sound yet.'); return }
     if (playing === track.id) { audioRef.current?.pause(); setPlaying(null); return }
@@ -230,13 +252,14 @@ function App() {
                   <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : track.previewUrl ? 'AUDIO PREVIEW' : 'PREVIEW PENDING'}</span>
                 </div>
                 <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p>{track.producer} <BadgeCheck size={12} /></p></div><strong>{track.hasLicenses ? `₹${track.price}` : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
-                  <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses} onClick={() => addToCart(track.id)}>{!track.hasLicenses ? 'No license' : cart.includes(track.id) ? 'Added ✓' : 'Add to cart'}</button></div>
+                  <div className="license-select-row"><label htmlFor={`license-${track.id}`}>LICENSE</label><select id={`license-${track.id}`} value={selectedLicenses[String(track.id)] || track.licenses?.[0]?.id || ''} onChange={event => setSelectedLicenses(current => ({ ...current, [String(track.id)]: event.target.value }))} disabled={!track.licenses?.length}>{(track.licenses ?? []).map(license => <option key={license.id} value={license.id}>{license.tier.toUpperCase()} · ₹{license.price.toLocaleString('en-IN')}</option>)}</select></div>
+                  <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses} onClick={() => addToCart(track)}>{!track.hasLicenses ? 'No license' : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button></div>
                 </div>
               </article>)}
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{catalogueMessage || 'No sounds found'}</strong><span>{isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds') }}>Clear filters</button></div>}
             </div>
           </section>
-        </> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} sound(s) added. Checkout will be enabled after secure payments are connected.` : 'Your cart is waiting for its first sound.'}</p>{cart.map(id => { const t = marketTracks.find(x => x.id === id) ?? demoTracks.find(x => x.id === id); if (!t) return null; return <div className="cart-line" key={id}><span>{t.title} <small>by {t.producer}</small></span><strong>₹{t.price}</strong><button onClick={() => setCart(c => c.filter(x => x !== id))}>Remove</button></div> })}</section> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
+        </> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} license(s) selected. Review the license and price before checkout.` : 'Your cart is waiting for its first sound.'}</p>{cart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{cart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t) return null; const license = t.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t.price; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{t.title} <small>by {t.producer} · {(item.tier || license?.tier || 'License').toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button></div> })}<div className="cart-checkout-note"><strong>Secure checkout is being built.</strong><span>No payment is taken and no download is issued from this preview cart.</span></div></section> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
 
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#copyright">Copyright</a></span></footer>
       </main>
