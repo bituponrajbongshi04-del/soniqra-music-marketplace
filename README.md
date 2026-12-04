@@ -52,3 +52,17 @@ npm run build
 ```
 
 The CI workflow runs `npm run build` on pushes to `main`.
+
+## GitHub Pages deployment
+
+The repository includes an automated Pages workflow at `.github/workflows/deploy-pages.yml`.
+
+- Every push to `main` builds the Vite app and deploys `dist/` to GitHub Pages.
+- The production Vite base path is configured for `/soniqra-music-marketplace/`; local development keeps the normal root path.
+- Add repository variable `VITE_SUPABASE_URL` and repository secret `VITE_SUPABASE_PUBLISHABLE_KEY` under **Settings → Secrets and variables → Actions**. The build reads these values without committing them to source.
+- The Pages workflow attempts to enable GitHub Pages using the Actions deployment source. If GitHub asks for a source manually, choose **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+
+The default Pages address for this repository is:
+`https://bituponrajbongshi04-del.github.io/soniqra-music-marketplace/`
+
+A custom domain can be connected later in **Settings → Pages → Custom domain**. When using a custom domain, change the Vite base to `/` in the deployment configuration and configure the matching DNS records before switching traffic.
