@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, AudioLines, LoaderCircle, Music2, Store } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Creator = { id: string; username: string | null; display_name: string; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
+type StorefrontView = { tagline: string; banner_url: string | null; accent_color: string }
+type Creator = { id: string; username: string | null; display_name: string; bio: string | null; avatar_url: string | null; storefront_enabled: boolean; creator_storefronts?: StorefrontView | null }
 type StoreTrack = { id: string; title: string; genre: string | null; bpm: number | null; musical_key: string | null; preview_path: string | null; cover_path: string | null; track_licenses: Array<{ id: string; tier: string; price_cents: number; is_available: boolean }> }
 
 export default function StorefrontDirectory() {
@@ -24,7 +25,7 @@ export default function StorefrontDirectory() {
     setLoading(true); setError('')
     const { data, error: queryError } = await supabase
       .from('profiles')
-      .select('id,username,display_name,bio,avatar_url,storefront_enabled')
+      .select('id,username,display_name,bio,avatar_url,storefront_enabled,creator_storefronts(tagline,banner_url,accent_color)')
       .not('username', 'is', null)
       .order('display_name', { ascending: true })
       .limit(60)
@@ -70,7 +71,8 @@ export default function StorefrontDirectory() {
   return <section className="storefront-page">
     {selected ? <>
       <button className="storefront-back" onClick={() => { window.history.pushState({}, '', basePath); setSelected(null); setTracks([]); setError('') }}><ArrowLeft size={15} /> All creators</button>
-      <div className="storefront-profile-hero"><div className="storefront-avatar">{selected.avatar_url ? <img src={selected.avatar_url} alt="" /> : (selected.display_name || 'C').slice(0,1).toUpperCase()}</div><div className="storefront-profile-copy"><div className="eyebrow">{selected.storefront_enabled ? 'SONIQRA PRO STOREFRONT' : 'PUBLIC CREATOR PROFILE'}</div><h1>{selected.display_name}</h1><span>@{selected.username}</span><p>{selected.bio || 'Independent creator on SONIQRA.'}</p></div><span className={selected.storefront_enabled ? 'storefront-state active' : 'storefront-state'}>{selected.storefront_enabled ? 'STOREFRONT ACTIVE' : 'PROFILE'}</span></div>
+      <div className="storefront-profile-hero"><div className="storefront-avatar">{selected.avatar_url ? <img src={selected.avatar_url} alt="" /> : (selected.display_name || 'C').slice(0,1).toUpperCase()}</div><div className="storefront-profile-copy"><div className="eyebrow">{selected.storefront_enabled ? 'SONIQRA PRO STOREFRONT' : 'PUBLIC CREATOR PROFILE'}</div><h1>{selected.display_name}</h1><span>@{selected.username}</span><p>{selected.creator_storefronts?.tagline || selected.bio || 'Independent creator on SONIQRA.'}</p></div><span className={selected.storefront_enabled ? 'storefront-state active' : 'storefront-state'}>{selected.storefront_enabled ? 'STOREFRONT ACTIVE' : 'PROFILE'}</span></div>
+      {selected.storefront_enabled && selected.creator_storefronts?.banner_url && <div className="storefront-custom-banner" style={{ backgroundImage: 'linear-gradient(90deg,#0d0d16aa,#0d0d1666),url(' + selected.creator_storefronts.banner_url + ')' }} />}
       <div className="collab-section-heading"><div><div className="eyebrow muted-eyebrow">PUBLISHED RELEASES</div><h2>Sounds by {selected.display_name}</h2><p>Only approved, published uploads appear here.</p></div><span className="collab-count">{tracks.length} RELEASES</span></div>
       {error && <div className="market-notice">{error}</div>}
       {detailLoading ? <div className="creator-loading"><LoaderCircle className="spin" size={20} /> Loading releases…</div> : tracks.length ? <div className="storefront-track-list">{tracks.map(track => {
