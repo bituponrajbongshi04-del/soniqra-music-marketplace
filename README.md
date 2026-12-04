@@ -20,6 +20,9 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 - Creator notifications generated from track, collaboration, agreement and verified-purchase database events.
 - Verified sales activity reads only records marked paid by the trusted payment backend.
 - Crystal Collab Exchange: collaboration listings, incoming and outgoing application tracking, owner review, written split proposals and participant-by-participant approval.
+- Creator Matchmaking: opt-in public creator cards searchable by role, genre, language, skills, availability and remote/local preference. Cards remain private unless the creator explicitly enables discovery.
+- Collaboration milestones: project owners define deliverables and due dates; accepted collaborators update progress through to-do, in-progress, review and completed states.
+- Exportable collaboration agreement records with written terms, proposed split, approval timestamps and a clear note that exports are platform records rather than cryptographic signatures.
 - Private collaboration project rooms with RLS-protected text messaging and private file exchange for project owners and accepted collaborators only. Files use a private storage bucket and short-lived signed download URLs.
 - Startup error boundary so a React initialization failure shows a diagnostic screen instead of a blank page.
 - Supabase RLS on exposed tables, creator-owned storage paths, protected role/entitlement fields and restricted trigger/RPC execution.
@@ -29,9 +32,10 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 - **Payments and refunds:** no payment provider is connected. No buyer can be charged, and no purchase is marked paid from the browser.
 - **Automated license delivery:** signed, expiring download entitlements must be issued only after a verified payment webhook.
 - **Creator payouts:** requires a payout provider, KYC/compliance setup, reconciliation and explicit payout approval.
+- **Community challenges:** beat battles and remix/vocal challenges are planned, not yet implemented.
 - **Storefront subscriptions:** entitlement enforcement and storefront customization are implemented, but paid subscription checkout is not connected.
-- **Private collaboration workspace:** private messages, versioned file exchange and revision history remain to be built.
-- **Copyright workflow:** a full takedown/dispute intake and evidence-review workflow remains to be built.
+- **Collaboration validation:** private workspace, milestone, revision and agreement flows still need multi-account end-to-end testing.
+- **Copyright workflow:** intake and moderator review are implemented; legal process, evidence handling and response times need operational policy review.
 - **Production notification delivery:** in-app notifications are implemented; email/push delivery is not configured.
 
 Do not launch paid transactions until the provider checkout, signed webhook verification, idempotency, refunds, download entitlements and payout reconciliation are implemented and tested. Never mark an order paid from a client-side callback.
