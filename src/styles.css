@@ -265,3 +265,10 @@
 .copyright-report-card select,.copyright-report-card textarea{width:100%;border:1px solid #ffffff19;border-radius:7px;background:#171622;color:#f4f1ff;padding:9px;font:10px 'DM Sans'}
 .copyright-report-card .primary-btn{justify-self:start;height:34px;font-size:9px}
 @media(max-width:760px){.copyright-queue{padding:15px 11px}.copyright-queue-heading{align-items:flex-start}.copyright-queue-heading h2{font-size:19px}.copyright-report-card{padding:12px}.copyright-report-top{align-items:flex-start;flex-direction:column}.copyright-modal{padding:24px 17px}}
+
+.workspace-revision-note{display:grid;gap:7px;padding:10px;margin-top:10px;border:1px solid #a58aff35;border-radius:8px;background:#a58aff0a;color:#c9baff;font-size:9px}
+.workspace-revision-note input{width:100%;border:1px solid #ffffff19;border-radius:6px;background:#0e0e17;color:#f4f1ff;padding:9px;font:10px 'DM Sans'}
+.workspace-file-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.workspace-file-actions label input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.workspace-file strong i{font-style:normal;font-size:8px;color:#bba7ff;background:#a58aff18;border-radius:4px;padding:3px 5px;margin-left:4px}
+@media(max-width:520px){.workspace-file-actions{justify-content:flex-start}.workspace-file{align-items:flex-start;flex-direction:column}.workspace-file-actions label,.workspace-file-actions button{margin-left:0}}
