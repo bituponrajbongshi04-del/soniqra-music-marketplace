@@ -70,5 +70,6 @@ export default function AdminModeration({ userId }: { userId: string }) {
       <div className="moderation-card-main"><div className="moderation-card-top"><strong>{track.title}</strong><span>{new Date(track.created_at).toLocaleDateString()}</span></div><p>{track.description || 'No description supplied.'}</p><div className="moderation-meta"><span>{track.profiles?.display_name || track.profiles?.username || 'Independent creator'}</span><span>{track.genre || 'Other'}</span>{track.bpm ? <span>{track.bpm} BPM</span> : null}</div></div>
       <div className="moderation-actions"><button className="review-accept" disabled={busyId === track.id} onClick={() => void decide(track, 'published')}>{busyId === track.id ? <LoaderCircle className="spin" size={14} /> : <CheckCircle2 size={14} />} Approve</button><button className="review-decline" disabled={busyId === track.id} onClick={() => void decide(track, 'rejected')}><XCircle size={14} /> Reject</button></div>
     </article>)}</div> : <div className="creator-empty"><ShieldCheck size={25} /><strong>The review queue is clear.</strong><span>New creator submissions will appear here.</span></div>}
+    <CopyrightReviewQueue userId={userId} />
   </section>
 }
