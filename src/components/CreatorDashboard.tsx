@@ -4,7 +4,9 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import ThemedSelect from './ThemedSelect'
 
-type TrackMetadata = { title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; cover_path: string | null; status: string }\ntype TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }\ntype CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; status: string; created_at: string; cover_path: string | null }
+type TrackMetadata = { title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; cover_path: string | null; status: string }
+type TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }
+type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; status: string; created_at: string; cover_path: string | null }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
@@ -67,7 +69,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [editBpm, setEditBpm] = useState('')
   const [editKey, setEditKey] = useState('')
   const [editCover, setEditCover] = useState<File | null>(null)
-  const [savingRelease, setSavingRelease] = useState(false)\n  const [historyTrackId, setHistoryTrackId] = useState<string | null>(null)\n  const [trackHistory, setTrackHistory] = useState<TrackRevision[]>([])\n  const [loadingHistory, setLoadingHistory] = useState(false)
+  const [savingRelease, setSavingRelease] = useState(false)
+  const [historyTrackId, setHistoryTrackId] = useState<string | null>(null)
+  const [trackHistory, setTrackHistory] = useState<TrackRevision[]>([])
+  const [loadingHistory, setLoadingHistory] = useState(false)
 
   const loadProfile = useCallback(async (creatorId: string) => {
     if (!supabase) return
