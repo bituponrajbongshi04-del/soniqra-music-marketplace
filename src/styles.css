@@ -792,3 +792,11 @@ select:focus-visible {
 @media (max-width: 640px) {
   .creator-ai-screening-note, .creator-ai-screening-action { margin-left: 0; }
 }
+
+.creator-artwork-guidance{margin:0 0 12px;padding:10px 12px;border:1px solid #a991ff30;border-radius:8px;background:#a991ff0a;color:#aaa4bb;font-size:9px;line-height:1.6}
+.moderation-artwork-review{grid-column:1/-1;display:grid;gap:9px;padding-top:12px;border-top:1px solid var(--line)}
+.moderation-artwork-review>span{font-size:8px;letter-spacing:1px;color:#a991ff;font-weight:700}
+.moderation-artwork-review>a:first-of-type{display:flex;justify-content:center;align-items:center;min-height:180px;max-height:480px;padding:12px;border:1px solid #ffffff20;border-radius:9px;background:#090910;overflow:hidden}
+.moderation-artwork-review img{display:block;max-width:100%;max-height:450px;width:auto;height:auto;object-fit:contain}
+.moderation-artwork-review>a:last-child{display:inline-flex;align-items:center;gap:6px;width:max-content;color:#c4b3ff;font-size:9px;text-decoration:none}
+@media(max-width:760px){.moderation-artwork-review>a:first-of-type{min-height:130px}.moderation-artwork-review img{max-height:320px}}
