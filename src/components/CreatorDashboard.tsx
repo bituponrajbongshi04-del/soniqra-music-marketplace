@@ -138,20 +138,43 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
 
   const runAiScan = async (trackId: string) => {
     if (!supabase || !user || scanningTrackId) return
-    setScanningTrackId(trackId); setError(''); setNotice('Checking the original master for AI-generated music…')
+    const existingScreening = aiScreenings[trackId]
+    const track = myTracks.find(item => item.id === trackId)
+    if (!track || !['draft', 'rejected'].includes(track.status)) {
+      setError('Only a private draft or rejected release can be scanned or resubmitted.')
+      return
+    }
+    setScanningTrackId(trackId); setError('')
     try {
-      const { data, error: scanError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: trackId } })
-      if (scanError) throw scanError
-      const status = data?.status as string | undefined
-      if (status === 'clear') {
-        const { error: submitError } = await supabase.from('tracks').update({ status: 'under_review' }).eq('id', trackId).eq('creator_id', user.id)
-        if (submitError) throw submitError
-        setNotice('AI audio screening passed. Your release has been submitted for moderation.')
-        onUploaded()
-      } else if (status === 'flagged') setNotice('AI-generated audio was detected. This release remains private and cannot be submitted.')
-      else if (status === 'pending') setNotice('AI screening is still processing. Tap Check AI scan again shortly.')
-      else setNotice(data?.message || 'AI screening could not complete. The release remains private.')
+      if (existingScreening?.status === 'clear') {
+        setNotice('Submitting your cleared release for moderation…')
+      } else {
+        setNotice('Checking the original master for AI-generated music…')
+        const { data, error: scanError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: trackId } })
+        if (scanError) throw scanError
+        const status = data?.status as string | undefined
+        if (status === 'flagged') {
+          setNotice('AI-generated audio was detected. This release remains private and cannot be submitted.')
+          await loadTracks(user.id)
+          return
+        }
+        if (status === 'pending') {
+          setNotice('AI screening is still processing. Check again shortly.')
+          await loadTracks(user.id)
+          return
+        }
+        if (status !== 'clear') {
+          setNotice(data?.message || 'AI screening could not complete. The release remains private.')
+          await loadTracks(user.id)
+          return
+        }
+      }
+      const { error: submitError } = await supabase.from('tracks').update({ status: 'under_review' })
+        .eq('id', trackId).eq('creator_id', user.id).in('status', ['draft', 'rejected'])
+      if (submitError) throw submitError
+      setNotice('AI audio screening passed. Your release has been submitted for moderation.')
       await loadTracks(user.id)
+      onUploaded()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'AI screening failed. The release remains private.')
     } finally { setScanningTrackId(null) }
@@ -519,10 +542,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                      {aiScreenings[track.id].ai_score !== null && <small>Detector score: {(aiScreenings[track.id].ai_score! * 100).toFixed(1)}%</small>}
                    </div>
                  )}
-                 {track.status !== 'published' && !['clear', 'flagged'].includes(aiScreenings[track.id]?.status || '') && (
+                 {['draft', 'rejected'].includes(track.status) && aiScreenings[track.id]?.status !== 'flagged' && (
                    <div className="creator-ai-screening-action">
                      <button type="button" className="outline-small" disabled={scanningTrackId === track.id || !!scanningTrackId} onClick={() => void runAiScan(track.id)}>
-                       {scanningTrackId === track.id ? 'Checking audio…' : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan'}
+                       {scanningTrackId === track.id ? 'Please wait…' : aiScreenings[track.id]?.status === 'clear' ? 'Submit for review' : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan'}
                      </button>
                    </div>
                  )}
