@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Activity, ArrowDownRight, ArrowUpRight, AudioLines, BadgeCheck, ChartNoAxesCombined, CircleHelp, Clock3, Compass, Lightbulb, LoaderCircle, Music2, Sparkles, Target, Trophy } from 'lucide-react'
+import { Activity, ArrowUpRight, AudioLines, BadgeCheck, ChartNoAxesCombined, CircleHelp, Clock3, Compass, Lightbulb, LoaderCircle, Music2, Sparkles, Target, Trophy } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type TrackRow = { id: string; title: string; genre: string | null; bpm: number | null; status: string; created_at: string }
