@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AuthModal from './components/AuthModal'
 import CreatorDashboard from './components/CreatorDashboard'
+import CollabExchange from './components/CollabExchange'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
@@ -220,12 +221,7 @@ function App() {
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{catalogueMessage || 'No sounds found'}</strong><span>{isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds') }}>Clear filters</button></div>}
             </div>
           </section>
-        </> : activeNav === 'Collab Exchange' ? <section className="placeholder-page">
-          <div className="eyebrow"><span className="pulse-dot" /> COLLABORATE WITHOUT LIMITS</div><h1>Make something<br /><em>together.</em></h1><p>Find vocalists, producers, songwriters and creative partners. Build tracks in shared workspaces with clear milestones and agreed revenue splits.</p>
-          <div className="collab-cards"><div><Users size={22} /><strong>Find your people</strong><span>Discover creators open to working together.</span></div><div><MessageCircle size={22} /><strong>Build in private</strong><span>Share files, revisions and feedback in one space.</span></div><div><Wallet size={22} /><strong>Agree on the split</strong><span>Record revenue shares with approval from every collaborator.</span></div></div>
-          <button className="primary-btn" onClick={() => setShowUpload(true)}>Post a collab opportunity <Plus size={16} /></button>
-          <div className="coming-soon">COLLAB EXCHANGE · FOUNDATION PREVIEW</div>
-        </section> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} sound(s) added. Checkout will be enabled after secure payments are connected.` : 'Your cart is waiting for its first sound.'}</p>{cart.map(id => { const t = marketTracks.find(x => x.id === id) ?? demoTracks.find(x => x.id === id); if (!t) return null; return <div className="cart-line" key={id}><span>{t.title} <small>by {t.producer}</small></span><strong>${t.price}</strong><button onClick={() => setCart(c => c.filter(x => x !== id))}>Remove</button></div> })}</section> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
+        </> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} sound(s) added. Checkout will be enabled after secure payments are connected.` : 'Your cart is waiting for its first sound.'}</p>{cart.map(id => { const t = marketTracks.find(x => x.id === id) ?? demoTracks.find(x => x.id === id); if (!t) return null; return <div className="cart-line" key={id}><span>{t.title} <small>by {t.producer}</small></span><strong>${t.price}</strong><button onClick={() => setCart(c => c.filter(x => x !== id))}>Remove</button></div> })}</section> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
 
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#copyright">Copyright</a></span></footer>
       </main>
