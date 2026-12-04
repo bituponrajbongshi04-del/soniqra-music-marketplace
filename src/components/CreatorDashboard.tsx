@@ -144,10 +144,23 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     const banner = storefront.banner_url?.trim() || null
     if (banner && !/^https:\/\//i.test(banner)) { setError('Banner URL must use HTTPS.'); return }
     if (!/^#[0-9a-f]{6}$/i.test(storefront.accent_color)) { setError('Choose a valid six-digit colour.'); return }
+    const socialLinks: Record<string, string> = {}
+    for (const platform of ['instagram', 'youtube', 'tiktok', 'soundcloud']) {
+      const raw = (storefront.social_links[platform] || '').trim()
+      if (!raw) continue
+      try {
+        const parsed = new URL(raw)
+        if (parsed.protocol !== 'https:') throw new Error('https')
+        socialLinks[platform] = parsed.toString()
+      } catch {
+        setError('Enter a valid HTTPS link for ' + platform + '.')
+        return
+      }
+    }
     setSavingStorefront(true); setError(''); setNotice('')
     const { error: saveError } = await supabase.from('creator_storefronts').upsert({
       creator_id: user.id, tagline: storefront.tagline.trim(), banner_url: banner,
-      accent_color: storefront.accent_color, social_links: storefront.social_links,
+      accent_color: storefront.accent_color, social_links: socialLinks,
       updated_at: new Date().toISOString(),
     }, { onConflict: 'creator_id' })
     setSavingStorefront(false)
@@ -235,6 +248,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         <label className="wide-field">Storefront tagline<input maxLength={160} value={storefront.tagline} onChange={event => setStorefront(current => ({ ...current, tagline: event.target.value }))} placeholder="Your sound, your world…" /></label>
         <label className="wide-field">Banner image URL (HTTPS)<input type="url" value={storefront.banner_url || ''} onChange={event => setStorefront(current => ({ ...current, banner_url: event.target.value }))} placeholder="https://…" /></label>
         <label>Accent colour<input type="color" value={storefront.accent_color} onChange={event => setStorefront(current => ({ ...current, accent_color: event.target.value }))} /></label>
+        <label>Instagram profile<input type="url" value={storefront.social_links.instagram || ''} onChange={event => setStorefront(current => ({ ...current, social_links: { ...current.social_links, instagram: event.target.value } }))} placeholder="https://instagram.com/yourname" /></label>
+        <label>YouTube channel<input type="url" value={storefront.social_links.youtube || ''} onChange={event => setStorefront(current => ({ ...current, social_links: { ...current.social_links, youtube: event.target.value } }))} placeholder="https://youtube.com/@yourname" /></label>
+        <label>TikTok profile<input type="url" value={storefront.social_links.tiktok || ''} onChange={event => setStorefront(current => ({ ...current, social_links: { ...current.social_links, tiktok: event.target.value } }))} placeholder="https://tiktok.com/@yourname" /></label>
+        <label>SoundCloud profile<input type="url" value={storefront.social_links.soundcloud || ''} onChange={event => setStorefront(current => ({ ...current, social_links: { ...current.social_links, soundcloud: event.target.value } }))} placeholder="https://soundcloud.com/yourname" /></label>
       </div>
       <div className="storefront-design-preview" style={{ '--storefront-preview-accent': storefront.accent_color } as React.CSSProperties}>
         <div className="eyebrow">LIVE DESIGN PREVIEW</div>
