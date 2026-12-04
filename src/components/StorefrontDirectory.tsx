@@ -14,6 +14,7 @@ export default function StorefrontDirectory() {
   const [detailLoading, setDetailLoading] = useState(false)
   const [error, setError] = useState('')
   const [previewing, setPreviewing] = useState<string | null>(null)
+  const [previewProgress, setPreviewProgress] = useState(0)
   const previewAudio = useRef<HTMLAudioElement | null>(null)
   const basePath = import.meta.env.BASE_URL
   const routeUsername = () => {
@@ -41,7 +42,7 @@ export default function StorefrontDirectory() {
     if (updateUrl && creator.username) window.history.pushState({}, '', `${basePath}store/${encodeURIComponent(creator.username)}`)
     previewAudio.current?.pause()
     previewAudio.current = null
-    setPreviewing(null)
+    setPreviewing(null); setPreviewProgress(0)
     setSelected(creator); setTracks([]); setDetailLoading(true); setError('')
     const { data, error: queryError } = await supabase
       .from('tracks')
@@ -54,6 +55,11 @@ export default function StorefrontDirectory() {
     else setTracks((data ?? []) as StoreTrack[])
     setDetailLoading(false)
   }, [basePath])
+
+  useEffect(() => () => {
+    previewAudio.current?.pause()
+    previewAudio.current = null
+  }, [])
 
   useEffect(() => {
     void loadCreators()
@@ -75,7 +81,7 @@ export default function StorefrontDirectory() {
 
   return <section className="storefront-page">
     {selected ? <>
-      <button className="storefront-back" onClick={() => { previewAudio.current?.pause(); previewAudio.current = null; setPreviewing(null); window.history.pushState({}, '', basePath); setSelected(null); setTracks([]); setError('') }}><ArrowLeft size={15} /> All creators</button>
+      <button className="storefront-back" onClick={() => { previewAudio.current?.pause(); previewAudio.current = null; setPreviewing(null); setPreviewProgress(0); window.history.pushState({}, '', basePath); setSelected(null); setTracks([]); setError('') }}><ArrowLeft size={15} /> All creators</button>
       <div className="storefront-profile-hero" style={{ '--storefront-accent': selected.creator_storefronts?.[0]?.accent_color || '#a991ff' } as React.CSSProperties}><div className="storefront-avatar">{selected.avatar_url ? <img src={selected.avatar_url} alt="" /> : (selected.display_name || 'C').slice(0,1).toUpperCase()}</div><div className="storefront-profile-copy"><div className="eyebrow">{selected.storefront_enabled ? 'SONIQRA PRO STOREFRONT' : 'PUBLIC CREATOR PROFILE'}</div><h1>{selected.display_name}</h1><span>@{selected.username}</span><p>{selected.creator_storefronts?.[0]?.tagline || selected.bio || 'Independent creator on SONIQRA.'}</p></div><span className={selected.storefront_enabled ? 'storefront-state active' : 'storefront-state'}>{selected.storefront_enabled ? 'STOREFRONT ACTIVE' : 'PROFILE'}</span></div>
       {selected.storefront_enabled && selected.creator_storefronts?.[0]?.banner_url && /^https:\/\//i.test(selected.creator_storefronts[0].banner_url) && <div className="storefront-custom-banner" style={{ backgroundImage: 'linear-gradient(90deg,#0d0d16aa,#0d0d1666),url("' + selected.creator_storefronts[0].banner_url.replace(/"/g, '') + '")' }} />}
       {selected.storefront_enabled && selected.creator_storefronts?.[0]?.social_links && Object.entries(selected.creator_storefronts[0].social_links).filter(([key, value]) => ['instagram', 'youtube', 'tiktok', 'soundcloud'].includes(key) && typeof value === 'string' && /^https:\/\//i.test(value)).length > 0 && <nav className="storefront-social-links" aria-label="Creator social links">
@@ -86,15 +92,16 @@ export default function StorefrontDirectory() {
       {detailLoading ? <div className="creator-loading"><LoaderCircle className="spin" size={20} /> Loading releases…</div> : tracks.length ? <div className="storefront-track-list">{tracks.map(track => {
         const licenses = track.track_licenses.filter(license => license.is_available && license.tier !== 'custom' && license.price_cents > 0)
         const minPrice = licenses.length ? Math.min(...licenses.map(license => license.price_cents)) / 100 : null
-        return <article className="storefront-track-row" key={track.id}><div className="storefront-track-art">{track.cover_path ? <img src={track.cover_path} alt="" /> : <AudioLines size={20} />}</div><div className="storefront-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.musical_key || 'Key —'}</span></div><div className="storefront-track-price">{minPrice === null ? 'Ask creator' : 'From ₹' + minPrice.toLocaleString('en-IN')}<small>{licenses.length} license options</small></div>{track.preview_path && /^https:\/\//i.test(track.preview_path) && <button className={previewing === track.id ? 'storefront-preview is-playing' : 'storefront-preview'} onClick={() => {
+        return <article className="storefront-track-row" key={track.id}><div className="storefront-track-art">{track.cover_path ? <img src={track.cover_path} alt="" /> : <AudioLines size={20} />}</div><div className="storefront-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.musical_key || 'Key —'}</span>{previewing === track.id && <div className="storefront-track-progress" role="progressbar" aria-label={'Preview progress for ' + track.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(previewProgress)}><span style={{ width: previewProgress + '%' }} /></div>}</div><div className="storefront-track-price">{minPrice === null ? 'Ask creator' : 'From ₹' + minPrice.toLocaleString('en-IN')}<small>{licenses.length} license options</small></div>{track.preview_path && /^https:\/\//i.test(track.preview_path) && <button className={previewing === track.id ? 'storefront-preview is-playing' : 'storefront-preview'} onClick={() => {
           if (previewing === track.id) { previewAudio.current?.pause(); previewAudio.current = null; setPreviewing(null); return }
           previewAudio.current?.pause()
           const audio = new Audio(track.preview_path!)
           previewAudio.current = audio
           audio.preload = 'metadata'
-          audio.onended = () => { setPreviewing(null); previewAudio.current = null }
-          audio.onerror = () => { setPreviewing(null); previewAudio.current = null; setError('This audio preview could not be played.') }
-          setPreviewing(track.id)
+          audio.ontimeupdate = () => setPreviewProgress(audio.duration ? (audio.currentTime / audio.duration) * 100 : 0)
+          audio.onended = () => { setPreviewing(null); setPreviewProgress(0); previewAudio.current = null }
+          audio.onerror = () => { setPreviewing(null); setPreviewProgress(0); previewAudio.current = null; setError('This audio preview could not be played.') }
+          setPreviewProgress(0); setPreviewing(track.id)
           void audio.play().catch(() => { setPreviewing(null); previewAudio.current = null; setError('This audio preview could not be played.') })
         }} aria-label={(previewing === track.id ? 'Pause preview for ' : 'Play preview for ') + track.title} title={previewing === track.id ? 'Pause preview' : 'Play preview'}>{previewing === track.id ? <Pause size={15} /> : <Play size={15} fill="currentColor" />}</button>}</article>
       })}</div> : <div className="creator-empty"><Music2 size={25} /><strong>No published releases yet.</strong><span>Approved creator uploads will appear here.</span></div>}
