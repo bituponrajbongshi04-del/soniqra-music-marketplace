@@ -18,8 +18,8 @@ type ScreeningStatus = "pending" | "clear" | "flagged" | "error";
 function classifyLabel(label: unknown): boolean | null {
   if (typeof label !== "string") return null;
   const normalized = label.toLowerCase().replace(/[ -]/g, "_");
-  if (["fake", "ai", "ai_generated", "synthetic", "generated"].includes(normalized)) return true;
-  if (["real", "human", "human_made", "not_ai_generated", "authentic"].includes(normalized)) return false;
+  if (["ai", "fake", "synthetic", "generated", "ai_generated"].includes(normalized)) return true;
+  if (["human", "real", "human_made", "authentic", "not_ai_generated"].includes(normalized)) return false;
   return null;
 }
 
@@ -33,7 +33,8 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const detectorKey = Deno.env.get("RESEMBLE_API_KEY");
+  const detectorUrl = Deno.env.get("ORPHEA_DETECTOR_URL");
+  const detectorToken = Deno.env.get("ORPHEA_DETECTOR_TOKEN");
   if (!supabaseUrl || !anonKey || !serviceKey) return json({ error: "Server configuration is incomplete" }, 500);
 
   const authClient = createClient(supabaseUrl, anonKey, {
@@ -55,10 +56,7 @@ Deno.serve(async (req: Request) => {
     if (!/^[0-9a-f-]{36}$/i.test(trackId)) return json({ error: "A valid track_id is required" }, 400);
 
     const { data: track, error: trackError } = await admin
-      .from("tracks")
-      .select("id,creator_id,original_path,status")
-      .eq("id", trackId)
-      .maybeSingle();
+      .from("tracks").select("id,creator_id,original_path,status").eq("id", trackId).maybeSingle();
     if (trackError || !track) return json({ error: "Release not found" }, 404);
     if (track.creator_id !== user.id) return json({ error: "You do not own this release" }, 403);
     if (!["draft", "rejected"].includes(track.status)) {
@@ -68,128 +66,96 @@ Deno.serve(async (req: Request) => {
       return json({ error: "The private original master is missing or invalid" }, 422);
     }
 
-    const { data: previous } = await admin
-      .from("track_ai_screenings")
-      .select("status,provider_request_id")
-      .eq("track_id", trackId)
-      .maybeSingle();
-
+    const { data: previous } = await admin.from("track_ai_screenings")
+      .select("status").eq("track_id", trackId).maybeSingle();
     if (previous?.status === "flagged") {
       return json({ status: "flagged", is_ai: true, message: "This release was flagged by the AI music detector and remains private." });
     }
-    if (!detectorKey) {
+
+    if (!detectorUrl || !detectorToken) {
       await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: user.id, detector: "resemble_music_detection",
+        track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
         status: "error", is_ai: null, error_code: "detector_not_configured",
-        result: { message: "The server administrator must configure RESEMBLE_API_KEY." },
-        updated_at: new Date().toISOString(),
-      });
-      return json({ status: "error", error_code: "detector_not_configured", message: "AI screening is not configured yet. Your release is saved privately as a draft and cannot be submitted." });
-    }
-
-    let providerResponse: Response;
-    if (previous?.status === "pending" && previous.provider_request_id) {
-      providerResponse = await fetch(
-        "https://app.resemble.ai/api/v2/detect/" + encodeURIComponent(previous.provider_request_id),
-        { headers: { Authorization: "Bearer " + detectorKey } },
-      );
-    } else {
-      const { data: signed, error: signedError } = await admin.storage
-        .from("track-originals")
-        .createSignedUrl(track.original_path, 300);
-      if (signedError || !signed?.signedUrl) {
-        return json({ status: "error", error_code: "private_master_unavailable", message: "The private original could not be opened for screening. Your draft remains private." });
-      }
-      const audioResponse = await fetch(signed.signedUrl);
-      if (!audioResponse.ok) {
-        return json({ status: "error", error_code: "audio_fetch_failed", message: "The private original could not be fetched for screening. Your draft remains private." });
-      }
-      const audioBlob = await audioResponse.blob();
-      if (audioBlob.size > 50 * 1024 * 1024) {
-        return json({ status: "error", error_code: "file_too_large", message: "The original master exceeds the current 50 MB screening limit." });
-      }
-      const form = new FormData();
-      form.append("file", audioBlob, "soniqra-original-audio");
-      form.append("name", "SONIQRA release " + trackId);
-      providerResponse = await fetch("https://app.resemble.ai/api/v2/detect/music", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + detectorKey, Prefer: "wait" },
-        body: form,
-      });
-    }
-
-    const payload = await providerResponse.json().catch(() => ({}));
-    if (!providerResponse.ok) {
-      const providerCode = providerResponse.status === 402
-        ? "detector_payment_required"
-        : String(payload?.error?.code || payload?.code || "detector_request_failed").slice(0, 100);
-      const providerMessage = providerResponse.status === 402
-        ? "Resemble AI requires billing/available credits and Deepfake Detection access before it can run this scan."
-        : "The AI detection provider could not complete the request.";
-      await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: user.id, detector: "resemble_music_detection",
-        status: "error", is_ai: null, error_code: providerCode,
-        result: { http_status: providerResponse.status },
+        result: { message: "Configure ORPHEA_DETECTOR_URL and ORPHEA_DETECTOR_TOKEN on the server." },
         updated_at: new Date().toISOString(),
       });
       return json({
-        status: "error",
-        error_code: providerCode,
-        message: providerResponse.status === 402
-          ? providerMessage + " Check your Resemble account billing and enable Deepfake Detection. Your release remains a private draft."
-          : "The AI detector could not complete this scan. Your release remains a private draft; retry the scan later.",
+        status: "error", error_code: "detector_not_configured",
+        message: "The free open-source detector is not connected yet. Your release remains a private draft. The server administrator must finish detector hosting and configuration.",
       });
     }
 
-    const item = payload?.item ?? payload;
-    const requestId = item?.uuid ? String(item.uuid) : (item?.request_id ? String(item.request_id) : null);
-    const providerStatus = String(item?.status ?? payload?.status ?? "").toLowerCase();
-    const metrics = item?.metrics ?? payload?.metrics ?? {};
-    const label = metrics?.label ?? item?.label ?? payload?.label;
-    const isAi = classifyLabel(label);
-    const scoreRaw = metrics?.aggregated_score ?? metrics?.score ?? item?.ai_score ?? payload?.ai_score;
-    const score = typeof scoreRaw === "number" && Number.isFinite(scoreRaw) ? Math.max(0, Math.min(1, scoreRaw)) : null;
-    const model = typeof item?.extra_params?.model === "string" ? item.extra_params.model.slice(0, 80) : null;
-
-    if (providerStatus === "processing" || providerStatus === "pending" || providerStatus === "queued") {
-      await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: user.id, detector: "resemble_music_detection",
-        status: "pending", is_ai: null, provider_request_id: requestId,
-        error_code: null, result: { provider_status: providerStatus },
-        updated_at: new Date().toISOString(),
-      });
-      return json({ status: "pending", message: "AI screening is still processing. Check again in a moment." });
+    const { data: signed, error: signedError } = await admin.storage
+      .from("track-originals").createSignedUrl(track.original_path, 300);
+    if (signedError || !signed?.signedUrl) {
+      return json({ status: "error", error_code: "private_master_unavailable", message: "The private original could not be opened for screening. Your draft remains private." });
     }
 
-    if (isAi === null) {
+    const audioResponse = await fetch(signed.signedUrl);
+    if (!audioResponse.ok) {
+      return json({ status: "error", error_code: "audio_fetch_failed", message: "The private original could not be fetched for screening. Your draft remains private." });
+    }
+    const audioBlob = await audioResponse.blob();
+    if (audioBlob.size > 50 * 1024 * 1024) {
+      return json({ status: "error", error_code: "file_too_large", message: "The original master exceeds the current 50 MB screening limit." });
+    }
+
+    const form = new FormData();
+    form.append("file", audioBlob, "soniqra-original-audio");
+    form.append("track_id", trackId);
+    const endpoint = detectorUrl.replace(/\/+$/, "") + "/v1/detect";
+    const detectorResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + detectorToken },
+      body: form,
+      signal: AbortSignal.timeout(120_000),
+    });
+    const payload = await detectorResponse.json().catch(() => ({}));
+    if (!detectorResponse.ok) {
       await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: user.id, detector: "resemble_music_detection",
-        status: "error", is_ai: null, provider_request_id: requestId,
-        error_code: "unrecognized_detector_result",
-        result: { provider_status: providerStatus, label: typeof label === "string" ? label.slice(0, 80) : null },
+        track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
+        status: "error", is_ai: null, error_code: "detector_request_failed",
+        result: { http_status: detectorResponse.status },
         updated_at: new Date().toISOString(),
       });
-      return json({ status: "error", error_code: "unrecognized_detector_result", message: "The detector returned an unclear result. Your release remains private and requires another scan." });
+      return json({ status: "error", error_code: "detector_request_failed", message: "The free detector service is unavailable or could not analyze this audio. Your release remains private; retry later." });
+    }
+
+    // Contract: { label: "human" | "ai", score: 0..1, model?: string }
+    const item = payload?.result ?? payload;
+    const isAi = classifyLabel(item?.label ?? item?.verdict);
+    const rawScore = item?.score ?? item?.ai_score ?? item?.confidence;
+    const score = typeof rawScore === "number" && Number.isFinite(rawScore)
+      ? Math.max(0, Math.min(1, rawScore)) : null;
+    const model = typeof item?.model === "string" ? item.model.slice(0, 80) : "orphea-detect-v1";
+
+    if (isAi === null || score === null) {
+      await admin.from("track_ai_screenings").upsert({
+        track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
+        status: "error", is_ai: null, error_code: "unrecognized_detector_result",
+        result: { label: typeof item?.label === "string" ? item.label.slice(0, 80) : null },
+        updated_at: new Date().toISOString(),
+      });
+      return json({ status: "error", error_code: "unrecognized_detector_result", message: "The detector returned an incomplete result. Your release remains private and requires another scan." });
     }
 
     const screeningStatus: ScreeningStatus = isAi ? "flagged" : "clear";
     await admin.from("track_ai_screenings").upsert({
-      track_id: trackId, creator_id: user.id, detector: "resemble_music_detection",
+      track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
       status: screeningStatus, is_ai: isAi, ai_score: score,
-      detected_model: model, provider_request_id: requestId,
-      error_code: null,
-      result: { label: String(label), aggregated_score: score },
+      detected_model: model, provider_request_id: null, error_code: null,
+      result: { label: isAi ? "ai" : "human", score, model },
       updated_at: new Date().toISOString(),
     });
 
     return json(isAi
-      ? { status: "flagged", is_ai: true, ai_score: score, message: "The detector classified this audio as AI-generated. The release is blocked and remains private." }
-      : { status: "clear", is_ai: false, ai_score: score, message: "AI audio screening passed. The release can now be submitted for moderation." });
+      ? { status: "flagged", is_ai: true, ai_score: score, message: "The open-source detector flagged this audio as potentially AI-generated. The release remains private and requires staff review." }
+      : { status: "clear", is_ai: false, ai_score: score, message: "The open-source AI music screening completed. The release can now be submitted for moderation." });
   } catch (error) {
     console.error("screen-track-audio failed", error);
     if (trackId) {
       await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: user.id, detector: "resemble_music_detection",
+        track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
         status: "error", is_ai: null, error_code: "internal_screening_error",
         result: {}, updated_at: new Date().toISOString(),
       }).catch(() => undefined);
