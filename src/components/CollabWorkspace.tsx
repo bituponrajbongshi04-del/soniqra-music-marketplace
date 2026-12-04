@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
-import { Download, FileAudio, FileUp, LoaderCircle, MessageCircle, Send, ShieldCheck } from 'lucide-react'
+import { CalendarClock, Download, FileAudio, FileUp, Flag, LoaderCircle, MessageCircle, Send, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Project = { id: string; title: string }
+type Project = { id: string; title: string; owner_id: string }
 type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string }
 type ProjectFile = { id: string; project_id: string; object_path: string; file_name: string; mime_type: string | null; file_size: number; created_at: string; revision_group_id: string; revision_number: number; revision_notes: string | null }
+type Milestone = { id: string; project_id: string; title: string; description: string; due_at: string | null; status: 'todo' | 'in_progress' | 'review' | 'completed'; created_at: string; completed_at: string | null }
+
+const statusLabels: Record<Milestone['status'], string> = { todo: 'To do', in_progress: 'In progress', review: 'Ready for review', completed: 'Completed' }
 
 export default function CollabWorkspace({ userId }: { userId: string }) {
   const [projects, setProjects] = useState<Project[]>([])
@@ -12,23 +15,29 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
   const [files, setFiles] = useState<ProjectFile[]>([])
+  const [milestones, setMilestones] = useState<Milestone[]>([])
+  const [milestoneTitle, setMilestoneTitle] = useState('')
+  const [milestoneDescription, setMilestoneDescription] = useState('')
+  const [milestoneDue, setMilestoneDue] = useState('')
   const [revisionTarget, setRevisionTarget] = useState<ProjectFile | null>(null)
   const [revisionNotes, setRevisionNotes] = useState('')
   const [uploading, setUploading] = useState(false)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const selectedProject = projects.find(project => project.id === selected)
+  const isOwner = selectedProject?.owner_id === userId
 
   const loadProjects = useCallback(async () => {
     if (!supabase) return
     const [{ data: owned, error: ownedError }, { data: accepted, error: acceptedError }] = await Promise.all([
-      supabase.from('collab_projects').select('id,title').eq('owner_id', userId).in('status', ['open','in_progress','completed']),
+      supabase.from('collab_projects').select('id,title,owner_id').eq('owner_id', userId).in('status', ['open','in_progress','completed']),
       supabase.from('collab_applications').select('project_id').eq('applicant_id', userId).eq('status', 'accepted'),
     ])
     if (ownedError || acceptedError) { setError(ownedError?.message || acceptedError?.message || 'Workspace could not load.'); setLoading(false); return }
     const ids = [...new Set([...(owned ?? []).map(p => p.id as string), ...(accepted ?? []).map(a => a.project_id as string)])]
     if (!ids.length) { setProjects([]); setSelected(''); setLoading(false); return }
-    const { data, error: projectError } = await supabase.from('collab_projects').select('id,title').in('id', ids).order('created_at', { ascending: false })
+    const { data, error: projectError } = await supabase.from('collab_projects').select('id,title,owner_id').in('id', ids).order('created_at', { ascending: false })
     if (projectError) setError(projectError.message)
     else {
       const rows = (data ?? []) as Project[]
@@ -55,6 +64,39 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     if (queryError) setError(queryError.message)
     else setFiles((data ?? []) as ProjectFile[])
   }, [selected])
+
+  const loadMilestones = useCallback(async () => {
+    if (!supabase || !selected) { setMilestones([]); return }
+    const { data, error: queryError } = await supabase.from('collab_milestones')
+      .select('id,project_id,title,description,due_at,status,created_at,completed_at')
+      .eq('project_id', selected).order('due_at', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true })
+    if (queryError) setError(queryError.message)
+    else setMilestones((data ?? []) as Milestone[])
+  }, [selected])
+
+  const createMilestone = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!supabase || !selected || !isOwner || milestoneTitle.trim().length < 3) return
+    setBusy(true); setError('')
+    const { error: insertError } = await supabase.from('collab_milestones').insert({
+      project_id: selected, created_by: userId, title: milestoneTitle.trim(),
+      description: milestoneDescription.trim(),
+      due_at: milestoneDue ? new Date(milestoneDue + 'T23:59:59').toISOString() : null,
+    })
+    setBusy(false)
+    if (insertError) { setError(insertError.message); return }
+    setMilestoneTitle(''); setMilestoneDescription(''); setMilestoneDue('')
+    await loadMilestones()
+  }
+
+  const updateMilestone = async (milestone: Milestone, status: Milestone['status']) => {
+    if (!supabase || milestone.status === status) return
+    setBusy(true); setError('')
+    const { error: updateError } = await supabase.from('collab_milestones').update({ status }).eq('id', milestone.id)
+    setBusy(false)
+    if (updateError) { setError(updateError.message); return }
+    await loadMilestones()
+  }
 
   const uploadFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -98,15 +140,13 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
   }
 
   useEffect(() => { void loadProjects() }, [loadProjects])
-  useEffect(() => { void loadMessages(); void loadFiles() }, [loadMessages, loadFiles])
+  useEffect(() => { void loadMessages(); void loadFiles(); void loadMilestones() }, [loadMessages, loadFiles, loadMilestones])
 
   const send = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase || !selected || !draft.trim()) return
     setBusy(true); setError('')
-    const { error: sendError } = await supabase.from('collab_messages').insert({
-      project_id: selected, sender_id: userId, body: draft.trim(),
-    })
+    const { error: sendError } = await supabase.from('collab_messages').insert({ project_id: selected, sender_id: userId, body: draft.trim() })
     setBusy(false)
     if (sendError) { setError(sendError.message); return }
     setDraft('')
@@ -115,10 +155,23 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
 
   if (loading) return <section className="agreement-workspace"><div className="agreement-loading"><LoaderCircle className="spin" size={17} /> Loading private workspaces…</div></section>
   return <section className="agreement-workspace">
-    <div className="agreement-heading"><div><div className="eyebrow muted-eyebrow">CRYSTAL COLLAB · PRIVATE ROOM</div><h2>Project workspace</h2><p>Private messages are available only to the project owner and accepted collaborators.</p></div><span className="agreement-secure"><ShieldCheck size={14} /> PRIVATE</span></div>
+    <div className="agreement-heading"><div><div className="eyebrow muted-eyebrow">CRYSTAL COLLAB · PRIVATE ROOM</div><h2>Project workspace</h2><p>Private messages, files and milestones are available only to the project owner and accepted collaborators.</p></div><span className="agreement-secure"><ShieldCheck size={14} /> PRIVATE</span></div>
     {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {!projects.length ? <div className="agreement-empty"><MessageCircle size={22}/><strong>No active collaboration rooms yet.</strong><span>When an owner accepts your application, the private project room appears here.</span></div> : <>
       <label className="workspace-project-select">Project<select value={selected} onChange={event => setSelected(event.target.value)}>{projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select></label>
+      <div className="workspace-milestones">
+        <div className="workspace-milestones-heading"><span><Flag size={16}/> <strong>Project milestones</strong></span><small>{milestones.filter(item => item.status === 'completed').length}/{milestones.length} completed</small></div>
+        {milestones.length > 0 && <div className="milestone-progress"><span style={{ width: (milestones.length ? milestones.filter(item => item.status === 'completed').length / milestones.length * 100 : 0) + '%' }} /></div>}
+        {isOwner && <form className="milestone-create" onSubmit={createMilestone}>
+          <input value={milestoneTitle} onChange={event => setMilestoneTitle(event.target.value)} minLength={3} maxLength={120} placeholder="Milestone title (e.g. First demo)" required/>
+          <input value={milestoneDescription} onChange={event => setMilestoneDescription(event.target.value)} maxLength={1000} placeholder="Deliverable or acceptance criteria (optional)"/>
+          <div className="milestone-create-foot"><label><CalendarClock size={14}/> <input type="date" value={milestoneDue} onChange={event => setMilestoneDue(event.target.value)} min={new Date().toISOString().slice(0,10)}/></label><button className="primary-btn" type="submit" disabled={busy || milestoneTitle.trim().length < 3}>Add milestone</button></div>
+        </form>}
+        {milestones.length ? <div className="milestone-list">{milestones.map(milestone => <article className="milestone-card" key={milestone.id}>
+          <div className="milestone-card-copy"><strong>{milestone.title}</strong>{milestone.description && <p>{milestone.description}</p>}<small>{milestone.due_at ? 'Due ' + new Date(milestone.due_at).toLocaleDateString() : 'No deadline'}{milestone.completed_at ? ' · Completed ' + new Date(milestone.completed_at).toLocaleDateString() : ''}</small></div>
+          <select aria-label={'Update status for ' + milestone.title} value={milestone.status} disabled={busy} onChange={event => void updateMilestone(milestone, event.target.value as Milestone['status'])}>{Object.entries(statusLabels).map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select>
+        </article>)}</div> : <div className="workspace-file-empty">{isOwner ? 'Create the first milestone to give everyone a clear next step.' : 'The project owner has not added milestones yet.'}</div>}
+      </div>
       <div className="workspace-files">
         <div className="workspace-files-heading"><strong><FileAudio size={15}/> Project files & revisions</strong><label className="outline-small"><FileUp size={13}/> {uploading ? 'Uploading…' : 'Share file'}<input type="file" accept="audio/mpeg,audio/wav,audio/x-wav,audio/mp4,audio/aac,audio/flac,application/pdf,image/jpeg,image/png,image/webp,application/zip,text/plain" onClick={() => { setRevisionTarget(null); setRevisionNotes('') }} onChange={uploadFile} disabled={uploading} /></label></div>
         <small>Private to accepted participants · maximum 50 MB per file · older revisions are preserved</small>
@@ -130,7 +183,7 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
       </div>
       <div className="workspace-message-list">{messages.length ? messages.map(message => <article className={message.sender_id === userId ? 'workspace-message own-message' : 'workspace-message'} key={message.id}><p>{message.body}</p><small>{message.sender_id === userId ? 'You' : 'Collaborator'} · {new Date(message.created_at).toLocaleString()}</small></article>) : <div className="agreement-empty"><MessageCircle size={20}/><strong>Start the conversation.</strong><span>Share project updates, questions and next steps.</span></div>}</div>
       <form className="workspace-compose" onSubmit={send}><textarea rows={2} maxLength={4000} value={draft} onChange={event => setDraft(event.target.value)} placeholder="Write a private project message…" required/><button className="primary-btn" disabled={busy || !draft.trim()}>{busy ? <LoaderCircle className="spin" size={14}/> : <Send size={14}/>} Send</button></form>
-      <button className="outline-small" type="button" onClick={() => void loadMessages()}>Refresh messages</button>
+      <button className="outline-small" type="button" onClick={() => { void loadMessages(); void loadFiles(); void loadMilestones() }}>Refresh workspace</button>
     </>}
   </section>
 }
