@@ -29,6 +29,18 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
     else {
       const rows = (data ?? []) as Report[]
       setReports(rows)
+      const ids = rows.map(row => row.id)
+      if (ids.length) {
+        const { data: auditRows } = await supabase.from('platform_audit_events')
+          .select('id,entity_id,summary,created_at,actor_id')
+          .eq('entity_type', 'copyright_report').in('entity_id', ids)
+          .order('created_at', { ascending: false }).limit(300)
+        const grouped: Record<string, AuditEvent[]> = {}
+        ;((auditRows ?? []) as (AuditEvent & { entity_id: string })[]).forEach(event => {
+          grouped[event.entity_id] = [...(grouped[event.entity_id] ?? []), event]
+        })
+        setHistory(grouped)
+      } else setHistory({})
       setNotes(current => Object.fromEntries(rows.map(row => [row.id, current[row.id] ?? row.review_notes ?? ''])))
       setStatus(current => Object.fromEntries(rows.map(row => [row.id, current[row.id] ?? row.status])))
     }
