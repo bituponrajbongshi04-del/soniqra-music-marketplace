@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, LoaderCircle, Music2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
+import { CheckCircle2, LoaderCircle, Music2, RefreshCw, ShieldCheck, XCircle, Image as ImageIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import CopyrightReviewQueue from './CopyrightReviewQueue'
 
@@ -9,6 +9,8 @@ type ReviewTrack = {
   description: string | null
   genre: string | null
   bpm: number | null
+  musical_key: string | null
+  cover_path: string | null
   created_at: string
   profiles: { display_name?: string; username?: string } | null
 }
@@ -18,6 +20,7 @@ export default function AdminModeration({ userId }: { userId: string }) {
   const [tracks, setTracks] = useState<ReviewTrack[]>([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [expandedId, setExpandedId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -34,7 +37,7 @@ export default function AdminModeration({ userId }: { userId: string }) {
     }
     const { data, error: queryError } = await supabase
       .from('tracks')
-      .select('id,title,description,genre,bpm,created_at,profiles(display_name,username)')
+      .select('id,title,description,genre,bpm,musical_key,cover_path,created_at,profiles(display_name,username)')
       .eq('status', 'under_review')
       .order('created_at', { ascending: true })
       .limit(100)
@@ -47,13 +50,14 @@ export default function AdminModeration({ userId }: { userId: string }) {
 
   const decide = async (track: ReviewTrack, status: 'published' | 'rejected') => {
     if (!supabase) return
+    if (status === 'rejected' && !window.confirm('Reject this release? The creator will see the rejected status and can edit and resubmit it.')) return
     setBusyId(track.id); setError(''); setNotice('')
     const { data, error: updateError } = await supabase.from('tracks')
       .update({ status }).eq('id', track.id).eq('status', 'under_review').select('id').maybeSingle()
     setBusyId(null)
     if (updateError) { setError(updateError.message); return }
     if (!data) { setError('This release was already reviewed or you no longer have permission. Refresh the queue.'); await load(); return }
-    setNotice(status === 'published' ? 'Release approved and published.' : 'Release rejected. The creator can see its review status.')
+    setNotice(status === 'published' ? 'Release approved and published.' : 'Release rejected. The creator can edit and resubmit it.')
     setTracks(current => current.filter(item => item.id !== track.id))
   }
 
@@ -66,8 +70,14 @@ export default function AdminModeration({ userId }: { userId: string }) {
     {notice && <div className="creator-notice"><CheckCircle2 size={16} />{notice}</div>}
     {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {tracks.length ? <div className="moderation-list">{tracks.map(track => <article className="moderation-card" key={track.id}>
-      <div className="moderation-card-icon"><Music2 size={20} /></div>
-      <div className="moderation-card-main"><div className="moderation-card-top"><strong>{track.title}</strong><span>{new Date(track.created_at).toLocaleDateString()}</span></div><p>{track.description || 'No description supplied.'}</p><div className="moderation-meta"><span>{track.profiles?.display_name || track.profiles?.username || 'Independent creator'}</span><span>{track.genre || 'Other'}</span>{track.bpm ? <span>{track.bpm} BPM</span> : null}</div></div>
+      <div className="moderation-card-icon">{track.cover_path ? <img className="moderation-cover" src={track.cover_path} alt="" /> : <Music2 size={20} />}</div>
+      <div className="moderation-card-main">
+        <div className="moderation-card-top"><strong>{track.title}</strong><span>{new Date(track.created_at).toLocaleDateString()}</span></div>
+        <p>{track.description || 'No description supplied.'}</p>
+        <div className="moderation-meta"><span>{track.profiles?.display_name || track.profiles?.username || 'Independent creator'}</span><span>{track.genre || 'Other'}</span>{track.bpm ? <span>{track.bpm} BPM</span> : null}{track.musical_key ? <span>Key: {track.musical_key}</span> : null}</div>
+        <button type="button" className="moderation-details-toggle" onClick={() => setExpandedId(current => current === track.id ? null : track.id)}>{expandedId === track.id ? 'Hide submission details' : 'Review submission details'}</button>
+        {expandedId === track.id && <div className="moderation-detail-panel"><div><span>GENRE</span><strong>{track.genre || 'Not specified'}</strong></div><div><span>TEMPO</span><strong>{track.bpm ? track.bpm + ' BPM' : 'Not specified'}</strong></div><div><span>MUSICAL KEY</span><strong>{track.musical_key || 'Not specified'}</strong></div><div><span>SUBMITTED</span><strong>{new Date(track.created_at).toLocaleString()}</strong></div>{track.cover_path ? <a href={track.cover_path} target="_blank" rel="noopener noreferrer"><ImageIcon size={13} /> Open full artwork</a> : <span className="moderation-no-art">No cover artwork attached</span>}</div>}
+      </div>
       <div className="moderation-actions"><button className="review-accept" disabled={busyId === track.id} onClick={() => void decide(track, 'published')}>{busyId === track.id ? <LoaderCircle className="spin" size={14} /> : <CheckCircle2 size={14} />} Approve</button><button className="review-decline" disabled={busyId === track.id} onClick={() => void decide(track, 'rejected')}><XCircle size={14} /> Reject</button></div>
     </article>)}</div> : <div className="creator-empty"><ShieldCheck size={25} /><strong>The review queue is clear.</strong><span>New creator submissions will appear here.</span></div>}
     <CopyrightReviewQueue userId={userId} />
