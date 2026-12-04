@@ -287,3 +287,26 @@
 .legal-content h3{font:600 11px 'Space Grotesk';margin:0 0 6px;color:#e8e1f5}
 .legal-content p{font-size:9px;line-height:1.8;color:#a19bae;margin:0}
 @media(max-width:600px){.legal-modal{padding:25px 17px}.legal-modal h2{font-size:22px}.footer>span:last-child{gap:10px}}
+
+
+/* Crystal Collab milestone planner */
+.workspace-milestones{margin:18px 0;padding:18px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:18px;background:rgba(255,255,255,.025)}
+.workspace-milestones-heading,.milestone-create-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.workspace-milestones-heading>span{display:flex;align-items:center;gap:9px}
+.workspace-milestones-heading>span svg{color:var(--accent,#a991ff)}
+.workspace-milestones-heading>small,.milestone-card-copy small{color:var(--muted,#999)}
+.milestone-progress{height:5px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin:13px 0}
+.milestone-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8b70ff,#4cbbff);transition:width .25s ease}
+.milestone-create{display:grid;gap:9px;margin:14px 0;padding:13px;border-radius:13px;background:rgba(255,255,255,.035)}
+.milestone-create input,.milestone-card select{min-width:0;width:100%;padding:10px 12px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:10px;background:rgba(10,10,18,.7);color:inherit;font:inherit}
+.milestone-create-foot label{display:flex;align-items:center;gap:7px;color:var(--muted,#999);font-size:12px}
+.milestone-create-foot label input{width:auto}
+.milestone-create-foot .primary-btn{padding:9px 13px}
+.milestone-list{display:grid;gap:9px;margin-top:12px}
+.milestone-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;border:1px solid var(--line,rgba(255,255,255,.09));border-radius:12px}
+.milestone-card-copy{min-width:0;flex:1}
+.milestone-card-copy strong{display:block;font-size:14px}
+.milestone-card-copy p{margin:5px 0;font-size:12px;color:var(--muted,#aaa);overflow-wrap:anywhere}
+.milestone-card-copy small{font-size:11px}
+.milestone-card select{width:auto;max-width:160px;font-size:12px}
+@media(max-width:600px){.workspace-milestones{padding:13px}.milestone-card{align-items:flex-start;flex-direction:column}.milestone-card select{width:100%;max-width:none}.milestone-create-foot{align-items:stretch;flex-direction:column}.milestone-create-foot .primary-btn{width:100%;justify-content:center}}
