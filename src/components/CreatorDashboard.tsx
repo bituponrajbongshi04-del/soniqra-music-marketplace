@@ -452,6 +452,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    <span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span>
                  </div>
                  <span className={'status-pill status-' + track.status}>{track.status.replace('_', ' ')}</span>
+                 <div className={'creator-release-status-note release-note-' + track.status} role="status">
+                   {track.status === 'draft' && 'Private draft · Only you can see this release. Edit it when it is ready for submission.'}
+                   {track.status === 'under_review' && 'In review · Your release has been submitted. We’ll show the decision here when moderation is complete.'}
+                   {track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
+                   {track.status === 'published' && 'Published · Your release is approved and visible in the marketplace.'}
+                 </div>
                  <div className="creator-release-actions">
                    <button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit release</button>
                    <button type="button" className="outline-small creator-history-btn" onClick={() => void toggleReleaseHistory(track.id)}>
