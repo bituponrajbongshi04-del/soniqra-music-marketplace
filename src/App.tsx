@@ -56,6 +56,8 @@ function App() {
   const [cart, setCart] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:cart') || '[]') as Array<string | number> } catch { return [] } })
   const [mobileMenu, setMobileMenu] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
+  const [sortBy, setSortBy] = useState('newest')
+  const [tempoRange, setTempoRange] = useState('any')
 
   useEffect(() => {
     if (!supabase) return
@@ -100,12 +102,19 @@ function App() {
   useEffect(() => { window.localStorage.setItem('soniqra:saved', JSON.stringify(saved)) }, [saved])
   useEffect(() => { window.localStorage.setItem('soniqra:cart', JSON.stringify(cart)) }, [cart])
 
-  const filtered = useMemo(() => marketTracks.filter(track => {
-    const matchesGenre = genre === 'All sounds' || track.genre === genre
-    const q = search.toLowerCase()
-    const matchesSearch = !q || [track.title, track.producer, track.genre].some(value => value.toLowerCase().includes(q))
-    return matchesGenre && matchesSearch
-  }), [genre, search])
+  const filtered = useMemo(() => {
+    const result = marketTracks.filter(track => {
+      const matchesGenre = genre === 'All sounds' || track.genre === genre
+      const q = search.toLowerCase()
+      const matchesSearch = !q || [track.title, track.producer, track.genre].some(value => value.toLowerCase().includes(q))
+      const matchesTempo = tempoRange === 'any' || (tempoRange === 'slow' && track.bpm > 0 && track.bpm <= 100) || (tempoRange === 'mid' && track.bpm > 100 && track.bpm <= 130) || (tempoRange === 'fast' && track.bpm > 130)
+      return matchesGenre && matchesSearch && matchesTempo
+    })
+    if (sortBy === 'price-low') result.sort((a, b) => a.price - b.price)
+    if (sortBy === 'price-high') result.sort((a, b) => b.price - a.price)
+    if (sortBy === 'tempo') result.sort((a, b) => a.bpm - b.bpm)
+    return result
+  }, [marketTracks, genre, search, sortBy, tempoRange])
 
   const toggleSaved = (id: string | number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
   const addToCart = (id: string | number) => setCart(current => current.includes(id) ? current : [...current, id])
@@ -209,7 +218,7 @@ function App() {
               <div className="genre-pills">{genres.map(item => <button key={item} className={genre === item ? 'genre-pill selected' : 'genre-pill'} onClick={() => setGenre(item)}>{item}</button>)}</div>
               <button className={showFilters ? 'filter-button filter-active' : 'filter-button'} onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={15} /> Filters</button>
             </div>
-            {showFilters && <div className="filter-panel"><span>Sort by</span><button onClick={() => setShowFilters(false)}>Popular <ChevronDown size={13} /></button><span>License</span><button onClick={() => setShowFilters(false)}>All licenses <ChevronDown size={13} /></button><span>Tempo</span><button onClick={() => setShowFilters(false)}>Any BPM <ChevronDown size={13} /></button></div>}
+            {showFilters && <div className="filter-panel"><label>Sort by<select value={sortBy} onChange={event => setSortBy(event.target.value)}><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="tempo">Tempo</option></select></label><label>Tempo<select value={tempoRange} onChange={event => setTempoRange(event.target.value)}><option value="any">Any BPM</option><option value="slow">Slow · 30–100</option><option value="mid">Mid · 101–130</option><option value="fast">Fast · 131+</option></select></label></div>
             <div className="track-grid">
               {filtered.map(track => <article className="track-card" key={track.id}>
                 <div className="track-cover" style={{ backgroundImage: `linear-gradient(180deg,rgba(5,5,12,.02),rgba(5,5,12,.55)),url(${track.image})` }}>
