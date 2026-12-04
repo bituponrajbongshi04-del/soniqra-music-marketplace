@@ -13,6 +13,7 @@ A creator-first music marketplace for beats, songs, albums, samples and sound ki
 - Private master audio storage is restricted to authenticated owners; public previews and cover art use separate public buckets.
 - Creator studio: upload cover art, preview audio and private original audio; define license prices; submit tracks for review; view upload status.
 - Crystal Collab Exchange: publish collaboration opportunities, apply to projects, review incoming applications as the project owner, propose written revenue splits and terms, and record each participant's approval through a server-validated database RPC.
+- Role-gated moderation workspace: moderators/admins can review submitted tracks and approve or reject them; database policies restrict moderation actions to authorized roles and only the track status column can be updated.
 - Collaboration agreement approvals are participant-scoped; the approval RPC is invoker-scoped and a restricted trigger updates the final approval state.
 - Paid storefront entitlement and account role fields cannot be edited from the public client; profile self-service is limited to display name, username, bio and avatar URL.
 - Supabase Postgres with Row Level Security, creator-owned storage folders and collaboration agreement approval RPC.
@@ -22,11 +23,10 @@ A creator-first music marketplace for beats, songs, albums, samples and sound ki
 
 - Payment checkout, refunds, creator payouts and automated revenue distribution.
 - Public creator storefront subscriptions and paid storefront customization.
-- Admin moderation dashboard and review actions.
 - Private collaboration workspaces, revision history and file exchange.
 - Production copyright dispute workflows and notification delivery.
 
-These modules must be implemented and tested before accepting real payments or launching publicly. The interface must not imply a payment or download succeeded until the server confirms it.
+Payment, payout, subscription and private-workspace modules must be implemented and tested before accepting real payments or launching publicly. Moderator/admin access must be granted through a trusted administrative process; it cannot be self-selected from the public client. The interface must not imply a payment or download succeeded until the server confirms it.
 
 ## Supabase setup
 
