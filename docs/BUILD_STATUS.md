@@ -29,7 +29,7 @@ The project is a connected React + TypeScript + Vite application backed by Supab
 - Production site: https://bituponrajbongshi04-del.github.io/soniqra-music-marketplace/
 - Hosting: GitHub Pages via GitHub Actions.
 - Vite production base: `/soniqra-music-marketplace/`.
-- The latest reviewed commit `aa6c9f882c7f9e2215ee8df47584206548dff6cd` completed both the Build check and Deploy workflows successfully.
+- The latest verified commit `5fc3a8671fb287143171914eea8056d731aeec3b` completed both the Build check and Deploy workflows successfully on 2026-12-04.
 - A successful build/deploy confirms compilation and publishing only. It does not replace real multi-account browser testing.
 
 ## Intentionally not enabled yet
