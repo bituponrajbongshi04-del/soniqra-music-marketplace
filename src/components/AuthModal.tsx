@@ -7,6 +7,7 @@ type Props = { onClose: () => void; email?: string | null; onSignedOut: () => vo
 export default function AuthModal({ onClose, email, onSignedOut, passwordRecovery = false, onPasswordUpdated }: Props) {
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot' | 'reset'>('signin')
   const [displayName, setDisplayName] = useState('')
+  const [accountType, setAccountType] = useState<'listener' | 'creator'>('listener')
   const [address, setAddress] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -41,7 +42,7 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
         const { data, error: authError } = await supabase.auth.signUp({
           email: address.trim(), password,
           options: {
-            data: { display_name: displayName.trim() || address.split('@')[0] },
+            data: { display_name: displayName.trim() || address.split('@')[0], requested_role: accountType },
             // Always return to the exact app origin/path that initiated signup.
             // This prevents Supabase falling back to its default localhost:3000 Site URL.
             emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
@@ -83,7 +84,10 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
       </> : email ? <><div className="eyebrow">YOUR ACCOUNT</div><h2 id="auth-title">You're signed in.</h2><p className="auth-subtitle">{email}</p><button className="primary-btn full-btn" disabled={busy} onClick={signOut}>{busy ? 'Please wait…' : 'Sign out'}</button></> : <>
         <div className="eyebrow">THE CREATOR MUSIC ECONOMY</div><h2 id="auth-title">{mode === 'signup' ? 'Create your account.' : mode === 'forgot' ? 'Reset your password.' : 'Welcome back.'}</h2><p className="auth-subtitle">{mode === 'signup' ? 'Join independent creators building on SONIQRA.' : mode === 'forgot' ? 'We’ll email you a secure link to choose a new password.' : 'Sign in and get back to your sound.'}</p>
         <form onSubmit={submit} className="auth-form">
-          {mode === 'signup' && <label>Your name<input autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="Display name" maxLength={60} /></label>}
+          {mode === 'signup' && <>
+            <label>Your name<input autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="Display name" maxLength={60} /></label>
+            <label>Account type<select className="auth-account-type" value={accountType} onChange={event => setAccountType(event.target.value as 'listener' | 'creator')}><option value="listener">Listener / Buyer</option><option value="creator">Creator / Producer</option></select></label>
+          </>}
           <label>Email address<input type="email" autoComplete="email" required value={address} onChange={event => setAddress(event.target.value)} placeholder="you@example.com" /></label>
           {mode !== 'forgot' && <label>Password<span className="password-wrap"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required minLength={mode === 'signup' ? 8 : 6} value={password} onChange={event => setPassword(event.target.value)} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></span></label>}
           {error && <div className="auth-message auth-error" role="alert">{error}</div>}{notice && <div className="auth-message auth-success" role="status">{notice}</div>}
