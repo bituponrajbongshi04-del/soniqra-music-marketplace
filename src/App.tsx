@@ -6,7 +6,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
   ChevronDown, CircleHelp, Disc3, Heart, LayoutDashboard,
-  Menu, Mic2, Play, Plus, Search, Settings2, ShoppingBag,
+  Menu, Mic2, Play, Search, Settings2, ShoppingBag,
   SlidersHorizontal, Sparkles, Store, UploadCloud, Users, X
 } from 'lucide-react'
 
@@ -32,7 +32,7 @@ const demoTracks: Track[] = [
   { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 549, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'TRENDING' },
 ]
 
-const genres = ['All sounds', 'Trap', 'R&B', 'Drill', 'Afro', 'Pop', 'Lo-fi']
+const genres = ['All sounds', 'Trap', 'R&B', 'Drill', 'Afro', 'Pop', 'Lo-fi', 'Hip-hop', 'Electronic', 'Other']
 const navItems = [
   { label: 'Discover', icon: Sparkles },
   { label: 'Beats', icon: AudioLines },
