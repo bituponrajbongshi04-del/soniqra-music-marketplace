@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CheckCircle2, FileText, Handshake, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -72,7 +72,7 @@ export default function CollabAgreements({ userId }: { userId: string }) {
 
   useEffect(() => { void load() }, [load])
 
-  const createAgreement = async (event: React.FormEvent<HTMLFormElement>) => {
+  const createAgreement = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!supabase) return
     const percent = Number(ownerShare)
