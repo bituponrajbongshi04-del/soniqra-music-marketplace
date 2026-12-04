@@ -8,8 +8,11 @@ type CreatorProfile = { display_name: string; username: string | null; bio: stri
 type Tier = 'mp3' | 'wav' | 'premium' | 'trackout' | 'exclusive' | 'custom'
 const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string }> = [
   { id: 'mp3', label: 'MP3 License', defaultPrice: '499', hint: 'MP3 delivery' },
-  { id: 'wav', label: 'WAV License', defaultPrice: '999', hint: 'High-quality WAV' },
-  { id: 'trackout', label: 'Trackout License', defaultPrice: '1999', hint: 'WAV stems / trackouts' },
+  { id: 'wav', label: 'WAV License', defaultPrice: '999', hint: 'High-quality WAV file' },
+  { id: 'premium', label: 'Premium License', defaultPrice: '1499', hint: 'Expanded usage rights as defined in the written license terms' },
+  { id: 'trackout', label: 'Trackout License', defaultPrice: '1999', hint: 'WAV stems / individual trackouts' },
+  { id: 'exclusive', label: 'Exclusive License', defaultPrice: '9999', hint: 'Exclusive purchase subject to the explicit written agreement and rights stated by the creator' },
+  { id: 'custom', label: 'Custom License', defaultPrice: '0', hint: 'Custom license terms to be agreed in writing before purchase' },
 ]
 
 export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded: () => void; onSignIn: () => void }) {
