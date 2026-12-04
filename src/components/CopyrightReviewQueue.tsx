@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, LoaderCircle, RefreshCw } from 'lucide-react'
+import ThemedSelect from './ThemedSelect'
 import { supabase } from '../lib/supabase'
 
 type AuditEvent = { id:number; summary:string; created_at:string; actor_id:string|null }
@@ -77,7 +78,7 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
         <div className="copyright-case-history"><strong>Case activity</strong>
           {(history[report.id] ?? []).length ? (history[report.id] ?? []).map(event => <div className="copyright-history-event" key={event.id}><span className="copyright-history-dot"/><div><span>{event.summary}</span><small>{new Date(event.created_at).toLocaleString()}</small></div></div>) : <small>No activity history recorded yet.</small>}
         </div>
-        <label>Review status<select value={status[report.id] || report.status} onChange={event => setStatus(current => ({...current,[report.id]:event.target.value}))}><option value="pending">Pending</option><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option></select></label>
+        <label>Review status<ThemedSelect value={status[report.id] || report.status} onChange={value => setStatus(current => ({...current,[report.id]:value}))} options={[{value:"pending",label:"Pending"},{value:"reviewing",label:"Reviewing"},{value:"resolved",label:"Resolved"},{value:"rejected",label:"Rejected"}]}/></label>
         <label>Internal review notes<textarea rows={2} maxLength={2000} value={notes[report.id] || ''} onChange={event => setNotes(current => ({...current,[report.id]:event.target.value}))} placeholder="Record the review decision and supporting reason…"/></label>
         <button className="primary-btn" disabled={busyId === report.id} onClick={() => void decide(report)}>{busyId === report.id ? <LoaderCircle className="spin" size={14}/> : <CheckCircle2 size={14}/>} Save review</button>
       </article>
