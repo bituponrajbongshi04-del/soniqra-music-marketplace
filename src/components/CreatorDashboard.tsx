@@ -143,8 +143,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       const { data, error: scanError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: trackId } })
       if (scanError) throw scanError
       const status = data?.status as string | undefined
-      if (status === 'clear') setNotice('AI audio screening passed. This release is eligible for moderation.')
-      else if (status === 'flagged') setNotice('AI-generated audio was detected. This release remains private and cannot be submitted.')
+      if (status === 'clear') {
+        const { error: submitError } = await supabase.from('tracks').update({ status: 'under_review' }).eq('id', trackId).eq('creator_id', user.id)
+        if (submitError) throw submitError
+        setNotice('AI audio screening passed. Your release has been submitted for moderation.')
+        onUploaded()
+      } else if (status === 'flagged') setNotice('AI-generated audio was detected. This release remains private and cannot be submitted.')
       else if (status === 'pending') setNotice('AI screening is still processing. Tap Check AI scan again shortly.')
       else setNotice(data?.message || 'AI screening could not complete. The release remains private.')
       await loadTracks(user.id)
