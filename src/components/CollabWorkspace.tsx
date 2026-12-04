@@ -13,7 +13,6 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
 
   const loadProjects = useCallback(async () => {
     if (!supabase) return
@@ -49,7 +48,7 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
   const send = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase || !selected || !draft.trim()) return
-    setBusy(true); setError(''); setNotice('')
+    setBusy(true); setError('')
     const { error: sendError } = await supabase.from('collab_messages').insert({
       project_id: selected, sender_id: userId, body: draft.trim(),
     })
