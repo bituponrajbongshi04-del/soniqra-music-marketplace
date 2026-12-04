@@ -19,13 +19,14 @@ export default function RightsCenter({ userId, onSignIn }: { userId: string | nu
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!supabase || !userId) { setLoading(false); return }
+    const client = supabase
+    if (!client || !userId) { setLoading(false); return }
     let alive = true
     const load = async () => {
       setLoading(true); setError('')
       const [trackResult, agreementResult] = await Promise.all([
-        supabase.from('tracks').select('id,title,genre,status,created_at').eq('creator_id', userId).order('created_at', { ascending: false }).limit(100),
-        supabase.from('collab_agreements')
+        client.from('tracks').select('id,title,genre,status,created_at').eq('creator_id', userId).order('created_at', { ascending: false }).limit(100),
+        client.from('collab_agreements')
           .select('id,project_id,terms,split_proposal,all_parties_approved,created_at,collab_projects!collab_agreements_project_id_fkey(title,owner_id),collab_agreement_approvals(user_id,approved_at)')
           .order('created_at', { ascending: false }).limit(100),
       ])
@@ -42,7 +43,7 @@ export default function RightsCenter({ userId, onSignIn }: { userId: string | nu
   }, [userId])
 
   const rightsEvents: RightsEvent[] = [
-    ...tracks.map(track => ({ id: 'track-' + track.id, date: track.created_at, title: 'Work uploaded', detail: track.title + ' · ' + track.status.replaceAll('_', ' '), kind: 'upload' as const })),
+    ...tracks.map(track => ({ id: 'track-' + track.id, date: track.created_at, title: 'Work uploaded', detail: track.title + ' · ' + track.status.replace(/_/g, ' '), kind: 'upload' as const })),
     ...agreements.flatMap(item => [
       { id: 'agreement-' + item.id, date: item.created_at, title: 'Split proposal created', detail: item.collab_projects?.title || 'Collaboration project', kind: 'proposal' as const },
       ...(item.collab_agreement_approvals ?? []).map(approval => ({ id: 'approval-' + item.id + '-' + approval.user_id, date: approval.approved_at, title: 'Participant approval recorded', detail: 'Participant ' + approval.user_id.slice(0, 8) + '…', kind: 'approval' as const })),
@@ -57,7 +58,7 @@ export default function RightsCenter({ userId, onSignIn }: { userId: string | nu
     {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {loading ? <div className="agreement-loading"><LoaderCircle className="spin" size={17} /> Loading your rights records…</div> : <>
       <div className="collab-section-heading"><div><div className="eyebrow muted-eyebrow">YOUR CATALOGUE</div><h2>Works you've uploaded</h2><p>Upload ownership is shown from your authenticated creator account.</p></div></div>
-      {tracks.length ? <div className="agreement-list">{tracks.map(track => <article className="agreement-card" key={track.id}><div className="agreement-card-top"><span className="agreement-project"><Music2 size={15} />{track.title}</span><span className="application-status">{track.status.replaceAll('_',' ')}</span></div><div className="agreement-card-foot"><span>{track.genre || 'Genre not specified'} · Added {new Date(track.created_at).toLocaleDateString()}</span><span className="agreement-approved-note"><BadgeCheck size={14} /> Uploaded by your account</span></div></article>)}</div> : <div className="agreement-empty"><Music2 size={22} /><strong>No uploaded works yet.</strong><span>Your creator uploads will appear here when submitted.</span></div>}
+      {tracks.length ? <div className="agreement-list">{tracks.map(track => <article className="agreement-card" key={track.id}><div className="agreement-card-top"><span className="agreement-project"><Music2 size={15} />{track.title}</span><span className="application-status">{track.status.replace(/_/g, ' ')}</span></div><div className="agreement-card-foot"><span>{track.genre || 'Genre not specified'} · Added {new Date(track.created_at).toLocaleDateString()}</span><span className="agreement-approved-note"><BadgeCheck size={14} /> Uploaded by your account</span></div></article>)}</div> : <div className="agreement-empty"><Music2 size={22} /><strong>No uploaded works yet.</strong><span>Your creator uploads will appear here when submitted.</span></div>}
       <div className="collab-section-heading rights-subheading"><div><div className="eyebrow muted-eyebrow">COLLABORATION RIGHTS</div><h2>Agreements & split records</h2><p>Only agreements visible to your account through project participation are shown.</p></div></div>
       {agreements.length ? <div className="agreement-list">{agreements.map(item => { const split=item.split_proposal ?? {}; const approvals=item.collab_agreement_approvals ?? []; return <article className="agreement-card" key={item.id}><div className="agreement-card-top"><span className="agreement-project"><FileText size={15} />{item.collab_projects?.title || 'Collaboration project'}</span><span className={item.all_parties_approved ? 'agreement-state approved' : 'agreement-state'}>{item.all_parties_approved ? 'ALL APPROVED' : 'AWAITING APPROVAL'}</span></div><div className="agreement-split-display"><div><small>PROJECT OWNER</small><strong>{split.owner_percent ?? '—'}%</strong></div><span>+</span><div><small>COLLABORATORS</small><strong>{split.collaborator_percent ?? '—'}%</strong></div></div><p className="agreement-terms">{item.terms}</p><div className="agreement-card-foot"><span>{approvals.length} participant approval(s) · {new Date(item.created_at).toLocaleDateString()}</span><span className="agreement-approved-note"><ShieldCheck size={14} /> {item.all_parties_approved ? 'Recorded as approved' : 'Proposal only — not final'}</span></div></article> })}</div> : <div className="agreement-empty"><FileText size={22} /><strong>No collaboration agreements visible yet.</strong><span>Create or join a collaboration and review its written terms here.</span></div>}
       <div className="collab-section-heading rights-subheading"><div><div className="eyebrow muted-eyebrow">CREDITS & ATTRIBUTION</div><h2>Recorded contributors</h2><p>Contributor credit is shown only where an agreement identifies a project and records participant approvals.</p></div></div>
