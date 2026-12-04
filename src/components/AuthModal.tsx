@@ -40,7 +40,12 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
       } else if (mode === 'signup') {
         const { data, error: authError } = await supabase.auth.signUp({
           email: address.trim(), password,
-          options: { data: { display_name: displayName.trim() || address.split('@')[0] } },
+          options: {
+            data: { display_name: displayName.trim() || address.split('@')[0] },
+            // Always return to the exact app origin/path that initiated signup.
+            // This prevents Supabase falling back to its default localhost:3000 Site URL.
+            emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+          },
         })
         if (authError) throw authError
         setNotice(data.session ? 'Your SONIQRA account is ready.' : 'Check your email to confirm your account, then sign in.')
