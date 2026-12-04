@@ -2,29 +2,53 @@
 
 A creator-first music marketplace for beats, songs, albums, samples and sound kits.
 
-## Product modules
-- Public marketplace with search, discovery and creator profiles
-- Creator storefronts and subscription-gated customization
-- Audio previews and tiered licensing (MP3, WAV, Premium, Trackout, Exclusive, Custom)
-- Creator dashboard for uploads, sales, analytics, earnings and payouts
-- Crystal Collab Exchange for collaboration listings, applications, private workspaces, revisions, milestones and explicitly approved revenue splits
-- Admin console for moderation, users, payments, commissions, subscriptions, payouts, promotions, copyright reports, staff roles and audit logs
+## Working in this build
 
-## Design direction
-Premium Liquid Glass / crystal transparency, charcoal surfaces, purple/electric-blue/silver accents, responsive layouts and light/dark themes.
+- Responsive discovery marketplace with genre and text search.
+- Supabase email/password sign-up and sign-in with persistent sessions.
+- Live published-track catalogue, creator names, license prices and real audio previews when a public preview file exists.
+- Creator studio: upload cover art, preview audio and private original audio; define license prices; submit tracks for review; view upload status.
+- Crystal Collab Exchange: publish collaboration opportunities and submit applications.
+- Supabase Postgres with Row Level Security, creator-owned storage folders and collaboration agreement approval RPC.
+- Premium charcoal / purple visual system with responsive desktop and mobile layouts.
 
-## Security principles
-- Supabase Auth with role-aware access
-- Row Level Security for every user-owned table
-- Private storage for original audio and signed, expiring download URLs
-- Payment webhook signature verification; never trust client-side payment status
-- Copyright reporting, moderation trails and admin audit logs
-- No API keys or service-role secrets in browser code
+## Not yet enabled
 
-## Planned stack
-React + TypeScript + Vite, Supabase (Auth, Postgres, Storage, RLS). Payment provider integration will be added after credentials and business requirements are confirmed.
+- Payment checkout, refunds, creator payouts and automated revenue distribution.
+- Public creator storefront subscriptions and paid storefront customization.
+- Admin moderation dashboard and review actions.
+- Private collaboration workspaces, revision history and file exchange.
+- Production copyright dispute workflows and notification delivery.
+
+These modules must be implemented and tested before accepting real payments or launching publicly. The interface must not imply a payment or download succeeded until the server confirms it.
+
+## Supabase setup
+
+This project uses the Supabase project named **music website**.
+
+1. Copy `.env.example` to `.env.local`.
+2. Set `VITE_SUPABASE_URL` to the project URL.
+3. Set `VITE_SUPABASE_PUBLISHABLE_KEY` to the project's publishable key.
+4. Run `npm install` and `npm run dev`.
+
+For a hosted build, add the same two variables to the hosting provider's build environment. The GitHub Actions build check does not require credentials because it validates the TypeScript and Vite build only.
+
+Never add a Supabase service-role/secret key or payment secret to a `VITE_` variable, the browser, or the repository.
+
+### Storage buckets
+
+- `track-originals`: private; each creator can access only their own folder.
+- `track-previews`: public preview audio, creator-folder uploads.
+- `track-covers`: public artwork, creator-folder uploads.
+
+Current upload limits: preview 30 MB, original 50 MB, cover 10 MB.
 
 ## Development
-Install dependencies with `npm install`, start with `npm run dev`, and build with `npm run build`.
 
-This repository is the initial application foundation. Production payments, payouts, licensing enforcement and collaboration revenue distribution require backend configuration and end-to-end testing before launch.
+```bash
+npm install
+npm run dev
+npm run build
+```
+
+The CI workflow runs `npm run build` on pushes to `main`.
