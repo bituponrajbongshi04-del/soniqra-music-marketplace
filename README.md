@@ -5,6 +5,7 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 ## Implemented
 
 - Responsive discovery marketplace with genre, text, price and tempo filtering.
+- SONIQRA custom Liquid Glass dropdowns across the interface, with mobile-friendly menus, keyboard navigation, type-to-search and accessible selection states.
 - Supabase email/password authentication, persistent sessions and password recovery flow.
 - Live published-track catalogue, creator names, audio previews and per-license pricing.
 - Local cart with selected license and price snapshots. Checkout is intentionally disabled until a verified payment provider is configured.
@@ -21,6 +22,7 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 - Verified sales activity reads only records marked paid by the trusted payment backend.
 - Crystal Collab Exchange: collaboration listings, incoming and outgoing application tracking, owner review, written split proposals and participant-by-participant approval.
 - Creator Matchmaking: opt-in public creator cards searchable by role, genre, language, skills, availability and remote/local preference. Cards remain private unless the creator explicitly enables discovery.
+- SONIQRA Challenges: staff-managed beat battles, remix challenges and producer showcases; creators submit published tracks for moderation, approved entries appear in the contest, and authenticated accounts can vote under one-vote-per-contest and no-self-voting database rules.
 - Rights Center: authenticated creators can review their uploaded works and collaboration agreements, participant approval status and recorded split proposals. It distinguishes uploaded-by-account records from legal proof of ownership and does not imply rights transfer.
 - Collaboration milestones: project owners define deliverables and due dates; accepted collaborators update progress through to-do, in-progress, review and completed states.
 - Exportable collaboration agreement records with written terms, proposed split, approval timestamps and a clear note that exports are platform records rather than cryptographic signatures.
@@ -33,7 +35,7 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 - **Payments and refunds:** no payment provider is connected. No buyer can be charged, and no purchase is marked paid from the browser.
 - **Automated license delivery:** signed, expiring download entitlements must be issued only after a verified payment webhook.
 - **Creator payouts:** requires a payout provider, KYC/compliance setup, reconciliation and explicit payout approval.
-- **Community challenges:** beat battles and remix/vocal challenges are planned, not yet implemented.
+- **Community challenge operations:** challenge creation, moderation and voting flows are implemented; they still need multi-account end-to-end testing and clear contest rules before a public competition launch.
 - **Storefront subscriptions:** entitlement enforcement and storefront customization are implemented, but paid subscription checkout is not connected.
 - **Collaboration validation:** private workspace, milestone, revision and agreement flows still need multi-account end-to-end testing.
 - **Copyright workflow:** intake and moderator review are implemented; legal process, evidence handling and response times need operational policy review.
