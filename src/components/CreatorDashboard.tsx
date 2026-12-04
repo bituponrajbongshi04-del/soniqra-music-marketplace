@@ -50,6 +50,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [selectedTiers, setSelectedTiers] = useState<Tier[]>(['mp3', 'wav', 'trackout'])
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [releaseSearch, setReleaseSearch] = useState('')
+  const [releaseStatus, setReleaseStatus] = useState('all')
 
   const loadProfile = useCallback(async (creatorId: string) => {
     if (!supabase) return
@@ -122,6 +124,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     return counts
   }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5)
   const latestReleases = myTracks.slice(0, 4)
+  const filteredReleases = myTracks.filter(track => {
+    const matchesSearch = (track.title + ' ' + (track.genre || '')).toLowerCase().includes(releaseSearch.trim().toLowerCase())
+    return matchesSearch && (releaseStatus === 'all' || track.status === releaseStatus)
+  })
   const storefrontAccess = Boolean(profile?.storefront_enabled && subscription && (
     (subscription.status === 'active' && (!subscription.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now())) ||
     (subscription.status === 'trialing' && !!subscription.current_period_end && new Date(subscription.current_period_end).getTime() > Date.now())
@@ -293,7 +299,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="license-builder"><div className="eyebrow">LICENSE OPTIONS · PRICES IN INR</div><div className="license-options">{tiers.map(tier => <label key={tier.id} className="license-option"><input type="checkbox" checked={selectedTiers.includes(tier.id)} onChange={event => setSelectedTiers(current => event.target.checked ? [...current, tier.id] : current.filter(item => item !== tier.id))} /><span>{tier.label}</span>{tier.id === 'custom' ? <small>Custom quote</small> : <input aria-label={tier.label + ' price in rupees'} type="number" min="1" value={prices[tier.id]} onChange={event => setPrices(current => ({ ...current, [tier.id]: event.target.value }))} />}</label>)}</div></div>
       <div className="creator-form-actions"><span>Uploads enter review first; only approved tracks become public.</span><button className="primary-btn" type="submit" disabled={uploading}>{uploading ? <><LoaderCircle className="spin" size={16} /> Uploading…</> : <><UploadCloud size={16} /> Submit for review</>}</button></div>
     </form>}
-    <div className="creator-list-heading"><div><h2>Your releases</h2><p>Review the current status of each upload.</p></div><Activity size={19} /></div>
-    {myTracks.length ? <div className="creator-track-list">{myTracks.map(track => <article key={track.id} className="creator-track-row"><div className="creator-track-icon"><AudioLines size={19} /></div><div className="creator-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span></div><span className={'status-pill status-' + track.status}>{track.status.replace('_', ' ')}</span></article>)}</div> : <div className="creator-empty"><AudioLines size={25} /><strong>Your catalogue starts here.</strong><span>Upload your first beat, song or sound kit.</span><button onClick={() => setShowForm(true)}>Upload first sound <Plus size={14} /></button></div>}
+    <div className="creator-list-heading"><div><h2>Your releases</h2><p>Search your catalogue and filter by moderation status.</p></div><Activity size={19} /></div>
+    {myTracks.length > 0 && <div className="creator-release-tools"><input type="search" value={releaseSearch} onChange={event => setReleaseSearch(event.target.value)} placeholder="Search title or genre…" aria-label="Search releases" /><ThemedSelect value={releaseStatus} onChange={setReleaseStatus} options={[{value:'all',label:'All statuses'},{value:'draft',label:'Drafts'},{value:'under_review',label:'Under review'},{value:'published',label:'Published'},{value:'rejected',label:'Rejected'}]} /></div>}
+    {myTracks.length ? filteredReleases.length ? <div className="creator-track-list">{filteredReleases.map(track => <article key={track.id} className="creator-track-row"><div className="creator-track-icon"><AudioLines size={19} /></div><div className="creator-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span></div><span className={'status-pill status-' + track.status}>{track.status.replace('_', ' ')}</span></article>)}</div> : <div className="creator-empty compact-empty"><AudioLines size={22} /><strong>No matching releases.</strong><span>Try another search or status filter.</span><button onClick={() => { setReleaseSearch(''); setReleaseStatus('all') }}>Clear filters</button></div> : <div className="creator-empty"><AudioLines size={25} /><strong>Your catalogue starts here.</strong><span>Upload your first beat, song or sound kit.</span><button onClick={() => setShowForm(true)}>Upload first sound <Plus size={14} /></button></div>}
   </section>
 }
