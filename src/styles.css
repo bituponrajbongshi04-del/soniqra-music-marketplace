@@ -235,3 +235,33 @@
 .workspace-file strong{font-size:9px;color:#e5e0f0;overflow-wrap:anywhere}
 .workspace-file small,.workspace-file-empty{font-size:8px;color:#8f8a9e}
 .workspace-file-empty{padding:12px 2px}
+
+
+/* Copyright reporting and trust & safety review */
+.report-track-btn{display:inline-flex!important;align-items:center;gap:5px;background:transparent!important;border:1px solid #d5a95b3d!important;color:#d9bd83!important;border-radius:6px;padding:5px 7px!important;font-size:8px!important}
+.report-track-btn:hover{background:#d5a95b14!important}
+.copyright-backdrop{z-index:80}
+.copyright-modal{max-height:90vh;overflow:auto}
+.copyright-form{gap:11px}
+.copyright-form>label{font-size:9px}
+.copyright-form input,.copyright-form select,.copyright-form textarea{width:100%;min-height:39px;border:1px solid #ffffff19;border-radius:8px;background:#0e0e17;color:#f7f5ff;padding:9px 11px;outline:0;font:400 10px 'DM Sans'}
+.copyright-form textarea{resize:vertical;min-height:90px}
+.copyright-form input:focus,.copyright-form select:focus,.copyright-form textarea:focus{border-color:#a58aff;box-shadow:0 0 0 3px #a58aff1a}
+.copyright-disclaimer{display:block;color:#8e8a9f;font-size:8px;line-height:1.6;margin-top:13px}
+.copyright-queue{margin-top:34px;padding:22px;border:1px solid #d5a95b2b;border-radius:13px;background:linear-gradient(145deg,#191721,#11111a)}
+.copyright-queue-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:18px}
+.copyright-queue-heading h2{display:flex;align-items:center;gap:8px;font:600 22px 'Space Grotesk';margin:8px 0 5px}
+.copyright-queue-heading h2 svg{color:#e2bd79}
+.copyright-queue-heading p{font-size:9px;color:#9692a5;line-height:1.6;margin:0}
+.copyright-report-list{display:grid;gap:11px}
+.copyright-report-card{padding:15px;border:1px solid var(--line);border-radius:9px;background:#0e0e17;display:grid;gap:10px}
+.copyright-report-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.copyright-report-top strong{font-size:11px;text-transform:capitalize}
+.copyright-report-top span,.copyright-report-card p{font-size:9px;color:#9692a5;line-height:1.7}
+.copyright-report-card p{margin:0;overflow-wrap:anywhere}
+.copyright-report-card p b{color:#d9d3e8}
+.copyright-report-card>a{color:#c2adff;font-size:9px;overflow-wrap:anywhere}
+.copyright-report-card label{display:grid;gap:6px;color:#c9c4d6;font-size:9px;font-weight:600}
+.copyright-report-card select,.copyright-report-card textarea{width:100%;border:1px solid #ffffff19;border-radius:7px;background:#171622;color:#f4f1ff;padding:9px;font:10px 'DM Sans'}
+.copyright-report-card .primary-btn{justify-self:start;height:34px;font-size:9px}
+@media(max-width:760px){.copyright-queue{padding:15px 11px}.copyright-queue-heading{align-items:flex-start}.copyright-queue-heading h2{font-size:19px}.copyright-report-card{padding:12px}.copyright-report-top{align-items:flex-start;flex-direction:column}.copyright-modal{padding:24px 17px}}
