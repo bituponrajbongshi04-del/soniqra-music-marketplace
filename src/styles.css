@@ -272,3 +272,18 @@
 .workspace-file-actions label input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .workspace-file strong i{font-style:normal;font-size:8px;color:#bba7ff;background:#a58aff18;border-radius:4px;padding:3px 5px;margin-left:4px}
 @media(max-width:520px){.workspace-file-actions{justify-content:flex-start}.workspace-file{align-items:flex-start;flex-direction:column}.workspace-file-actions label,.workspace-file-actions button{margin-left:0}}
+
+
+/* Legal and policy reading experience */
+.footer>span:last-child{display:flex;align-items:center;gap:15px}
+.footer>span:last-child button{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.footer>span:last-child button:hover{color:#c4afff}
+.legal-backdrop{z-index:85}
+.legal-modal{width:min(640px,calc(100vw - 28px));max-height:90vh;overflow:auto;padding:30px}
+.legal-modal h2{font:600 26px 'Space Grotesk';margin:7px 0 10px;color:#f5f1ff}
+.legal-intro{font-size:10px;line-height:1.75;color:#a7a1b6;margin:0 0 18px}
+.legal-content{display:grid;gap:14px;margin-bottom:20px}
+.legal-content article{padding:13px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff04}
+.legal-content h3{font:600 11px 'Space Grotesk';margin:0 0 6px;color:#e8e1f5}
+.legal-content p{font-size:9px;line-height:1.8;color:#a19bae;margin:0}
+@media(max-width:600px){.legal-modal{padding:25px 17px}.legal-modal h2{font-size:22px}.footer>span:last-child{gap:10px}}
