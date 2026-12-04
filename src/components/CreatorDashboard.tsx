@@ -6,6 +6,8 @@ import { supabase } from '../lib/supabase'
 type CreatorTrack = { id: string; title: string; genre: string | null; bpm: number | null; status: string; created_at: string }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
+type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
+type StorefrontSettings = { tagline: string; banner_url: string | null; accent_color: string; social_links: Record<string, string> }
 type Tier = 'mp3' | 'wav' | 'premium' | 'trackout' | 'exclusive' | 'custom'
 const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string }> = [
   { id: 'mp3', label: 'MP3 License', defaultPrice: '499', hint: 'MP3 delivery' },
@@ -21,6 +23,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [myTracks, setMyTracks] = useState<CreatorTrack[]>([])
   const [sales, setSales] = useState<CreatorSale[]>([])
   const [profile, setProfile] = useState<CreatorProfile | null>(null)
+  const [subscription, setSubscription] = useState<CreatorSubscription | null>(null)
+  const [storefront, setStorefront] = useState<StorefrontSettings>({ tagline: '', banner_url: '', accent_color: '#a991ff', social_links: {} })
+  const [storefrontOpen, setStorefrontOpen] = useState(false)
+  const [savingStorefront, setSavingStorefront] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const [displayName, setDisplayName] = useState('')
   const [username, setUsername] = useState('')
@@ -51,6 +57,23 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     setProfile(value); setDisplayName(value.display_name || ''); setUsername(value.username || ''); setBio(value.bio || ''); setAvatarUrl(value.avatar_url || '')
   }, [])
 
+  const loadSubscription = useCallback(async (creatorId: string) => {
+    if (!supabase) return
+    const { data, error: queryError } = await supabase.from('creator_subscriptions')
+      .select('plan_code,status,current_period_end').eq('creator_id', creatorId)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (queryError) { setError('Subscription details could not be loaded.'); return }
+    setSubscription(data as CreatorSubscription | null)
+  }, [])
+
+  const loadStorefront = useCallback(async (creatorId: string) => {
+    if (!supabase) return
+    const { data, error: queryError } = await supabase.from('creator_storefronts')
+      .select('tagline,banner_url,accent_color,social_links').eq('creator_id', creatorId).maybeSingle()
+    if (queryError) { setError('Storefront settings could not be loaded.'); return }
+    if (data) setStorefront({ tagline: data.tagline || '', banner_url: data.banner_url || '', accent_color: data.accent_color || '#a991ff', social_links: (data.social_links || {}) as Record<string, string> })
+  }, [])
+
   const loadTracks = useCallback(async (creatorId: string) => {
     if (!supabase) return
     const { data, error: queryError } = await supabase.from('tracks').select('id,title,genre,bpm,status,created_at').eq('creator_id', creatorId).order('created_at', { ascending: false })
@@ -78,16 +101,16 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     void client.auth.getUser().then(async ({ data }) => {
       if (!alive) return
       setUser(data.user)
-      if (data.user) await Promise.all([loadTracks(data.user.id), loadProfile(data.user.id), loadSales(data.user.id)])
+      if (data.user) await Promise.all([loadTracks(data.user.id), loadProfile(data.user.id), loadSales(data.user.id), loadSubscription(data.user.id), loadStorefront(data.user.id)])
       if (alive) setLoading(false)
     })
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
-      if (session?.user) { void loadTracks(session.user.id); void loadProfile(session.user.id); void loadSales(session.user.id) }
-      else { setMyTracks([]); setSales([]) }
+      if (session?.user) { void loadTracks(session.user.id); void loadProfile(session.user.id); void loadSales(session.user.id); void loadSubscription(session.user.id); void loadStorefront(session.user.id) }
+      else { setMyTracks([]); setSales([]); setSubscription(null); setStorefront({ tagline: '', banner_url: '', accent_color: '#a991ff', social_links: {} }) }
     })
     return () => { alive = false; listener.subscription.unsubscribe() }
-  }, [loadProfile, loadSales, loadTracks])
+  }, [loadProfile, loadSales, loadStorefront, loadSubscription, loadTracks])
 
 
   const saveProfile = async (event: FormEvent) => {
@@ -105,6 +128,24 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (updateError) { setError(updateError.message); return }
     setProfile(data as CreatorProfile); setNotice('Creator profile saved.')
     setProfileOpen(false)
+  }
+
+  const saveStorefront = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!supabase || !user || !profile?.storefront_enabled) return
+    const banner = storefront.banner_url?.trim() || null
+    if (banner && !/^https:\/\//i.test(banner)) { setError('Banner URL must use HTTPS.'); return }
+    if (!/^#[0-9a-f]{6}$/i.test(storefront.accent_color)) { setError('Choose a valid six-digit colour.'); return }
+    setSavingStorefront(true); setError(''); setNotice('')
+    const { error: saveError } = await supabase.from('creator_storefronts').upsert({
+      creator_id: user.id, tagline: storefront.tagline.trim(), banner_url: banner,
+      accent_color: storefront.accent_color, social_links: storefront.social_links,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'creator_id' })
+    setSavingStorefront(false)
+    if (saveError) { setError(saveError.message); return }
+    setNotice('Your storefront design has been saved.')
+    setStorefrontOpen(false)
   }
 
   const submitUpload = async (event: FormEvent) => {
