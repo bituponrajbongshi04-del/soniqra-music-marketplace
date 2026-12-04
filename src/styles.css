@@ -36,3 +36,18 @@
 .review-decline{border:1px solid #df696945;background:#df696912;color:#e9a3a3}
 .collab-review-actions button:disabled{opacity:.5;cursor:wait}
 @media(max-width:760px){.collab-inbox{padding:14px 11px}.collab-application-card{padding:11px 9px}.collab-application-card>p,.collab-review-actions{margin-left:0}.collab-application-main{gap:8px}.application-status{font-size:6px;padding:4px 6px}}
+
+
+/* License-aware cart */
+.license-select-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding:8px 9px;border:1px solid #a58aff27;border-radius:7px;background:#a58aff08}
+.license-select-row label{font-size:7px;letter-spacing:1px;font-weight:700;color:#938ca9}
+.license-select-row select{max-width:72%;min-width:0;border:1px solid #ffffff1c;border-radius:5px;background:#171622;color:#e4def6;padding:6px 7px;font:600 8px 'DM Sans';outline:0}
+.license-select-row select:focus{border-color:#a58aff}
+.cart-page{max-width:850px}
+.cart-summary{display:flex;justify-content:space-between;align-items:center;max-width:600px;padding:15px 0;margin-top:18px;border-bottom:1px solid var(--line);color:#aaa6bb;font-size:11px}
+.cart-summary strong{font:600 19px 'Space Grotesk';color:#f4f1ff}
+.cart-line{max-width:600px}
+.cart-checkout-note{display:grid;gap:6px;max-width:600px;margin-top:24px;padding:14px 16px;border:1px solid #d5a95b35;border-radius:9px;background:#d5a95b0d}
+.cart-checkout-note strong{font-size:10px;color:#e7c37d}
+.cart-checkout-note span{font-size:9px;line-height:1.6;color:#aaa2a0}
+@media(max-width:760px){.license-select-row{margin-top:9px;padding:7px}.license-select-row select{font-size:7px;max-width:75%}.cart-summary,.cart-line,.cart-checkout-note{max-width:100%}}
