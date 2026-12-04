@@ -56,7 +56,8 @@ function App() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
   const [userRole, setUserRole] = useState<string | null>(null)
-  const [authOpen, setAuthOpen] = useState(false)
+  const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
+  const [authOpen, setAuthOpen] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
   const [catalogueMessage, setCatalogueMessage] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -117,7 +118,7 @@ function App() {
       setCatalogueMessage(liveTracks.length ? '' : 'No published sounds yet. Be the first creator to upload.')
     }
     void client.auth.getSession().then(({ data }) => { if (alive) { setUserEmail(data.session?.user.email ?? null); setUserId(data.session?.user.id ?? null) } })
-    const { data: listener } = client.auth.onAuthStateChange((_event, session) => { setUserEmail(session?.user.email ?? null); setUserId(session?.user.id ?? null) })
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => { setUserEmail(session?.user.email ?? null); setUserId(session?.user.id ?? null); if (event === 'PASSWORD_RECOVERY') { setPasswordRecovery(true); setAuthOpen(true) } })
     void loadMarketplace()
     return () => { alive = false; listener.subscription.unsubscribe(); audioRef.current?.pause() }
   }, [refreshKey])
@@ -327,7 +328,7 @@ function App() {
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#copyright">Copyright</a></span></footer>
       </main>
 
-      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => setUserEmail(null)} />}
+      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => setUserEmail(null)} passwordRecovery={passwordRecovery} onPasswordUpdated={() => { setPasswordRecovery(false); setAuthOpen(false); window.history.replaceState({}, document.title, window.location.pathname) }} />}
     </div>
   )
 }
