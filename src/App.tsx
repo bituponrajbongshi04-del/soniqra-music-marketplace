@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AuthModal from './components/AuthModal'
+import CreatorDashboard from './components/CreatorDashboard'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
@@ -44,6 +45,7 @@ function App() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [catalogueMessage, setCatalogueMessage] = useState('')
+  const [refreshKey, setRefreshKey] = useState(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const [genre, setGenre] = useState('All sounds')
   const [search, setSearch] = useState('')
@@ -91,7 +93,7 @@ function App() {
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => setUserEmail(session?.user.email ?? null))
     void loadMarketplace()
     return () => { alive = false; listener.subscription.unsubscribe(); audioRef.current?.pause() }
-  }, [])
+  }, [refreshKey])
 
   const filtered = useMemo(() => marketTracks.filter(track => {
     const matchesGenre = genre === 'All sounds' || track.genre === genre
@@ -223,7 +225,7 @@ function App() {
           <div className="collab-cards"><div><Users size={22} /><strong>Find your people</strong><span>Discover creators open to working together.</span></div><div><MessageCircle size={22} /><strong>Build in private</strong><span>Share files, revisions and feedback in one space.</span></div><div><Wallet size={22} /><strong>Agree on the split</strong><span>Record revenue shares with approval from every collaborator.</span></div></div>
           <button className="primary-btn" onClick={() => setShowUpload(true)}>Post a collab opportunity <Plus size={16} /></button>
           <div className="coming-soon">COLLAB EXCHANGE · FOUNDATION PREVIEW</div>
-        </section> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} sound(s) added. Checkout will be enabled after secure payments are connected.` : 'Your cart is waiting for its first sound.'}</p>{cart.map(id => { const t = marketTracks.find(x => x.id === id) ?? demoTracks.find(x => x.id === id); if (!t) return null; return <div className="cart-line" key={id}><span>{t.title} <small>by {t.producer}</small></span><strong>${t.price}</strong><button onClick={() => setCart(c => c.filter(x => x !== id))}>Remove</button></div> })}</section> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This section is part of the product roadmap. Creator accounts, uploads, storefront subscriptions and payouts will be connected to the secure backend in the next build stage.</p><div className="collab-cards"><div><UploadCloud size={22} /><strong>Upload your sound</strong><span>Prepare beats, songs, albums and sound kits.</span></div><div><Activity size={22} /><strong>Track your growth</strong><span>Sales and audience analytics in one place.</span></div><div><Wallet size={22} /><strong>Creator earnings</strong><span>Transparent earnings and payout history.</span></div></div></section>}
+        </section> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} sound(s) added. Checkout will be enabled after secure payments are connected.` : 'Your cart is waiting for its first sound.'}</p>{cart.map(id => { const t = marketTracks.find(x => x.id === id) ?? demoTracks.find(x => x.id === id); if (!t) return null; return <div className="cart-line" key={id}><span>{t.title} <small>by {t.producer}</small></span><strong>${t.price}</strong><button onClick={() => setCart(c => c.filter(x => x !== id))}>Remove</button></div> })}</section> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
 
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#copyright">Copyright</a></span></footer>
       </main>
