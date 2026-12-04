@@ -4,7 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import ThemedSelect from './ThemedSelect'
 
-type CreatorTrack = { id: string; title: string; genre: string | null; bpm: number | null; status: string; created_at: string; cover_path: string | null }
+type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; status: string; created_at: string; cover_path: string | null }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
@@ -60,6 +60,14 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [error, setError] = useState('')
   const [releaseSearch, setReleaseSearch] = useState('')
   const [releaseStatus, setReleaseStatus] = useState('all')
+  const [editingTrack, setEditingTrack] = useState<CreatorTrack | null>(null)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDescription, setEditDescription] = useState('')
+  const [editGenre, setEditGenre] = useState('Trap')
+  const [editBpm, setEditBpm] = useState('')
+  const [editKey, setEditKey] = useState('')
+  const [editCover, setEditCover] = useState<File | null>(null)
+  const [savingRelease, setSavingRelease] = useState(false)
 
   const loadProfile = useCallback(async (creatorId: string) => {
     if (!supabase) return
@@ -88,7 +96,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
 
   const loadTracks = useCallback(async (creatorId: string) => {
     if (!supabase) return
-    const { data, error: queryError } = await supabase.from('tracks').select('id,title,genre,bpm,status,created_at,cover_path').eq('creator_id', creatorId).order('created_at', { ascending: false })
+    const { data, error: queryError } = await supabase.from('tracks').select('id,title,description,genre,bpm,musical_key,status,created_at,cover_path').eq('creator_id', creatorId).order('created_at', { ascending: false })
     if (queryError) setError(queryError.message)
     else setMyTracks((data ?? []) as CreatorTrack[])
   }, [])
@@ -189,6 +197,59 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     setStorefrontOpen(false)
   }
 
+  const beginReleaseEdit = (track: CreatorTrack) => {
+    setEditingTrack(track)
+    setEditTitle(track.title)
+    setEditDescription(track.description || '')
+    setEditGenre(track.genre || 'Other')
+    setEditBpm(track.bpm ? String(track.bpm) : '')
+    setEditKey(track.musical_key || '')
+    setEditCover(null)
+    setError('')
+    setNotice('')
+  }
+
+  const saveReleaseEdit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!supabase || !user || !editingTrack) return
+    const cleanTitle = editTitle.trim()
+    const cleanBpm = editBpm.trim() ? Number(editBpm) : null
+    if (!cleanTitle) { setError('Track title is required.'); return }
+    if (cleanTitle.length > 100 || editDescription.length > 1000) { setError('Title or description is too long.'); return }
+    if (cleanBpm !== null && (!Number.isInteger(cleanBpm) || cleanBpm < 30 || cleanBpm > 300)) { setError('BPM must be a whole number between 30 and 300.'); return }
+    if (editCover && (!['image/jpeg', 'image/png', 'image/webp'].includes(editCover.type) || editCover.size > 10 * 1024 * 1024)) { setError('Artwork must be JPG, PNG or WEBP and no larger than 10 MB.'); return }
+    setSavingRelease(true); setError(''); setNotice('')
+    let newCoverPath: string | null = null
+    try {
+      let coverPath = editingTrack.cover_path
+      if (editCover) {
+        const safeName = editCover.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+        newCoverPath = user.id + '/' + crypto.randomUUID() + '-' + safeName
+        const { error: uploadError } = await supabase.storage.from('track-covers').upload(newCoverPath, editCover, { contentType: editCover.type, upsert: false })
+        if (uploadError) throw uploadError
+        coverPath = supabase.storage.from('track-covers').getPublicUrl(newCoverPath).data.publicUrl
+      }
+      const { error: updateError } = await supabase.from('tracks').update({
+        title: cleanTitle,
+        description: editDescription.trim() || null,
+        genre: editGenre,
+        bpm: cleanBpm,
+        musical_key: editKey.trim() || null,
+        cover_path: coverPath,
+        status: 'under_review',
+      }).eq('id', editingTrack.id).eq('creator_id', user.id)
+      if (updateError) throw updateError
+      setNotice('Release changes saved and sent to moderation. Existing license options and original master were not changed.')
+      setEditingTrack(null)
+      setEditCover(null)
+      await loadTracks(user.id)
+      onUploaded()
+    } catch (cause) {
+      if (newCoverPath) await supabase.storage.from('track-covers').remove([newCoverPath])
+      setError(cause instanceof Error ? cause.message : 'Release could not be updated. Please retry.')
+    } finally { setSavingRelease(false) }
+  }
+
   const submitUpload = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase || !user) { onSignIn(); return }
@@ -198,7 +259,6 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (!cover.type.startsWith('image/')) { setError('Cover must be an image file.'); return }
     if (preview.size > 30 * 1024 * 1024 || original.size > 50 * 1024 * 1024 || cover.size > 10 * 1024 * 1024) { setError('File size limit exceeded: preview 30 MB, original 50 MB, cover 10 MB.'); return }
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(cover.type)) { setError('Cover artwork must be JPG, PNG or WEBP.'); return }
-    if (preview.size > 30 * 1024 * 1024 || original.size > 50 * 1024 * 1024 || cover.size > 10 * 1024 * 1024) { setError('File size limit: preview 30 MB, original 50 MB, cover 10 MB.'); return }
     if (!selectedTiers.length) { setError('Select at least one license tier.'); return }
     for (const tier of selectedTiers) if (tier !== 'custom' && (!Number.isFinite(Number(prices[tier])) || Number(prices[tier]) < 1)) { setError('Enter a valid price for every selected license.'); return }
 
@@ -301,6 +361,19 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       {sales.length ? <div className="creator-track-list">{sales.map(sale => <article key={sale.id} className="creator-track-row"><div className="creator-track-icon"><CheckCircle2 size={18} /></div><div className="creator-track-copy"><strong>{sale.track_licenses?.tracks?.title || 'Sound license purchase'}</strong><span>{(sale.track_licenses?.tier || 'License').toUpperCase()} · {new Date(sale.created_at).toLocaleDateString()}</span></div><strong className="sale-amount">{sale.currency === 'INR' ? '₹' : sale.currency + ' '}{(Number(sale.amount_cents) / 100).toLocaleString('en-IN')}</strong></article>)}</div> : <div className="creator-empty compact-empty"><CheckCircle2 size={23} /><strong>No verified sales yet.</strong><span>When a payment is confirmed, its sale will appear here automatically.</span></div>}
     </div>
     {notice && <div className="creator-notice"><CheckCircle2 size={17} />{notice}</div>}{error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
+    {editingTrack && <form className="creator-upload-form creator-edit-form" onSubmit={saveReleaseEdit}>
+      <div className="creator-form-heading"><div><div className="eyebrow">EDIT RELEASE</div><h2>Update your sound</h2><p>Changes are sent for moderation before the release can be public again.</p></div><button type="button" className="outline-small" onClick={() => { setEditingTrack(null); setEditCover(null) }}>Cancel</button></div>
+      {editingTrack.cover_path && <div className="creator-artwork-preview"><img src={editingTrack.cover_path} alt="Current release cover" /><div><strong>Current artwork</strong><span>Choose a new image below to replace it.</span></div></div>}
+      <div className="creator-form-grid">
+        <label>Track title<input required maxLength={100} value={editTitle} onChange={event => setEditTitle(event.target.value)} /></label>
+        <label>Genre<ThemedSelect value={editGenre} onChange={setEditGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item => ({ value: item, label: item }))} /></label>
+        <label>BPM<input type="number" min="30" max="300" value={editBpm} onChange={event => setEditBpm(event.target.value)} placeholder="Optional" /></label>
+        <label>Musical key<input value={editKey} onChange={event => setEditKey(event.target.value)} placeholder="e.g. C min" /></label>
+        <label className="wide-field">Description<textarea rows={3} maxLength={1000} value={editDescription} onChange={event => setEditDescription(event.target.value)} /></label>
+        <label className="wide-field">Replace cover artwork (optional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setEditCover(event.target.files?.[0] ?? null)} /><small>{editCover ? editCover.name + ' · ' + (editCover.size / (1024 * 1024)).toFixed(2) + ' MB' : 'JPG / PNG / WEBP · max 10 MB'}</small></label>
+      </div>
+      <div className="creator-form-actions"><span>Original audio and license pricing stay unchanged.</span><button className="primary-btn" type="submit" disabled={savingRelease}>{savingRelease ? 'Saving changes…' : 'Save & submit for review'}</button></div>
+    </form>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
       <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. Preview and cover art are served separately.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
       <div className="creator-form-grid"><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key<input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
@@ -312,6 +385,6 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     </form>}
     <div className="creator-list-heading"><div><h2>Your releases</h2><p>Search your catalogue and filter by moderation status.</p></div><Activity size={19} /></div>
     {myTracks.length > 0 && <div className="creator-release-tools"><input type="search" value={releaseSearch} onChange={event => setReleaseSearch(event.target.value)} placeholder="Search title or genre…" aria-label="Search releases" /><ThemedSelect value={releaseStatus} onChange={setReleaseStatus} options={[{value:'all',label:'All statuses'},{value:'draft',label:'Drafts'},{value:'under_review',label:'Under review'},{value:'published',label:'Published'},{value:'rejected',label:'Rejected'}]} /></div>}
-    {myTracks.length ? filteredReleases.length ? <div className="creator-track-list">{filteredReleases.map(track => <article key={track.id} className="creator-track-row"><div className="creator-track-icon">{track.cover_path ? <img className="creator-release-cover" src={track.cover_path} alt="" loading="lazy" /> : <AudioLines size={19} />}</div><div className="creator-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span></div><span className={'status-pill status-' + track.status}>{track.status.replace('_', ' ')}</span></article>)}</div> : <div className="creator-empty compact-empty"><AudioLines size={22} /><strong>No matching releases.</strong><span>Try another search or status filter.</span><button onClick={() => { setReleaseSearch(''); setReleaseStatus('all') }}>Clear filters</button></div> : <div className="creator-empty"><AudioLines size={25} /><strong>Your catalogue starts here.</strong><span>Upload your first beat, song or sound kit.</span><button onClick={() => setShowForm(true)}>Upload first sound <Plus size={14} /></button></div>}
+    {myTracks.length ? filteredReleases.length ? <div className="creator-track-list">{filteredReleases.map(track => <article key={track.id} className="creator-track-row"><div className="creator-track-icon">{track.cover_path ? <img className="creator-release-cover" src={track.cover_path} alt="" loading="lazy" /> : <AudioLines size={19} />}</div><div className="creator-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span></div><span className={'status-pill status-' + track.status}>{track.status.replace('_', ' ')}</span><button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit release</button></article>)}</div> : <div className="creator-empty compact-empty"><AudioLines size={22} /><strong>No matching releases.</strong><span>Try another search or status filter.</span><button onClick={() => { setReleaseSearch(''); setReleaseStatus('all') }}>Clear filters</button></div> : <div className="creator-empty"><AudioLines size={25} /><strong>Your catalogue starts here.</strong><span>Upload your first beat, song or sound kit.</span><button onClick={() => setShowForm(true)}>Upload first sound <Plus size={14} /></button></div>}
   </section>
 }
