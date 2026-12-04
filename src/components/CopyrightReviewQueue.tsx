@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, LoaderCircle, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Report = {
+type AuditEvent = { id:number; summary:string; created_at:string; actor_id:string|null }\ntype Report = {
   id: string; track_id: string; rights_holder_name: string; contact_email: string | null
   claim_type: string; description: string; evidence_url: string | null; status: string
   created_at: string; review_notes: string | null; tracks?: { title?: string } | Array<{ title?: string }> | null
 }
 
 export default function CopyrightReviewQueue({ userId }: { userId: string }) {
-  const [reports, setReports] = useState<Report[]>([])
+  const [reports, setReports] = useState<Report[]>([])\n  const [history, setHistory] = useState<Record<string, AuditEvent[]>>({})
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [status, setStatus] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
@@ -22,7 +22,7 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
     setLoading(true); setError('')
     const { data, error: queryError } = await supabase.from('copyright_reports')
       .select('id,track_id,rights_holder_name,contact_email,claim_type,description,evidence_url,status,created_at,review_notes,tracks(title)')
-      .order('created_at', { ascending: true }).limit(100)
+      .order('created_at', { ascending: false }).limit(100)
     if (queryError) setError(queryError.message)
     else {
       const rows = (data ?? []) as Report[]
@@ -60,6 +60,9 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
         <p><b>Claimant:</b> {report.rights_holder_name}{report.contact_email ? ` · ${report.contact_email}` : ''}</p>
         <p>{report.description}</p>
         {report.evidence_url && <a href={report.evidence_url} target="_blank" rel="noreferrer">Open evidence link</a>}
+        <div className="copyright-case-history"><strong>Case activity</strong>
+          {(history[report.id] ?? []).length ? (history[report.id] ?? []).map(event => <div className="copyright-history-event" key={event.id}><span className="copyright-history-dot"/><div><span>{event.summary}</span><small>{new Date(event.created_at).toLocaleString()}</small></div></div>) : <small>No activity history recorded yet.</small>}
+        </div>
         <label>Review status<select value={status[report.id] || report.status} onChange={event => setStatus(current => ({...current,[report.id]:event.target.value}))}><option value="pending">Pending</option><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option></select></label>
         <label>Internal review notes<textarea rows={2} maxLength={2000} value={notes[report.id] || ''} onChange={event => setNotes(current => ({...current,[report.id]:event.target.value}))} placeholder="Record the review decision and supporting reason…"/></label>
         <button className="primary-btn" disabled={busyId === report.id} onClick={() => void decide(report)}>{busyId === report.id ? <LoaderCircle className="spin" size={14}/> : <CheckCircle2 size={14}/>} Save review</button>
