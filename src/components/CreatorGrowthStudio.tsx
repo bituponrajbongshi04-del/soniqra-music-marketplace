@@ -21,7 +21,7 @@ export default function CreatorGrowthStudio({ userId, onSignIn }: { userId: stri
     setLoading(true); setError('')
     const [trackResult, saleResult, collabResult] = await Promise.all([
       client.from('tracks').select('id,title,genre,bpm,status,created_at').eq('creator_id', userId).order('created_at', { ascending: false }).limit(200),
-      client.from('purchases').select('id,amount_cents,currency,created_at,track_licenses(tier,tracks(id,title,genre))').eq('creator_id', userId).eq('payment_status', 'paid').order('created_at', { ascending: false }).limit(200),
+      client.from('purchases').select('id,amount_cents,currency,created_at,track_licenses(tier,tracks(id,title,genre))').eq('creator_id', userId).eq('payment_status', 'paid').eq('currency', 'INR').order('created_at', { ascending: false }).limit(200),
       client.from('collab_applications').select('id,status,created_at').eq('applicant_id', userId).order('created_at', { ascending: false }).limit(100),
     ])
     if (trackResult.error) setError('Your catalogue analytics could not be loaded. Please refresh.')
