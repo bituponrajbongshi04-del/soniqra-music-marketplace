@@ -17,7 +17,7 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 - Creator notifications generated from track, collaboration, agreement and verified-purchase database events.
 - Verified sales activity reads only records marked paid by the trusted payment backend.
 - Crystal Collab Exchange: collaboration listings, incoming and outgoing application tracking, owner review, written split proposals and participant-by-participant approval.
-- Private collaboration project rooms with RLS-protected text messaging for project owners and accepted collaborators only.
+- Private collaboration project rooms with RLS-protected text messaging and private file exchange for project owners and accepted collaborators only. Files use a private storage bucket and short-lived signed download URLs.
 - Startup error boundary so a React initialization failure shows a diagnostic screen instead of a blank page.
 - Supabase RLS on exposed tables, creator-owned storage paths, protected role/entitlement fields and restricted trigger/RPC execution.
 
