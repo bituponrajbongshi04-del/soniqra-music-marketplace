@@ -92,7 +92,10 @@ export default function AdminModeration({ userId }: { userId: string }) {
 
   return <section className="moderation-page">
     <div className="moderation-heading"><div><div className="eyebrow"><ShieldCheck size={13} /> TRUST & SAFETY</div><h1>Release <em>moderation.</em></h1><p>Review creator submissions before they become visible in the public marketplace.</p></div><button className="outline-small" onClick={() => void load()}><RefreshCw size={13} /> Refresh queue</button></div>
+    <div className="moderator-welcome"><div><strong>Moderator workspace</strong><span>Review releases, inspect original artwork, and give creators clear, actionable feedback.</span></div><span className="moderator-role-chip">{role === 'admin' ? 'ADMIN ACCESS' : 'MODERATOR ACCESS'}</span></div>
     <div className="moderation-summary"><strong>{tracks.length}</strong><span>SUBMISSIONS WAITING FOR REVIEW</span><small>Only approved releases are published to the marketplace.</small></div>
+    <div className="moderator-workload"><div><span>QUEUE SIZE</span><strong>{tracks.length}</strong><small>Releases awaiting a decision</small></div><div><span>REVIEW STANDARD</span><strong>Human-led</strong><small>AI results are advisory, never proof</small></div><div><span>ARTWORK CHECK</span><strong>3000 × 3000</strong><small>Inspect the original, not only thumbnail</small></div></div>
+    <div className="moderator-checklist"><strong>Review checklist</strong><span>01 · Check title, genre, BPM and description</span><span>02 · Inspect full-resolution artwork and usage rights</span><span>03 · Treat AI screening as an experimental signal only</span><span>04 · Approve or give the creator a specific correction reason</span></div>
     {notice && <div className="creator-notice"><CheckCircle2 size={16} />{notice}</div>}
     {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {tracks.length ? <div className="moderation-list">{tracks.map(track => <article className="moderation-card" key={track.id}>
