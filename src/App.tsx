@@ -69,6 +69,17 @@ function formatAudioTime(value: number) {
   return minutes + ':' + String(seconds).padStart(2, '0')
 }
 
+function waveformBars(seed: string | number) {
+  const source = String(seed)
+  let hash = 2166136261
+  for (let i = 0; i < source.length; i++) hash = Math.imul(hash ^ source.charCodeAt(i), 16777619)
+  return Array.from({ length: 52 }, (_, index) => {
+    hash = Math.imul(hash ^ (index + 1), 16777619)
+    const value = (hash >>> 0) / 4294967295
+    return 18 + Math.round(value * 82)
+  })
+}
+
 function App() {
   const [activeNav, setActiveNav] = useState(() => window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
@@ -366,7 +377,10 @@ function App() {
         <div className="soniqra-now-controls">
           <button type="button" className="soniqra-now-play" onClick={() => { const audio = audioRef.current; if (!audio) return; if (audio.paused) { void audio.play().then(() => setPlaying(activeTrack.id)).catch(() => setCatalogueMessage('This preview could not be played. Please try again later.')) } else { audio.pause(); setPlaying(null) } }} aria-label={playing === activeTrack.id ? 'Pause preview' : 'Resume preview'}>{playing === activeTrack.id ? <AudioLines size={17}/> : <Play size={16} fill="currentColor"/>}</button>
           <span className="soniqra-time">{formatAudioTime(playbackTime)}</span>
-          <input className="soniqra-seek" type="range" min="0" max={playbackDuration || 100} step="0.1" value={Math.min(playbackTime, playbackDuration || 100)} onChange={event => { const value = Number(event.target.value); if (audioRef.current) { audioRef.current.currentTime = value; setPlaybackTime(value) } }} aria-label="Seek audio preview" />
+          <div className="soniqra-waveform" style={{ '--soniqra-wave-progress': (playbackDuration > 0 ? Math.min(100, playbackTime / playbackDuration * 100) : 0) + '%' } as React.CSSProperties} aria-label="Audio waveform-style progress">
+            {waveformBars(activeTrack.id).map((height, index) => <span key={index} className={index / 52 * 100 <= (playbackDuration > 0 ? playbackTime / playbackDuration * 100 : 0) ? 'soniqra-wave-bar is-played' : 'soniqra-wave-bar'} style={{ height: height + '%' }} />)}
+            <input className="soniqra-wave-seek" type="range" min="0" max={playbackDuration || 100} step="0.1" value={Math.min(playbackTime, playbackDuration || 100)} onChange={event => { const value = Number(event.target.value); if (audioRef.current) { audioRef.current.currentTime = value; setPlaybackTime(value) } }} aria-label="Seek through audio preview" />
+          </div>
           <span className="soniqra-time">{formatAudioTime(playbackDuration)}</span>
         </div>
         <div className="soniqra-now-volume"><Volume2 size={15}/><input type="range" min="0" max="1" step="0.05" value={playbackVolume} onChange={event => { const value = Number(event.target.value); setPlaybackVolume(value); if (audioRef.current) audioRef.current.volume = value }} aria-label="Preview volume"/></div>
