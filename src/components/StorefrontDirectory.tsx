@@ -56,7 +56,7 @@ export default function StorefrontDirectory() {
       const username = routeUsername()
       if (!username) { setSelected(null); setTracks([]); return }
       if (!supabase) return
-      const { data, error: queryError } = await supabase.from('profiles').select('id,username,display_name,bio,avatar_url,storefront_enabled').eq('username', username).maybeSingle()
+      const { data, error: queryError } = await supabase.from('profiles').select('id,username,display_name,bio,avatar_url,storefront_enabled,creator_storefronts(tagline,banner_url,accent_color)').eq('username', username).maybeSingle()
       if (queryError) { setError(queryError.message); return }
       if (data) await openCreator(data as Creator, false)
       else { setSelected(null); setTracks([]); setError('This creator profile could not be found.') }
