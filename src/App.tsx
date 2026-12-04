@@ -74,8 +74,8 @@ function App() {
       const rows = (data ?? []) as Array<Record<string, unknown>>
       const liveTracks: Track[] = rows.map((row, index) => {
         const profileValue = row.profiles as { display_name?: string; username?: string } | null
-        const licenses = (row.track_licenses ?? []) as Array<{ price_cents?: number; is_available?: boolean }>
-        const availablePrices = licenses.filter(license => license.is_available !== false && typeof license.price_cents === 'number')
+        const licenses = (row.track_licenses ?? []) as Array<{ price_cents?: number; is_available?: boolean; tier?: string }>
+        const availablePrices = licenses.filter(license => license.is_available !== false && license.tier !== 'custom' && typeof license.price_cents === 'number' && license.price_cents > 0)
         const coverPath = typeof row.cover_path === 'string' ? row.cover_path : ''
         const previewPath = typeof row.preview_path === 'string' ? row.preview_path : ''
         return {
