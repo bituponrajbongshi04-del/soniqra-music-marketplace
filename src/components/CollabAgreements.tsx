@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { CheckCircle2, FileText, Handshake, LoaderCircle, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, Download, FileText, Handshake, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type ProjectChoice = { id: string; title: string; owner_id: string; acceptedCount: number }
@@ -104,6 +104,36 @@ export default function CollabAgreements({ userId }: { userId: string }) {
     await load()
   }
 
+
+  const downloadRecord = (agreement: Agreement) => {
+    const approvals = agreement.collab_agreement_approvals ?? []
+    const split = agreement.split_proposal ?? {}
+    const lines = [
+      'SONIQRA · COLLABORATION AGREEMENT RECORD',
+      'Record ID: ' + agreement.id,
+      'Project: ' + (agreement.collab_projects?.title || 'Collaboration project'),
+      'Created: ' + new Date(agreement.created_at).toISOString(),
+      'Status: ' + (agreement.all_parties_approved ? 'APPROVED BY ALL PARTICIPANTS' : 'PENDING PARTICIPANT APPROVAL'),
+      'Project owner share: ' + (split.owner_percent ?? 'Not specified') + '%',
+      'Collaborators share: ' + (split.collaborator_percent ?? 'Not specified') + '%',
+      'Terms:',
+      agreement.terms,
+      '',
+      'APPROVAL LOG',
+      ...approvals.map((item, index) => 'Participant ' + (index + 1) + ' approved at ' + new Date(item.approved_at).toISOString()),
+      'Approvals recorded: ' + approvals.length,
+      '',
+      'This is an export of the SONIQRA platform record, not a cryptographic signature or independent legal certification.',
+    ]
+    const blob = new Blob([lines.join(String.fromCharCode(10))], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'soniqra-agreement-' + agreement.id.slice(0, 8) + '.txt'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   const pendingAgreements = useMemo(() => agreements.filter(item => !item.all_parties_approved), [agreements])
 
   if (loading) return <div className="agreement-loading"><LoaderCircle className="spin" size={17} /> Loading agreement workspace…</div>
@@ -129,7 +159,7 @@ export default function CollabAgreements({ userId }: { userId: string }) {
         <div className="agreement-card-top"><span className="agreement-project"><FileText size={15} />{agreement.collab_projects?.title || 'Collaboration project'}</span><span className={agreement.all_parties_approved ? 'agreement-state approved' : 'agreement-state'}>{agreement.all_parties_approved ? 'ALL APPROVED' : 'AWAITING APPROVAL'}</span></div>
         <div className="agreement-split-display"><div><small>PROJECT OWNER</small><strong>{split.owner_percent ?? '—'}%</strong></div><span>+</span><div><small>COLLABORATORS · EQUAL SPLIT</small><strong>{split.collaborator_percent ?? '—'}%</strong></div></div>
         <p className="agreement-terms">{agreement.terms}</p>
-        <div className="agreement-card-foot"><span>{approvals.length} approval(s) recorded · {isOwner ? 'You are the project owner' : 'You are an accepted collaborator'}</span>{agreement.all_parties_approved ? <span className="agreement-approved-note"><CheckCircle2 size={14} /> Fully approved</span> : approvedByMe ? <span className="agreement-approved-note"><CheckCircle2 size={14} /> You approved</span> : <button className="review-accept" disabled={busy} onClick={() => void approve(agreement)}><CheckCircle2 size={14} /> Approve agreement</button>}</div>
+        <div className="agreement-card-foot"><span>{approvals.length} approval(s) recorded · {isOwner ? 'You are the project owner' : 'You are an accepted collaborator'}</span>{agreement.all_parties_approved ? <span className="agreement-approved-note"><CheckCircle2 size={14} /> Fully approved</span> : approvedByMe ? <span className="agreement-approved-note"><CheckCircle2 size={14} /> You approved</span> : <button className="review-accept" disabled={busy} onClick={() => void approve(agreement)}><CheckCircle2 size={14} /> Approve agreement</button>}<button className="outline-small" type="button" onClick={() => downloadRecord(agreement)}><Download size={13}/> Export record</button></div>
       </article>
     })}</div> : <div className="agreement-empty"><FileText size={22} /><strong>No agreement proposals yet.</strong><span>After an application is accepted, the project owner can write the split and terms here.</span></div>}
     {pendingAgreements.length > 0 && <p className="agreement-reminder">A proposal becomes final only after every accepted participant and the project owner approves it.</p>}
