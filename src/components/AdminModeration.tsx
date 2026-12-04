@@ -21,6 +21,8 @@ export default function AdminModeration({ userId }: { userId: string }) {
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [rejectingTrack, setRejectingTrack] = useState<ReviewTrack | null>(null)
+  const [rejectionReason, setRejectionReason] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -48,19 +50,8 @@ export default function AdminModeration({ userId }: { userId: string }) {
 
   useEffect(() => { void load() }, [load])
 
-  const decide = async (track: ReviewTrack, status: 'published' | 'rejected') => {
+  const submitDecision = async (track: ReviewTrack, status: 'published' | 'rejected', reason: string | null) => {
     if (!supabase) return
-    let reason: string | null = null
-    if (status === 'rejected') {
-      const entered = window.prompt('Tell the creator exactly what needs to be fixed (10–1000 characters):')
-      if (entered === null) return
-      reason = entered.trim()
-      if (reason.length < 10 || reason.length > 1000) {
-        setError('A clear rejection reason is required (10–1000 characters).')
-        return
-      }
-    } else if (!window.confirm('Approve and publish this release?')) return
-
     setBusyId(track.id); setError(''); setNotice('')
     const { error: decisionError } = await supabase.rpc('moderate_track', {
       p_track_id: track.id,
@@ -68,9 +59,32 @@ export default function AdminModeration({ userId }: { userId: string }) {
       p_reason: reason,
     })
     setBusyId(null)
-    if (decisionError) { setError(decisionError.message); return }
+    if (decisionError) { setError(decisionError.message); return false }
     setNotice(status === 'published' ? 'Release approved and published.' : 'Release rejected. Your feedback is now visible in the creator studio.')
     setTracks(current => current.filter(item => item.id !== track.id))
+    setRejectingTrack(null)
+    setRejectionReason('')
+    return true
+  }
+
+  const decide = async (track: ReviewTrack, status: 'published' | 'rejected') => {
+    if (status === 'rejected') {
+      setError('')
+      setRejectionReason('')
+      setRejectingTrack(track)
+      return
+    }
+    if (!window.confirm('Approve and publish this release?')) return
+    await submitDecision(track, status, null)
+  }
+
+  const submitRejection = async () => {
+    const reason = rejectionReason.trim()
+    if (reason.length < 10 || reason.length > 1000) {
+      setError('Please write a clear reason between 10 and 1000 characters.')
+      return
+    }
+    if (rejectingTrack) await submitDecision(rejectingTrack, 'rejected', reason)
   }
 
   if (loading) return <section className="moderation-page"><div className="creator-loading"><LoaderCircle className="spin" size={20} /> Checking moderation access…</div></section>
@@ -92,6 +106,20 @@ export default function AdminModeration({ userId }: { userId: string }) {
       </div>
       <div className="moderation-actions"><button className="review-accept" disabled={busyId === track.id} onClick={() => void decide(track, 'published')}>{busyId === track.id ? <LoaderCircle className="spin" size={14} /> : <CheckCircle2 size={14} />} Approve</button><button className="review-decline" disabled={busyId === track.id} onClick={() => void decide(track, 'rejected')}><XCircle size={14} /> Reject</button></div>
     </article>)}</div> : <div className="creator-empty"><ShieldCheck size={25} /><strong>The review queue is clear.</strong><span>New creator submissions will appear here.</span></div>}
+    {rejectingTrack && <div className="moderation-modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busyId) { setRejectingTrack(null); setRejectionReason('') } }}>
+      <section className="moderation-reject-modal" role="dialog" aria-modal="true" aria-labelledby="moderation-reject-title">
+        <div className="moderation-reject-icon"><XCircle size={20} /></div>
+        <h2 id="moderation-reject-title">Request changes</h2>
+        <p className="moderation-reject-track">You’re reviewing <strong>{rejectingTrack.title}</strong>. Give the creator specific, helpful instructions so they can correct and resubmit the release.</p>
+        <label htmlFor="moderation-rejection-reason">Reason for rejection</label>
+        <textarea id="moderation-rejection-reason" value={rejectionReason} onChange={event => setRejectionReason(event.target.value.slice(0, 1000))} placeholder="Example: Please upload artwork you own or have permission to use, and update the description…" rows={5} autoFocus />
+        <div className="moderation-reject-hint"><span>Minimum 10 characters. Be clear and constructive.</span><span>{rejectionReason.trim().length}/1000</span></div>
+        <div className="moderation-reject-actions">
+          <button type="button" className="outline-small" disabled={!!busyId} onClick={() => { setRejectingTrack(null); setRejectionReason('') }}>Cancel</button>
+          <button type="button" className="review-decline" disabled={!!busyId || rejectionReason.trim().length < 10} onClick={() => void submitRejection()}>{busyId === rejectingTrack.id ? <LoaderCircle className="spin" size={14} /> : <XCircle size={14} />} Confirm rejection</button>
+        </div>
+      </section>
+    </div>}
     <CopyrightReviewQueue userId={userId} />
   </section>
 }
