@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { AlertTriangle, LoaderCircle, X } from 'lucide-react'
+import ThemedSelect from './ThemedSelect'
 import { supabase } from '../lib/supabase'
 
 type Props = { trackId: string; trackTitle: string; userId: string; onClose: () => void }
@@ -45,7 +46,7 @@ export default function CopyrightReportModal({ trackId, trackTitle, userId, onCl
         <form className="auth-form copyright-form" onSubmit={submit}>
           <label>Rights holder / claimant<input value={rightsHolder} onChange={event => setRightsHolder(event.target.value)} minLength={2} maxLength={160} required placeholder="Your legal name or organization"/></label>
           <label>Contact email (optional)<input type="email" value={email} onChange={event => setEmail(event.target.value)} maxLength={254} placeholder="you@example.com"/></label>
-          <label>Type of concern<select value={claimType} onChange={event => setClaimType(event.target.value)}><option value="unauthorized_upload">Unauthorized upload</option><option value="sample_or_interpolation">Uncleared sample / interpolation</option><option value="license_violation">License violation</option><option value="impersonation">Impersonation</option><option value="other">Other rights issue</option></select></label>
+          <label>Type of concern<ThemedSelect value={claimType} onChange={setClaimType} options={[{value:"unauthorized_upload",label:"Unauthorized upload"},{value:"sample_or_interpolation",label:"Uncleared sample / interpolation"},{value:"license_violation",label:"License violation"},{value:"impersonation",label:"Impersonation"},{value:"other",label:"Other rights issue"}]}/></label>
           <label>Explain the issue<textarea value={description} onChange={event => setDescription(event.target.value)} minLength={30} maxLength={4000} rows={4} required placeholder="Describe the work you own or represent and why this release infringes your rights…"/></label>
           <label>Evidence link (optional)<input type="url" value={evidenceUrl} onChange={event => setEvidenceUrl(event.target.value)} placeholder="https://…"/></label>
           <button className="primary-btn full-btn" disabled={busy}>{busy ? <LoaderCircle className="spin" size={15}/> : <AlertTriangle size={15}/>} Submit report</button>
