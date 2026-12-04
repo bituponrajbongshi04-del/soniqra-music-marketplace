@@ -296,7 +296,7 @@ function App() {
 
           <section className="market-section">
             <div className="section-heading">
-              <div><div className="eyebrow muted-eyebrow">CURATED FOR YOUR CREATIVE FLOW</div><h2>{activeNav === 'Saved sounds' ? 'Your saved sounds' : activeNav === 'Beats' ? 'Explore beats' : 'Sounds worth discovering'}</h2><p>{activeNav === 'Saved sounds' ? '{userId ? 'Your saved sounds sync with your account.' : 'Your personal shortlist is saved on this device. Sign in to sync across devices.'}' : 'Fresh production. Original energy. Your next favorite is here.'}</p>{!isSupabaseConfigured && <small className="demo-notice">Preview catalogue · connect the Supabase environment to load real creator uploads.</small>}</div>
+              <div><div className="eyebrow muted-eyebrow">CURATED FOR YOUR CREATIVE FLOW</div><h2>{activeNav === 'Saved sounds' ? 'Your saved sounds' : activeNav === 'Beats' ? 'Explore beats' : 'Sounds worth discovering'}</h2><p>{activeNav === 'Saved sounds' ? (userId ? 'Your saved sounds sync with your account.' : 'Your personal shortlist is saved on this device. Sign in to sync across devices.') : 'Fresh production. Original energy. Your next favorite is here.'}</p>{!isSupabaseConfigured && <small className="demo-notice">Preview catalogue · connect the Supabase environment to load real creator uploads.</small>}</div>
               {activeNav === 'Saved sounds' ? <button className="text-link" onClick={() => { clearSavedTracks(); setActiveNav('Discover') }}>Clear saved list <ArrowRight size={15} /></button> : <button className="text-link" onClick={() => setActiveNav('Beats')}>View all sounds <ArrowRight size={15} /></button>}
             </div>
             <div className="filter-row">
