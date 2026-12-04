@@ -56,16 +56,17 @@ function App() {
 
   useEffect(() => {
     if (!supabase) return
+    const client = supabase
     let alive = true
     const loadMarketplace = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await client
         .from('tracks')
         .select('id,title,genre,bpm,musical_key,preview_path,cover_path,profiles(display_name,username),track_licenses(price_cents,tier,is_available)')
         .eq('status', 'published')
         .order('created_at', { ascending: false })
         .limit(24)
       if (!alive) return
-      if (error) { setCatalogueMessage('Could not load the live catalogue. Please refresh in a moment.'); return }
+      if (error) { setMarketTracks([]); setCatalogueMessage('Could not load the live catalogue. Please refresh in a moment.'); return }
       const rows = (data ?? []) as Array<Record<string, unknown>>
       const liveTracks: Track[] = rows.map((row, index) => {
         const profileValue = row.profiles as { display_name?: string; username?: string } | null
@@ -86,8 +87,8 @@ function App() {
       setMarketTracks(liveTracks)
       setCatalogueMessage(liveTracks.length ? '' : 'No published sounds yet. Be the first creator to upload.')
     }
-    void supabase.auth.getSession().then(({ data }) => { if (alive) setUserEmail(data.session?.user.email ?? null) })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUserEmail(session?.user.email ?? null))
+    void client.auth.getSession().then(({ data }) => { if (alive) setUserEmail(data.session?.user.email ?? null) })
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => setUserEmail(session?.user.email ?? null))
     void loadMarketplace()
     return () => { alive = false; listener.subscription.unsubscribe(); audioRef.current?.pause() }
   }, [])
