@@ -45,6 +45,9 @@ jobs:
           VITE_SUPABASE_URL: https://uunsupwhrkrwkihotuba.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
+      - name: Prepare GitHub Pages SPA fallback
+        run: cp dist/index.html dist/404.html
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
