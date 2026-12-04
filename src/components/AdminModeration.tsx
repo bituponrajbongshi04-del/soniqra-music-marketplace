@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, LoaderCircle, Music2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import CopyrightReviewQueue from './CopyrightReviewQueue'
 
 type ReviewTrack = {
   id: string
