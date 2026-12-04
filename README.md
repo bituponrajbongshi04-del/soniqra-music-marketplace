@@ -40,6 +40,15 @@ Do not launch paid transactions until the provider checkout, signed webhook veri
 
 Never place a Supabase service-role/secret key or payment secret in a `VITE_` variable, browser bundle or repository.
 
+
+### Authentication redirect configuration
+
+In Supabase Dashboard → Authentication → URL Configuration, add this exact Redirect URL for password recovery:
+
+`https://bituponrajbongshi04-del.github.io/soniqra-music-marketplace/`
+
+The app uses Supabase's built-in email sender until a custom SMTP provider and verified sending domain are configured. Test password recovery end-to-end before public launch.
+
 ### Storage buckets
 
 - `track-originals`: private; each creator can access only their own folder.
