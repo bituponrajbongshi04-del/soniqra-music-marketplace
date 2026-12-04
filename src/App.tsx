@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import AuthModal from './components/AuthModal'
+import CopyrightReportModal from './components/CopyrightReportModal'
 import CreatorDashboard from './components/CreatorDashboard'
 import CollabExchange from './components/CollabExchange'
 import StorefrontDirectory from './components/StorefrontDirectory'
@@ -10,7 +11,7 @@ import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
   ChevronDown, CircleHelp, Heart, LayoutDashboard,
   Menu, Mic2, Play, Search, ShoppingBag,
-  SlidersHorizontal, Sparkles, Store, Users, ShieldCheck
+  SlidersHorizontal, Sparkles, Store, Users, ShieldCheck, Flag
 } from 'lucide-react'
 
 type LicenseOption = { id: string; tier: string; price: number; terms?: string }
@@ -58,6 +59,7 @@ function App() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
   const [userRole, setUserRole] = useState<string | null>(null)
+  const [reportTrack, setReportTrack] = useState<{ id: string; title: string } | null>(null)
   const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
   const [authOpen, setAuthOpen] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
   const [catalogueMessage, setCatalogueMessage] = useState('')
@@ -319,7 +321,7 @@ function App() {
                 </div>
                 <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p>{track.producer} <BadgeCheck size={12} /></p></div><strong>{track.hasLicenses ? `₹${track.price}` : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
                   <div className="license-select-row"><label htmlFor={`license-${track.id}`}>LICENSE</label><select id={`license-${track.id}`} value={selectedLicenses[String(track.id)] || track.licenses?.[0]?.id || ''} onChange={event => setSelectedLicenses(current => ({ ...current, [String(track.id)]: event.target.value }))} disabled={!track.licenses?.length}>{(track.licenses ?? []).map(license => <option key={license.id} value={license.id}>{license.tier.toUpperCase()} · ₹{license.price.toLocaleString('en-IN')}</option>)}</select></div>
-                  <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses} onClick={() => addToCart(track)}>{!track.hasLicenses ? 'No license' : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button></div>
+                  <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses} onClick={() => addToCart(track)}>{!track.hasLicenses ? 'No license' : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button>{isTrackUuid(track.id) && <button className="report-track-btn" onClick={() => userId ? setReportTrack({ id: String(track.id), title: track.title }) : setAuthOpen(true)} title="Report copyright or licensing issue"><Flag size={12}/> Report</button>}</div>
                 </div>
               </article>)}
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds') }}>Clear filters</button></div>}
@@ -330,6 +332,7 @@ function App() {
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#copyright">Copyright</a></span></footer>
       </main>
 
+      {reportTrack && userId && <CopyrightReportModal trackId={reportTrack.id} trackTitle={reportTrack.title} userId={userId} onClose={() => setReportTrack(null)} />}
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => setUserEmail(null)} passwordRecovery={passwordRecovery} onPasswordUpdated={() => { setPasswordRecovery(false); setAuthOpen(false); window.history.replaceState({}, document.title, window.location.pathname) }} />}
     </div>
   )
