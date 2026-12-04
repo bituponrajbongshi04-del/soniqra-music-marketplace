@@ -353,3 +353,17 @@
 .matchmaking-skills{display:block;margin-top:10px;line-height:1.5}
 @media(max-width:1000px){.matchmaking-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.matchmaking-search{grid-column:1/-1}.matchmaking-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.matchmaking-section{padding:14px;margin:22px 0}.matchmaking-heading{flex-direction:column}.matchmaking-heading h2{font-size:20px}.matchmaking-grid{grid-template-columns:1fr}.matchmaking-form-grid{grid-template-columns:1fr}.matchmaking-editor-actions{align-items:stretch;flex-direction:column}.matchmaking-editor-actions .primary-btn{width:100%;justify-content:center}.matchmaking-filters{grid-template-columns:1fr 1fr}.matchmaking-search{grid-column:1/-1}}
+
+
+/* Rights Center: contributor records and chronological activity */
+.rights-subheading { margin-top: 30px; }
+.rights-timeline { display: grid; gap: 0; margin: 14px 0 24px; padding: 4px 0; }
+.rights-timeline-item { display: grid; grid-template-columns: 16px minmax(0,1fr); gap: 13px; position: relative; padding: 0 0 22px; }
+.rights-timeline-item:not(:last-child)::after { content: ''; position: absolute; left: 6px; top: 14px; bottom: 0; width: 1px; background: rgba(150,150,180,.25); }
+.rights-timeline-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--accent, #8b7cff); background: rgba(139,124,255,.15); margin-top: 3px; z-index: 1; }
+.rights-timeline-dot.approval { border-color: #49b98b; background: rgba(73,185,139,.16); }
+.rights-timeline-dot.upload { border-color: #65a8e8; background: rgba(101,168,232,.16); }
+.rights-timeline-item strong { display: block; font-size: 13px; }
+.rights-timeline-item p { margin: 4px 0; color: var(--muted, #999); font-size: 12px; }
+.rights-timeline-item small { color: var(--muted, #888); font-size: 11px; }
+@media (max-width: 640px) { .rights-timeline-item { gap: 10px; } }
