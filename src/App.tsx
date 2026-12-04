@@ -3,12 +3,13 @@ import AuthModal from './components/AuthModal'
 import CreatorDashboard from './components/CreatorDashboard'
 import CollabExchange from './components/CollabExchange'
 import StorefrontDirectory from './components/StorefrontDirectory'
+import AdminModeration from './components/AdminModeration'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck,
   ChevronDown, CircleHelp, Heart, LayoutDashboard,
   Menu, Mic2, Play, Search, ShoppingBag,
-  SlidersHorizontal, Sparkles, Store, Users
+  SlidersHorizontal, Sparkles, Store, Users, ShieldCheck
 } from 'lucide-react'
 
 type LicenseOption = { id: string; tier: string; price: number; terms?: string }
@@ -50,6 +51,8 @@ function App() {
   const [activeNav, setActiveNav] = useState(() => window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [userId, setUserId] = useState<string | null>(null)
+  const [userRole, setUserRole] = useState<string | null>(null)
   const [authOpen, setAuthOpen] = useState(false)
   const [catalogueMessage, setCatalogueMessage] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
@@ -110,11 +113,20 @@ function App() {
       setMarketTracks(liveTracks)
       setCatalogueMessage(liveTracks.length ? '' : 'No published sounds yet. Be the first creator to upload.')
     }
-    void client.auth.getSession().then(({ data }) => { if (alive) setUserEmail(data.session?.user.email ?? null) })
-    const { data: listener } = client.auth.onAuthStateChange((_event, session) => setUserEmail(session?.user.email ?? null))
+    void client.auth.getSession().then(({ data }) => { if (alive) { setUserEmail(data.session?.user.email ?? null); setUserId(data.session?.user.id ?? null) } })
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => { setUserEmail(session?.user.email ?? null); setUserId(session?.user.id ?? null) })
     void loadMarketplace()
     return () => { alive = false; listener.subscription.unsubscribe(); audioRef.current?.pause() }
   }, [refreshKey])
+
+  useEffect(() => {
+    if (!supabase || !userId) { setUserRole(null); return }
+    let alive = true
+    void supabase.from('profiles').select('role').eq('id', userId).maybeSingle().then(({ data }) => {
+      if (alive) setUserRole((data as { role?: string } | null)?.role ?? null)
+    })
+    return () => { alive = false }
+  }, [userId])
 
   useEffect(() => { window.localStorage.setItem('soniqra:saved', JSON.stringify(saved)) }, [saved])
   useEffect(() => { window.localStorage.setItem('soniqra:cart', JSON.stringify(cart)) }, [cart])
@@ -162,7 +174,7 @@ function App() {
         </a>
         <div className="side-label">WORKSPACE</div>
         <nav className="side-nav">
-          {navItems.map(item => {
+          {[...navItems, ...(userRole === 'admin' || userRole === 'moderator' ? [{ label: 'Moderation', icon: ShieldCheck }] : [])].map(item => {
             const Icon = item.icon
             return <button key={item.label} className={`nav-link ${activeNav === item.label ? 'active' : ''}`} onClick={() => { setActiveNav(item.label); setMobileMenu(false) }}>
               <Icon size={18} /><span>{item.label}</span>{item.label === 'Collab Exchange' && <span className="nav-new">NEW</span>}
@@ -258,7 +270,7 @@ function App() {
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{catalogueMessage || 'No sounds found'}</strong><span>{isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds') }}>Clear filters</button></div>}
             </div>
           </section>
-        </> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} license(s) selected. Review the license and price before checkout.` : 'Your cart is waiting for its first sound.'}</p>{cart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{cart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t) return null; const license = t.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t.price; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{t.title} <small>by {t.producer} · {(item.tier || license?.tier || 'License').toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button></div> })}<div className="cart-checkout-note"><strong>Secure checkout is being built.</strong><span>No payment is taken and no download is issued from this preview cart.</span></div></section> : activeNav === 'Storefronts' ? <StorefrontDirectory /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
+        </> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} license(s) selected. Review the license and price before checkout.` : 'Your cart is waiting for its first sound.'}</p>{cart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{cart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t) return null; const license = t.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t.price; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{t.title} <small>by {t.producer} · {(item.tier || license?.tier || 'License').toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button></div> })}<div className="cart-checkout-note"><strong>Secure checkout is being built.</strong><span>No payment is taken and no download is issued from this preview cart.</span></div></section> : activeNav === 'Storefronts' ? <StorefrontDirectory /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
 
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#copyright">Copyright</a></span></footer>
       </main>
