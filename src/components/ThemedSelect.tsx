@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
 export type SelectOption = { value: string; label: string; disabled?: boolean }
@@ -41,7 +41,7 @@ export default function ThemedSelect({ value, options, onChange, placeholder = '
     requestAnimationFrame(() => {
       const items = enabledOptions()
       if (!items.length) return
-      const selectedIndex = options.findIndex(option => option.value === value && !option.disabled)
+      const selectedIndex = items.findIndex(item => item.getAttribute('aria-selected') === 'true')
       focusOption(edge === 'first' ? 0 : edge === 'last' ? items.length - 1 : Math.max(0, selectedIndex))
     })
   }
@@ -51,7 +51,7 @@ export default function ThemedSelect({ value, options, onChange, placeholder = '
     const close = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false)
     }
-    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') closeMenu(true) }
+    const key = (event: globalThis.KeyboardEvent) => { if (event.key === 'Escape') closeMenu(true) }
     document.addEventListener('pointerdown', close)
     document.addEventListener('keydown', key)
     return () => {
@@ -60,7 +60,7 @@ export default function ThemedSelect({ value, options, onChange, placeholder = '
     }
   }, [open])
 
-  const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const items = enabledOptions()
     const current = items.indexOf(document.activeElement as HTMLButtonElement)
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
