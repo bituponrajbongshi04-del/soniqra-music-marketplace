@@ -50,14 +50,26 @@ export default function AdminModeration({ userId }: { userId: string }) {
 
   const decide = async (track: ReviewTrack, status: 'published' | 'rejected') => {
     if (!supabase) return
-    if (status === 'rejected' && !window.confirm('Reject this release? The creator will see the rejected status and can edit and resubmit it.')) return
+    let reason: string | null = null
+    if (status === 'rejected') {
+      const entered = window.prompt('Tell the creator exactly what needs to be fixed (10–1000 characters):')
+      if (entered === null) return
+      reason = entered.trim()
+      if (reason.length < 10 || reason.length > 1000) {
+        setError('A clear rejection reason is required (10–1000 characters).')
+        return
+      }
+    } else if (!window.confirm('Approve and publish this release?')) return
+
     setBusyId(track.id); setError(''); setNotice('')
-    const { data, error: updateError } = await supabase.from('tracks')
-      .update({ status }).eq('id', track.id).eq('status', 'under_review').select('id').maybeSingle()
+    const { error: decisionError } = await supabase.rpc('moderate_track', {
+      p_track_id: track.id,
+      p_decision: status,
+      p_reason: reason,
+    })
     setBusyId(null)
-    if (updateError) { setError(updateError.message); return }
-    if (!data) { setError('This release was already reviewed or you no longer have permission. Refresh the queue.'); await load(); return }
-    setNotice(status === 'published' ? 'Release approved and published.' : 'Release rejected. The creator can edit and resubmit it.')
+    if (decisionError) { setError(decisionError.message); return }
+    setNotice(status === 'published' ? 'Release approved and published.' : 'Release rejected. Your feedback is now visible in the creator studio.')
     setTracks(current => current.filter(item => item.id !== track.id))
   }
 
