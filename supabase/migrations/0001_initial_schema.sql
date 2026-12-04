@@ -192,13 +192,17 @@ for insert with check (applicant_id = auth.uid() and exists (
 ));
 -- Application status changes are reserved for a future trusted RPC so applicants
 -- cannot approve themselves or alter an owner's decision.
-create policy "Agreement participants can read agreements" on public.collab_agreements
+create policy "Collaboration participants can read agreements" on public.collab_agreements
 for select using (
-  created_by = auth.uid() or exists (
+  created_by = auth.uid()
+  or exists (
     select 1 from public.collab_projects p where p.id = project_id and p.owner_id = auth.uid()
-  ) or exists (
-    select 1 from public.collab_agreement_approvals a
-    where a.agreement_id = id and a.user_id = auth.uid()
+  )
+  or exists (
+    select 1 from public.collab_applications ca
+    where ca.project_id = project_id
+      and ca.applicant_id = auth.uid()
+      and ca.status = 'accepted'
   )
 );
 create policy "Project owner creates agreement proposals" on public.collab_agreements
