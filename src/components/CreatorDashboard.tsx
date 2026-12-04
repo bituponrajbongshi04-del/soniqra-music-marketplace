@@ -4,6 +4,7 @@ import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 
 type CreatorTrack = { id: string; title: string; genre: string | null; bpm: number | null; status: string; created_at: string }
+type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
 type Tier = 'mp3' | 'wav' | 'premium' | 'trackout' | 'exclusive' | 'custom'
 const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string }> = [
@@ -18,6 +19,7 @@ const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string
 export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded: () => void; onSignIn: () => void }) {
   const [user, setUser] = useState<User | null>(null)
   const [myTracks, setMyTracks] = useState<CreatorTrack[]>([])
+  const [sales, setSales] = useState<CreatorSale[]>([])
   const [profile, setProfile] = useState<CreatorProfile | null>(null)
   const [profileOpen, setProfileOpen] = useState(false)
   const [displayName, setDisplayName] = useState('')
@@ -56,6 +58,19 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     else setMyTracks((data ?? []) as CreatorTrack[])
   }, [])
 
+  const loadSales = useCallback(async (creatorId: string) => {
+    if (!supabase) return
+    const { data, error: queryError } = await supabase
+      .from('purchases')
+      .select('id,buyer_id,amount_cents,currency,created_at,track_licenses(tier,tracks(title))')
+      .eq('creator_id', creatorId)
+      .eq('payment_status', 'paid')
+      .order('created_at', { ascending: false })
+      .limit(50)
+    if (queryError) { setError('Verified sales could not be loaded. Please refresh your studio.'); return }
+    setSales((data ?? []) as unknown as CreatorSale[])
+  }, [])
+
   useEffect(() => {
     if (!supabase) { setLoading(false); return }
     let alive = true
@@ -63,16 +78,16 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     void client.auth.getUser().then(async ({ data }) => {
       if (!alive) return
       setUser(data.user)
-      if (data.user) await Promise.all([loadTracks(data.user.id), loadProfile(data.user.id)])
+      if (data.user) await Promise.all([loadTracks(data.user.id), loadProfile(data.user.id), loadSales(data.user.id)])
       if (alive) setLoading(false)
     })
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
-      if (session?.user) { void loadTracks(session.user.id); void loadProfile(session.user.id) }
-      else setMyTracks([])
+      if (session?.user) { void loadTracks(session.user.id); void loadProfile(session.user.id); void loadSales(session.user.id) }
+      else { setMyTracks([]); setSales([]) }
     })
     return () => { alive = false; listener.subscription.unsubscribe() }
-  }, [loadProfile, loadTracks])
+  }, [loadProfile, loadSales, loadTracks])
 
 
   const saveProfile = async (event: FormEvent) => {
@@ -156,6 +171,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     <div className="creator-profile-bar"><div className="creator-profile-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="Creator avatar" /> : (profile?.display_name || user.email || 'C').slice(0,1).toUpperCase()}</div><div className="creator-profile-info"><strong>{profile?.display_name || 'Creator profile'}</strong><span>{profile?.username ? '@' + profile.username : 'Choose a username for your creator identity'}</span></div><span className={profile?.storefront_enabled ? 'storefront-state active' : 'storefront-state'}>{profile?.storefront_enabled ? 'STOREFRONT ACTIVE' : 'STOREFRONT · PRO PLAN'}</span><button className="outline-small" onClick={() => setProfileOpen(value => !value)}>{profileOpen ? 'Close profile' : 'Edit profile'}</button></div>
     {profileOpen && <form className="creator-profile-form" onSubmit={saveProfile}><div className="eyebrow">CREATOR IDENTITY</div><div className="creator-form-grid"><label>Display name<input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={60} required /></label><label>Username<input value={username} onChange={event => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} maxLength={24} placeholder="yourname" /></label><label className="wide-field">Avatar image URL<input type="url" value={avatarUrl} onChange={event => setAvatarUrl(event.target.value)} placeholder="https://…" /></label><label className="wide-field">Creator bio<textarea rows={3} maxLength={500} value={bio} onChange={event => setBio(event.target.value)} placeholder="Tell listeners about your sound…" /></label></div><div className="creator-form-actions"><span>Public creator profiles can be discovered by listeners. Paid storefront controls remain locked until subscription verification.</span><button className="primary-btn" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button></div></form>}
     <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div><div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div><div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
+    <div className="creator-sales">
+      <div className="creator-list-heading"><div><h2>Verified sales activity</h2><p>Only paid purchase records are included. Pending or failed payments never count as earnings.</p></div><strong className="sales-total">₹{(sales.reduce((sum, sale) => sum + (Number(sale.amount_cents) || 0), 0) / 100).toLocaleString('en-IN')}<small>Recent paid volume · last 50</small></strong></div>
+      {sales.length ? <div className="creator-track-list">{sales.map(sale => <article key={sale.id} className="creator-track-row"><div className="creator-track-icon"><CheckCircle2 size={18} /></div><div className="creator-track-copy"><strong>{sale.track_licenses?.tracks?.title || 'Sound license purchase'}</strong><span>{(sale.track_licenses?.tier || 'License').toUpperCase()} · {new Date(sale.created_at).toLocaleDateString()}</span></div><strong className="sale-amount">{sale.currency === 'INR' ? '₹' : sale.currency + ' '}{(Number(sale.amount_cents) / 100).toLocaleString('en-IN')}</strong></article>)}</div> : <div className="creator-empty compact-empty"><CheckCircle2 size={23} /><strong>No verified sales yet.</strong><span>When a payment is confirmed, its sale will appear here automatically.</span></div>}
+    </div>
     {notice && <div className="creator-notice"><CheckCircle2 size={17} />{notice}</div>}{error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
       <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. Preview and cover art are served separately.</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
