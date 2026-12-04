@@ -39,6 +39,8 @@ const demoTracks: Track[] = [
   { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 549, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-6-mp3', tier: 'mp3', price: 549 }, { id: 'demo-6-wav', tier: 'wav', price: 949 }, { id: 'demo-6-trackout', tier: 'trackout', price: 1949 }] },
 ]
 
+const isTrackUuid = (value: string | number): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+
 const genres = ['All sounds', 'Trap', 'R&B', 'Drill', 'Afro', 'Pop', 'Lo-fi', 'Hip-hop', 'Electronic', 'Other']
 const navItems = [
   { label: 'Discover', icon: Sparkles },
@@ -129,6 +131,34 @@ function App() {
     return () => { alive = false }
   }, [userId])
 
+  useEffect(() => {
+    if (!supabase || !userId) return
+    let alive = true
+    const syncSavedTracks = async () => {
+      const guestTrackIds = saved.filter(isTrackUuid)
+      if (guestTrackIds.length) {
+        const { error: mergeError } = await supabase.from('saved_tracks').upsert(
+          guestTrackIds.map(track_id => ({ user_id: userId, track_id })),
+          { onConflict: 'user_id,track_id', ignoreDuplicates: true },
+        )
+        if (mergeError) {
+          if (alive) setCatalogueMessage('Your saved sounds could not be synced yet. Please try again.')
+          return
+        }
+      }
+      const { data, error } = await supabase.from('saved_tracks').select('track_id').eq('user_id', userId)
+      if (!alive) return
+      if (error) {
+        setCatalogueMessage('Your account saved sounds could not be loaded. Please refresh.')
+        return
+      }
+      const cloudIds = (data ?? []).map(row => String(row.track_id))
+      setSaved(current => Array.from(new Set([...current, ...cloudIds])))
+    }
+    void syncSavedTracks()
+    return () => { alive = false }
+  }, [userId])
+
   useEffect(() => { window.localStorage.setItem('soniqra:saved', JSON.stringify(saved)) }, [saved])
   useEffect(() => { window.localStorage.setItem('soniqra:cart', JSON.stringify(cart)) }, [cart])
 
@@ -147,7 +177,26 @@ function App() {
     return result
   }, [marketTracks, genre, search, sortBy, tempoRange, activeNav, saved])
 
-  const toggleSaved = (id: string | number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
+  const toggleSaved = (id: string | number) => {
+    const removing = saved.includes(id)
+    setSaved(current => removing ? current.filter(item => item !== id) : [...current, id])
+    if (!supabase || !userId || !isTrackUuid(id)) return
+    const request = removing
+      ? supabase.from('saved_tracks').delete().eq('user_id', userId).eq('track_id', id)
+      : supabase.from('saved_tracks').upsert({ user_id: userId, track_id: id }, { onConflict: 'user_id,track_id', ignoreDuplicates: true })
+    void request.then(({ error }) => {
+      if (error) setCatalogueMessage('A saved sound could not sync. Please try again.')
+    })
+  }
+
+  const clearSavedTracks = () => {
+    setSaved([])
+    if (supabase && userId) {
+      void supabase.from('saved_tracks').delete().eq('user_id', userId).then(({ error }) => {
+        if (error) setCatalogueMessage('Your account saved list could not be cleared. Please try again.')
+      })
+    }
+  }
   const addToCart = (track: Track) => {
     const licenseId = selectedLicenses[String(track.id)] || track.licenses?.[0]?.id
     const license = track.licenses?.find(item => item.id === licenseId)
@@ -247,8 +296,8 @@ function App() {
 
           <section className="market-section">
             <div className="section-heading">
-              <div><div className="eyebrow muted-eyebrow">CURATED FOR YOUR CREATIVE FLOW</div><h2>{activeNav === 'Saved sounds' ? 'Your saved sounds' : activeNav === 'Beats' ? 'Explore beats' : 'Sounds worth discovering'}</h2><p>{activeNav === 'Saved sounds' ? 'Your personal shortlist, saved on this device.' : 'Fresh production. Original energy. Your next favorite is here.'}</p>{!isSupabaseConfigured && <small className="demo-notice">Preview catalogue · connect the Supabase environment to load real creator uploads.</small>}</div>
-              {activeNav === 'Saved sounds' ? <button className="text-link" onClick={() => { setSaved([]); setActiveNav('Discover') }}>Clear saved list <ArrowRight size={15} /></button> : <button className="text-link" onClick={() => setActiveNav('Beats')}>View all sounds <ArrowRight size={15} /></button>}
+              <div><div className="eyebrow muted-eyebrow">CURATED FOR YOUR CREATIVE FLOW</div><h2>{activeNav === 'Saved sounds' ? 'Your saved sounds' : activeNav === 'Beats' ? 'Explore beats' : 'Sounds worth discovering'}</h2><p>{activeNav === 'Saved sounds' ? '{userId ? 'Your saved sounds sync with your account.' : 'Your personal shortlist is saved on this device. Sign in to sync across devices.'}' : 'Fresh production. Original energy. Your next favorite is here.'}</p>{!isSupabaseConfigured && <small className="demo-notice">Preview catalogue · connect the Supabase environment to load real creator uploads.</small>}</div>
+              {activeNav === 'Saved sounds' ? <button className="text-link" onClick={() => { clearSavedTracks(); setActiveNav('Discover') }}>Clear saved list <ArrowRight size={15} /></button> : <button className="text-link" onClick={() => setActiveNav('Beats')}>View all sounds <ArrowRight size={15} /></button>}
             </div>
             <div className="filter-row">
               <div className="genre-pills">{genres.map(item => <button key={item} className={genre === item ? 'genre-pill selected' : 'genre-pill'} onClick={() => setGenre(item)}>{item}</button>)}</div>
