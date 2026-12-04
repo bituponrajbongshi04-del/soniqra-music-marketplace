@@ -190,17 +190,8 @@ create policy "Users apply as themselves" on public.collab_applications
 for insert with check (applicant_id = auth.uid() and exists (
   select 1 from public.collab_projects p where p.id = project_id and p.status = 'open'
 ));
-create policy "Applicants or project owners update applications" on public.collab_applications
-for update using (
-  applicant_id = auth.uid() or exists (
-    select 1 from public.collab_projects p where p.id = project_id and p.owner_id = auth.uid()
-  )
-) with check (
-  applicant_id = auth.uid() or exists (
-    select 1 from public.collab_projects p where p.id = project_id and p.owner_id = auth.uid()
-  )
-);
-
+-- Application status changes are reserved for a future trusted RPC so applicants
+-- cannot approve themselves or alter an owner's decision.
 create policy "Agreement participants can read agreements" on public.collab_agreements
 for select using (
   created_by = auth.uid() or exists (
@@ -220,11 +211,25 @@ for select using (user_id = auth.uid() or exists (
   join public.collab_projects p on p.id = a.project_id
   where a.id = agreement_id and p.owner_id = auth.uid()
 ));
-create policy "Users approve as themselves" on public.collab_agreement_approvals
-for insert with check (user_id = auth.uid() and exists (
-  select 1 from public.collab_agreements a
-  where a.id = agreement_id and a.all_parties_approved = false
-));
+create policy "Project participants approve as themselves" on public.collab_agreement_approvals
+for insert with check (
+  user_id = auth.uid() and exists (
+    select 1
+    from public.collab_agreements a
+    join public.collab_projects p on p.id = a.project_id
+    where a.id = agreement_id
+      and a.all_parties_approved = false
+      and (
+        p.owner_id = auth.uid()
+        or exists (
+          select 1 from public.collab_applications ca
+          where ca.project_id = p.id
+            and ca.applicant_id = auth.uid()
+            and ca.status = 'accepted'
+        )
+      )
+  )
+);
 
 create policy "Buyers and creators can view purchases" on public.purchases
 for select using (buyer_id = auth.uid() or creator_id = auth.uid());
