@@ -67,7 +67,7 @@ The repository includes an automated Pages workflow at `.github/workflows/deploy
 - After that, every push to `main` builds the Vite app and deploys `dist/` to GitHub Pages.
 - The production Vite base path is configured for `/soniqra-music-marketplace/`; local development keeps the normal root path.
 - The Pages workflow sets `VITE_SUPABASE_URL` to the SONIQRA Supabase project URL. Add the repository secret `VITE_SUPABASE_PUBLISHABLE_KEY` under **Settings → Secrets and variables → Actions**. The key is injected only during the build and is never committed to source.
-- If the publishable-key secret is not configured, the app intentionally falls back to its demo catalogue; sign-in, uploads and live data will not work.
+- If the publishable-key secret is not configured, the app intentionally falls back to its demo catalogue; sign-in, uploads and live data will not work. After adding or rotating this secret, trigger a fresh Pages deployment (for example, by pushing a new commit) because Vite embeds `VITE_` variables at build time.
 - Choose **Settings → Pages → Build and deployment → Source: GitHub Actions** before the first deployment.
 
 The default Pages address for this repository is:
