@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CheckCircle2, Download, FileText, Handshake, LoaderCircle, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import ThemedSelect from './ThemedSelect'
 
 type ProjectChoice = { id: string; title: string; owner_id: string; acceptedCount: number }
 type Agreement = {
@@ -144,7 +145,7 @@ export default function CollabAgreements({ userId }: { userId: string }) {
 
     {projects.length > 0 && <form className="agreement-create" onSubmit={createAgreement}>
       <div className="agreement-form-title"><Handshake size={18} /><div><strong>Propose an agreement</strong><small>Only project owners can create the first proposal.</small></div></div>
-      <label>Project<select value={selectedProject} onChange={event => setSelectedProject(event.target.value)} required><option value="">Choose an accepted collaboration</option>{projects.map(project => <option key={project.id} value={project.id}>{project.title} · {project.acceptedCount} collaborator(s)</option>)}</select></label>
+      <label>Project<ThemedSelect value={selectedProject} onChange={setSelectedProject} required placeholder="Choose an accepted collaboration" options={[{value:"",label:"Choose an accepted collaboration"},...projects.map(project=>({value:project.id,label:project.title+" · "+project.acceptedCount+" collaborator(s)"}))]}/></label>
       <div className="agreement-split-fields"><label>Project owner share (%)<input type="number" min="1" max="99" step="1" value={ownerShare} onChange={event => setOwnerShare(event.target.value)} /></label><div className="agreement-split-result"><span>Collaborators share</span><strong>{Math.max(0, 100 - (Number(ownerShare) || 0))}%</strong><small>Split equally between accepted collaborators</small></div></div>
       <label>Written terms<textarea rows={4} minLength={20} maxLength={5000} value={terms} onChange={event => setTerms(event.target.value)} placeholder="Describe ownership, credits, deliverables, deadlines, revenue split, release permissions and how disputes will be handled…" required /></label>
       <div className="agreement-form-foot"><span>Nothing transfers automatically. Each participant must approve this exact proposal.</span><button className="primary-btn" type="submit" disabled={busy}>{busy ? <LoaderCircle className="spin" size={15} /> : <FileText size={15} />} Create proposal</button></div>
