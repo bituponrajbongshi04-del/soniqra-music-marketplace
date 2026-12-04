@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, AudioLines, BadgeCheck, LoaderCircle, Music2, Store } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, AudioLines, LoaderCircle, Music2, Store } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Creator = { id: string; username: string | null; display_name: string; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
