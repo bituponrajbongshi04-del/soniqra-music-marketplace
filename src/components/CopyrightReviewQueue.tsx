@@ -1,0 +1,69 @@
+import { useCallback, useEffect, useState } from 'react'
+import { AlertTriangle, CheckCircle2, LoaderCircle, RefreshCw } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+
+type Report = {
+  id: string; track_id: string; rights_holder_name: string; contact_email: string | null
+  claim_type: string; description: string; evidence_url: string | null; status: string
+  created_at: string; review_notes: string | null; tracks?: { title?: string } | Array<{ title?: string }> | null
+}
+
+export default function CopyrightReviewQueue({ userId }: { userId: string }) {
+  const [reports, setReports] = useState<Report[]>([])
+  const [notes, setNotes] = useState<Record<string, string>>({})
+  const [status, setStatus] = useState<Record<string, string>>({})
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const load = useCallback(async () => {
+    if (!supabase) { setLoading(false); return }
+    setLoading(true); setError('')
+    const { data, error: queryError } = await supabase.from('copyright_reports')
+      .select('id,track_id,rights_holder_name,contact_email,claim_type,description,evidence_url,status,created_at,review_notes,tracks(title)')
+      .order('created_at', { ascending: true }).limit(100)
+    if (queryError) setError(queryError.message)
+    else {
+      const rows = (data ?? []) as Report[]
+      setReports(rows)
+      setNotes(current => Object.fromEntries(rows.map(row => [row.id, current[row.id] ?? row.review_notes ?? ''])))
+      setStatus(current => Object.fromEntries(rows.map(row => [row.id, current[row.id] ?? row.status])))
+    }
+    setLoading(false)
+  }, [])
+
+  useEffect(() => { void load() }, [load])
+
+  const decide = async (report: Report) => {
+    if (!supabase) return
+    setBusyId(report.id); setError(''); setNotice('')
+    const nextStatus = status[report.id] || report.status
+    const { error: updateError } = await supabase.from('copyright_reports').update({
+      status: nextStatus, review_notes: notes[report.id]?.trim() || null,
+      reviewed_by: userId, reviewed_at: new Date().toISOString(),
+    }).eq('id', report.id)
+    setBusyId(null)
+    if (updateError) { setError(updateError.message); return }
+    setNotice('Copyright report updated.')
+    await load()
+  }
+
+  return <section className="copyright-queue">
+    <div className="copyright-queue-heading"><div><div className="eyebrow muted-eyebrow">TRUST & SAFETY</div><h2><AlertTriangle size={18}/> Copyright reports</h2><p>Review rights claims privately. A report does not automatically remove a release.</p></div><button className="outline-small" onClick={() => void load()}><RefreshCw size={13}/> Refresh</button></div>
+    {notice && <div className="creator-notice"><CheckCircle2 size={15}/>{notice}</div>}
+    {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
+    {loading ? <div className="creator-loading"><LoaderCircle className="spin" size={18}/> Loading reports…</div> : reports.length ? <div className="copyright-report-list">{reports.map(report => {
+      const track = Array.isArray(report.tracks) ? report.tracks[0] : report.tracks
+      return <article className="copyright-report-card" key={report.id}>
+        <div className="copyright-report-top"><strong>{track?.title || 'Release'} · {report.claim_type.replaceAll('_',' ')}</strong><span>{new Date(report.created_at).toLocaleDateString()}</span></div>
+        <p><b>Claimant:</b> {report.rights_holder_name}{report.contact_email ? ` · ${report.contact_email}` : ''}</p>
+        <p>{report.description}</p>
+        {report.evidence_url && <a href={report.evidence_url} target="_blank" rel="noreferrer">Open evidence link</a>}
+        <label>Review status<select value={status[report.id] || report.status} onChange={event => setStatus(current => ({...current,[report.id]:event.target.value}))}><option value="pending">Pending</option><option value="reviewing">Reviewing</option><option value="resolved">Resolved</option><option value="rejected">Rejected</option></select></label>
+        <label>Internal review notes<textarea rows={2} maxLength={2000} value={notes[report.id] || ''} onChange={event => setNotes(current => ({...current,[report.id]:event.target.value}))} placeholder="Record the review decision and supporting reason…"/></label>
+        <button className="primary-btn" disabled={busyId === report.id} onClick={() => void decide(report)}>{busyId === report.id ? <LoaderCircle className="spin" size={14}/> : <CheckCircle2 size={14}/>} Save review</button>
+      </article>
+    })}</div> : <div className="creator-empty"><CheckCircle2 size={24}/><strong>No copyright reports.</strong><span>New reports will appear here for authorized review.</span></div>}
+  </section>
+}
