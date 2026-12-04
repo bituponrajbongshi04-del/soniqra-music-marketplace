@@ -7,7 +7,7 @@ import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
   ChevronDown, CircleHelp, Disc3, Heart, LayoutDashboard,
   Menu, Mic2, Play, Search, Settings2, ShoppingBag,
-  SlidersHorizontal, Sparkles, Store, UploadCloud, Users, X
+  SlidersHorizontal, Sparkles, Store, Users
 } from 'lucide-react'
 
 type Track = {
@@ -55,7 +55,6 @@ function App() {
   const [saved, setSaved] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:saved') || '[]') as Array<string | number> } catch { return [] } })
   const [cart, setCart] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:cart') || '[]') as Array<string | number> } catch { return [] } })
   const [mobileMenu, setMobileMenu] = useState(false)
-  const [showUpload, setShowUpload] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
 
   useEffect(() => {
@@ -232,7 +231,6 @@ function App() {
       </main>
 
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => setUserEmail(null)} />}
-      {showUpload && <div className="modal-backdrop" onClick={() => setShowUpload(false)}><div className="upload-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setShowUpload(false)}><X size={19} /></button><div className="modal-icon"><UploadCloud size={23} /></div><h2>Start creating together.</h2><p>Creator posting and file sharing will be enabled when accounts and private storage are connected.</p><button className="primary-btn full-btn" onClick={() => setShowUpload(false)}>Got it</button></div></div>}
     </div>
   )
 }
