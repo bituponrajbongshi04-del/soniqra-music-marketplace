@@ -583,3 +583,34 @@ select:focus-visible {
 .moderation-detail-panel>a{display:inline-flex;align-items:center;gap:5px;color:#c3b0ff;font-size:9px;text-decoration:none}
 .moderation-no-art{align-self:center;font-size:9px;color:#888397}
 @media(max-width:760px){.moderation-detail-panel{width:100%}.moderation-details-toggle{min-height:34px}}
+
+
+/* Actionable moderation feedback in the creator release library */
+.creator-rejection-feedback {
+  margin: 0 0 14px 58px;
+  padding: 14px 16px;
+  border: 1px solid rgba(255, 133, 133, .25);
+  border-radius: 12px;
+  background: rgba(255, 105, 105, .055);
+}
+.creator-rejection-feedback strong {
+  display: block;
+  color: #ffb0b0;
+  font-size: 12px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.creator-rejection-feedback p {
+  margin: 8px 0;
+  color: var(--text-primary, #f4f1ff);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.creator-rejection-feedback span {
+  color: var(--text-muted, #aaa2bd);
+  font-size: 11px;
+}
+@media (max-width: 640px) {
+  .creator-rejection-feedback { margin-left: 0; }
+}
