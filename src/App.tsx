@@ -21,15 +21,16 @@ type Track = {
   image: string
   tag: string
   previewUrl?: string | null
+  hasLicenses?: boolean
 }
 
 const demoTracks: Track[] = [
-  { id: 1, title: 'MIDNIGHT RUN', producer: 'prod. by kxro', genre: 'Trap', bpm: 142, key: 'F min', price: 499, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85', tag: 'TRENDING' },
-  { id: 2, title: 'NEON HEARTS', producer: 'Luca Saint', genre: 'R&B', bpm: 94, key: 'C min', price: 699, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=-25', tag: 'NEW DROP' },
-  { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: 136, key: 'D min', price: 599, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'HOT' },
-  { id: 4, title: 'SLOW MOTION', producer: 'Mila Beats', genre: 'Afro', bpm: 108, key: 'A min', price: 799, image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=700&q=85', tag: 'EDITOR PICK' },
-  { id: 5, title: 'BLUE LIGHTS', producer: 'Juno.wav', genre: 'R&B', bpm: 88, key: 'E♭ maj', price: 899, image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=700&q=85', tag: 'NEW DROP' },
-  { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 549, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'TRENDING' },
+  { id: 1, title: 'MIDNIGHT RUN', producer: 'prod. by kxro', genre: 'Trap', bpm: 142, key: 'F min', price: 499, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85', tag: 'DEMO', hasLicenses: true },
+  { id: 2, title: 'NEON HEARTS', producer: 'Luca Saint', genre: 'R&B', bpm: 94, key: 'C min', price: 699, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=-25', tag: 'DEMO', hasLicenses: true },
+  { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: 136, key: 'D min', price: 599, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'DEMO', hasLicenses: true },
+  { id: 4, title: 'SLOW MOTION', producer: 'Mila Beats', genre: 'Afro', bpm: 108, key: 'A min', price: 799, image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=700&q=85', tag: 'DEMO', hasLicenses: true },
+  { id: 5, title: 'BLUE LIGHTS', producer: 'Juno.wav', genre: 'R&B', bpm: 88, key: 'E♭ maj', price: 899, image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=700&q=85', tag: 'DEMO', hasLicenses: true },
+  { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 549, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'DEMO', hasLicenses: true },
 ]
 
 const genres = ['All sounds', 'Trap', 'R&B', 'Drill', 'Afro', 'Pop', 'Lo-fi', 'Hip-hop', 'Electronic', 'Other']
@@ -51,8 +52,8 @@ function App() {
   const [genre, setGenre] = useState('All sounds')
   const [search, setSearch] = useState('')
   const [playing, setPlaying] = useState<string | number | null>(null)
-  const [saved, setSaved] = useState<Array<string | number>>([])
-  const [cart, setCart] = useState<Array<string | number>>([])
+  const [saved, setSaved] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:saved') || '[]') as Array<string | number> } catch { return [] } })
+  const [cart, setCart] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:cart') || '[]') as Array<string | number> } catch { return [] } })
   const [mobileMenu, setMobileMenu] = useState(false)
   const [showUpload, setShowUpload] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
@@ -82,6 +83,7 @@ function App() {
           producer: profileValue?.display_name || profileValue?.username || 'Independent creator',
           genre: String(row.genre ?? 'Other'), bpm: Number(row.bpm ?? 0),
           key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices.map(item => (item.price_cents ?? 0) / 100)) : 0,
+          hasLicenses: availablePrices.length > 0,
           image: coverPath.startsWith('http') ? coverPath : demoTracks[index % demoTracks.length].image,
           tag: index === 0 ? 'LATEST DROP' : 'CREATOR UPLOAD',
           previewUrl: previewPath.startsWith('http') ? previewPath : null,
@@ -95,6 +97,9 @@ function App() {
     void loadMarketplace()
     return () => { alive = false; listener.subscription.unsubscribe(); audioRef.current?.pause() }
   }, [refreshKey])
+
+  useEffect(() => { window.localStorage.setItem('soniqra:saved', JSON.stringify(saved)) }, [saved])
+  useEffect(() => { window.localStorage.setItem('soniqra:cart', JSON.stringify(cart)) }, [cart])
 
   const filtered = useMemo(() => marketTracks.filter(track => {
     const matchesGenre = genre === 'All sounds' || track.genre === genre
@@ -146,7 +151,7 @@ function App() {
             <button onClick={() => setActiveNav('Plans')}>Explore SONIQRA Pro <ArrowRight size={14} /></button>
           </div>
           <button className="nav-link" onClick={() => setAuthOpen(true)}><CircleHelp size={18} /><span>{userEmail ? 'Account settings' : 'Sign in / Sign up'}</span></button>
-          <button className="nav-link"><Settings2 size={18} /><span>Settings</span></button>
+          <button className="nav-link" onClick={() => setAuthOpen(true)}><Settings2 size={18} /><span>Account settings</span></button>
           <div className="profile-mini">
             <div className="avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><div><strong>{userEmail || 'Iced Zeno'}</strong><small>{userEmail ? 'Signed-in account' : 'Preview profile'}</small></div><ChevronDown size={15} />
           </div>
@@ -161,7 +166,7 @@ function App() {
           <div className="breadcrumb">Marketplace <span>/</span> <strong>{activeNav}</strong></div>
           <div className="top-actions">
             <label className="top-search"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /><kbd>⌘ K</kbd></label>
-            <button className="icon-button notification-btn" aria-label="Notifications"><Bell size={18} /><i /></button>
+            <button className="icon-button notification-btn" aria-label="Notifications not enabled yet" title="Notifications will be enabled in a later release" disabled><Bell size={18} /></button>
             <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{cart.length}</b></button>
             <button className="user-pill" onClick={() => setAuthOpen(true)} aria-label="Account"><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
           </div>
@@ -214,8 +219,8 @@ function App() {
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={() => toggleSaved(track.id)} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
                   <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : track.previewUrl ? 'AUDIO PREVIEW' : 'PREVIEW PENDING'}</span>
                 </div>
-                <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p>{track.producer} <BadgeCheck size={12} /></p></div><strong>₹{track.price}<small>+</small></strong></div>
-                  <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button onClick={() => addToCart(track.id)}>{cart.includes(track.id) ? 'Added ✓' : 'Add to cart'}</button></div>
+                <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p>{track.producer} <BadgeCheck size={12} /></p></div><strong>{track.hasLicenses ? `₹${track.price}` : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
+                  <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses} onClick={() => addToCart(track.id)}>{!track.hasLicenses ? 'No license' : cart.includes(track.id) ? 'Added ✓' : 'Add to cart'}</button></div>
                 </div>
               </article>)}
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{catalogueMessage || 'No sounds found'}</strong><span>{isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds') }}>Clear filters</button></div>}
