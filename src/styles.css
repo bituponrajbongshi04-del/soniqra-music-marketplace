@@ -549,3 +549,11 @@ select:focus-visible {
 .creator-release-cover{width:44px;height:44px;object-fit:cover;border-radius:9px;display:block}
 .creator-track-icon:has(.creator-release-cover){padding:0;overflow:hidden}
 @media(max-width:560px){.creator-artwork-preview{align-items:flex-start}.creator-artwork-preview img{width:84px;height:84px}}
+
+
+/* Creator release editor */
+.creator-edit-form{margin:18px 0 24px;border-color:rgba(169,145,255,.34)}
+.creator-release-edit-btn{flex:none;white-space:nowrap}
+.creator-edit-form .creator-form-grid input[type=file]{width:100%;padding:12px;border:1px dashed rgba(169,145,255,.35);border-radius:12px;background:rgba(169,145,255,.05);color:inherit}
+.creator-edit-form .creator-form-grid label small{display:block;margin-top:7px;color:var(--muted,#a9a5b8);font-size:12px}
+@media(max-width:620px){.creator-release-edit-btn{font-size:11px;padding:8px 10px}.creator-track-row{gap:9px}}
