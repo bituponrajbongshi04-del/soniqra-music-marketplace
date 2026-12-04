@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { CalendarClock, Download, FileAudio, FileUp, Flag, LoaderCircle, MessageCircle, Send, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import ThemedSelect from './ThemedSelect'
 
 type Project = { id: string; title: string; owner_id: string }
 type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string }
@@ -158,7 +159,7 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     <div className="agreement-heading"><div><div className="eyebrow muted-eyebrow">CRYSTAL COLLAB · PRIVATE ROOM</div><h2>Project workspace</h2><p>Private messages, files and milestones are available only to the project owner and accepted collaborators.</p></div><span className="agreement-secure"><ShieldCheck size={14} /> PRIVATE</span></div>
     {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {!projects.length ? <div className="agreement-empty"><MessageCircle size={22}/><strong>No active collaboration rooms yet.</strong><span>When an owner accepts your application, the private project room appears here.</span></div> : <>
-      <label className="workspace-project-select">Project<select value={selected} onChange={event => setSelected(event.target.value)}>{projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}</select></label>
+      <label className="workspace-project-select">Project<ThemedSelect value={selected} onChange={setSelected} options={projects.map(project=>({value:project.id,label:project.title}))}/></label>
       <div className="workspace-milestones">
         <div className="workspace-milestones-heading"><span><Flag size={16}/> <strong>Project milestones</strong></span><small>{milestones.filter(item => item.status === 'completed').length}/{milestones.length} completed</small></div>
         {milestones.length > 0 && <div className="milestone-progress"><span style={{ width: (milestones.length ? milestones.filter(item => item.status === 'completed').length / milestones.length * 100 : 0) + '%' }} /></div>}
@@ -169,7 +170,7 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
         </form>}
         {milestones.length ? <div className="milestone-list">{milestones.map(milestone => <article className="milestone-card" key={milestone.id}>
           <div className="milestone-card-copy"><strong>{milestone.title}</strong>{milestone.description && <p>{milestone.description}</p>}<small>{milestone.due_at ? 'Due ' + new Date(milestone.due_at).toLocaleDateString() : 'No deadline'}{milestone.completed_at ? ' · Completed ' + new Date(milestone.completed_at).toLocaleDateString() : ''}</small></div>
-          <select aria-label={'Update status for ' + milestone.title} value={milestone.status} disabled={busy} onChange={event => void updateMilestone(milestone, event.target.value as Milestone['status'])}>{Object.entries(statusLabels).map(([value,label]) => <option value={value} key={value}>{label}</option>)}</select>
+          <ThemedSelect ariaLabel={'Update status for ' + milestone.title} value={milestone.status} disabled={busy} onChange={value => void updateMilestone(milestone, value as Milestone['status'])} options={Object.entries(statusLabels).map(([value,label])=>({value,label}))}/>
         </article>)}</div> : <div className="workspace-file-empty">{isOwner ? 'Create the first milestone to give everyone a clear next step.' : 'The project owner has not added milestones yet.'}</div>}
       </div>
       <div className="workspace-files">
