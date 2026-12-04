@@ -61,14 +61,17 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     if (file.size > 50 * 1024 * 1024) { setError('Files must be 50 MB or smaller.'); return }
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-180) || 'project-file'
     const allowedTypes = ['audio/mpeg','audio/wav','audio/x-wav','audio/mp4','audio/aac','audio/flac','application/pdf','image/jpeg','image/png','image/webp','text/plain','application/zip']
-    if (file.type && !allowedTypes.includes(file.type)) { setError('This file type is not supported. Use MP3/WAV/FLAC, PDF, JPG/PNG/WebP, TXT or ZIP.'); return }
+    const extension = safeName.split('.').pop()?.toLowerCase()
+    const inferredMime: Record<string, string> = { mp3:'audio/mpeg',wav:'audio/wav',flac:'audio/flac',m4a:'audio/mp4',aac:'audio/aac',pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',txt:'text/plain',zip:'application/zip' }
+    const contentType = file.type || inferredMime[extension || '']
+    if (!contentType || !allowedTypes.includes(contentType)) { setError('This file type is not supported. Use MP3/WAV/FLAC, M4A/AAC, PDF, JPG/PNG/WebP, TXT or ZIP.'); return }
     const path = selected + '/' + userId + '/' + crypto.randomUUID() + '-' + safeName
     setUploading(true); setError('')
-    const { error: uploadError } = await supabase.storage.from('collab-files').upload(path, file, { contentType: file.type || 'application/octet-stream', upsert: false })
+    const { error: uploadError } = await supabase.storage.from('collab-files').upload(path, file, { contentType, upsert: false })
     if (uploadError) { setUploading(false); setError(uploadError.message); return }
     const { error: recordError } = await supabase.from('collab_files').insert({
       project_id: selected, uploaded_by: userId, object_path: path, file_name: file.name,
-      mime_type: file.type || null, file_size: file.size,
+      mime_type: contentType, file_size: file.size,
     })
     setUploading(false)
     if (recordError) {
@@ -82,7 +85,11 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     if (!supabase) return
     const { data, error: signedError } = await supabase.storage.from('collab-files').createSignedUrl(file.object_path, 60)
     if (signedError || !data?.signedUrl) { setError(signedError?.message || 'Could not create a secure download link.'); return }
-    window.open(data.signedUrl, '_blank', 'noopener,noreferrer')
+    const link = document.createElement('a')
+    link.href = data.signedUrl
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    link.click()
   }
 
   useEffect(() => { void loadProjects() }, [loadProjects])
