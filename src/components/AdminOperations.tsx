@@ -4,13 +4,13 @@ import { supabase } from '../lib/supabase'
 
 type ProfileRow={id:string;username:string|null;display_name:string|null;role:string;created_at:string}
 type AuditRow={id:number;actor_id:string|null;event_type:string;entity_type:string;entity_id:string|null;summary:string;details:Record<string,unknown>;created_at:string}
-type Counts={members:number;creators:number;moderators:number;admins:number;published:number;review:number;contests:number;events:number}
+type Counts={members:number;creators:number;moderators:number;admins:number;published:number;review:number;contests:number;events:number;copyrightPending:number;copyrightReviewing:number;agreementsPending:number}
 
 export default function AdminOperations({userId}:{userId:string}){
  const [role,setRole]=useState<string|null>(null)
  const [profiles,setProfiles]=useState<ProfileRow[]>([])
  const [events,setEvents]=useState<AuditRow[]>([])
- const [counts,setCounts]=useState<Counts>({members:0,creators:0,moderators:0,admins:0,published:0,review:0,contests:0,events:0})
+ const [counts,setCounts]=useState<Counts>({members:0,creators:0,moderators:0,admins:0,published:0,review:0,contests:0,events:0,copyrightPending:0,copyrightReviewing:0,agreementsPending:0})
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
  const [updated,setUpdated]=useState<Date|null>(null)
@@ -28,7 +28,7 @@ export default function AdminOperations({userId}:{userId:string}){
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','published'),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','under_review'),
    client.from('challenge_contests').select('id',{count:'exact',head:true}),
-   client.from('platform_audit_events').select('id,actor_id,event_type,entity_type,entity_id,summary,details,created_at').order('created_at',{ascending:false}).limit(25)
+   client.from('platform_audit_events').select('id,actor_id,event_type,entity_type,entity_id,summary,details,created_at').order('created_at',{ascending:false}).limit(25),\n   client.from('copyright_reports').select('id',{count:'exact',head:true}).eq('status','pending'),\n   client.from('copyright_reports').select('id',{count:'exact',head:true}).eq('status','reviewing'),\n   client.from('collab_agreements').select('id',{count:'exact',head:true}).eq('all_parties_approved',false)
   ])
   if(people.error) setError('Member directory is not available to this staff role.')
   else{
@@ -43,7 +43,7 @@ export default function AdminOperations({userId}:{userId:string}){
   }
   if(audit.error) setError('Audit history is currently unavailable; other permitted summaries may still be shown.')
   else {const rows=(audit.data??[]) as AuditRow[];setEvents(rows);setCounts(v=>({...v,events:rows.length}))}
-  setCounts(v=>({...v,published:live.count??0,review:review.count??0,contests:contests.count??0}))
+  setCounts(v=>({...v,published:live.count??0,review:review.count??0,contests:contests.count??0,copyrightPending:audit[5].count??0,copyrightReviewing:audit[6].count??0,agreementsPending:audit[7].count??0}))
   setUpdated(new Date());setLoading(false)
  },[userId])
  useEffect(()=>{void load()},[load])
@@ -54,7 +54,7 @@ export default function AdminOperations({userId}:{userId:string}){
   <header className="adminops-hero"><div className="eyebrow"><ShieldCheck size={13}/> PLATFORM CONTROL</div><h1>Admin <em>Operations.</em></h1><p>One view for platform health, creator activity, moderation workload and a traceable record of important status changes.</p><div className="adminops-hero-bottom"><span><BadgeCheck size={14}/> Verified staff role: {role}</span><span>{updated?'Updated '+updated.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Live account records'}</span></div></header>
   {error&&<div className="adminops-error"><AlertCircle size={14}/>{error}</div>}
   <div className="adminops-heading"><div><div className="eyebrow muted-eyebrow">PLATFORM SNAPSHOT</div><h2>Operations overview</h2></div><button className="outline-small" onClick={()=>void load()}><RefreshCw size={13}/> Refresh</button></div>
-  <div className="adminops-metrics">{metric('Registered members',counts.members,Users)}{metric('Creators',counts.creators,Music2)}{metric('Published releases',counts.published,BadgeCheck)}{metric('Awaiting review',counts.review,Clock3)}{metric('Staff admins',counts.admins,ShieldCheck)}{metric('Moderators',counts.moderators,ClipboardList)}{metric('Challenges',counts.contests,Trophy)}{metric('Recent audit events',counts.events,Activity)}</div>
+  <div className="adminops-metrics">{metric('Registered members',counts.members,Users)}{metric('Creators',counts.creators,Music2)}{metric('Published releases',counts.published,BadgeCheck)}{metric('Awaiting review',counts.review,Clock3)}{metric('Staff admins',counts.admins,ShieldCheck)}{metric('Moderators',counts.moderators,ClipboardList)}{metric('Challenges',counts.contests,Trophy)}{metric('Recent audit events',counts.events,Activity)}{metric('Copyright reports pending',counts.copyrightPending,AlertCircle)}{metric('Copyright reports reviewing',counts.copyrightReviewing,Clock3)}{metric('Collab agreements awaiting approval',counts.agreementsPending,ClipboardList)}</div>
   <div className="adminops-columns">
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Recently joined</h3></div><Users size={17}/></div>
     {profiles.length?profiles.map(person=><div className="adminops-person" key={person.id}><div className="adminops-avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</div><div><strong>{person.display_name||person.username||'SONIQRA member'}</strong><small>@{person.username||'username-not-set'} · {new Date(person.created_at).toLocaleDateString()}</small></div><span className={'adminops-role role-'+person.role}>{person.role}</span></div>):<p className="adminops-empty">No member records available.</p>}
