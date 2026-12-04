@@ -77,3 +77,8 @@ Live site: https://bituponrajbongshi04-del.github.io/soniqra-music-marketplace/
 ## Fresh project migration setup
 
 Apply all files in `supabase/migrations` in filename order to a fresh Supabase project. The connected production project also contains live changes; migration files should be kept in sync with those changes.
+
+
+## Creator Growth Studio
+
+The Growth Studio summarizes a creator's own catalogue, published genres, paid INR purchases, average verified sale value, top releases, and collaboration application outcomes. It intentionally does not fabricate plays, impressions, reach, conversion rates, or audience demographics; recommendations are transparent rule-based suggestions based on records currently available to the account. Revenue metrics include only purchases marked paid by the trusted payment workflow.
