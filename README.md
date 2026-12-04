@@ -10,6 +10,7 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 - Live published-track catalogue, creator names, audio previews and per-license pricing.
 - Local cart with selected license and price snapshots. Checkout is intentionally disabled until a verified payment provider is configured.
 - Creator studio for profile editing, cover/preview/master uploads, license pricing and track review submissions.
+- Private AI-generated music screening for original masters through a server-side detector function; flagged, pending, failed or unconfigured scans remain private drafts and cannot enter moderation.
 - Private master-audio storage with creator ownership restrictions; separate public preview and cover buckets.
 - Moderator/admin track review with role-gated database permissions.
 - In-app Terms of Service, Privacy Notice and Copyright/Licensing policy pages; these are beta policy drafts requiring legal review before commercial launch.
@@ -32,6 +33,7 @@ SONIQRA is a creator-first marketplace for beats, songs, albums, samples and sou
 
 ## Not yet production-enabled
 
+- **AI screening provider:** the screening workflow is implemented, but the external detector API key is not configured yet. New uploads remain private until a detector is configured and tested.
 - **Payments and refunds:** no payment provider is connected. No buyer can be charged, and no purchase is marked paid from the browser.
 - **Automated license delivery:** signed, expiring download entitlements must be issued only after a verified payment webhook.
 - **Creator payouts:** requires a payout provider, KYC/compliance setup, reconciliation and explicit payout approval.
