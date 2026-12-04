@@ -16,7 +16,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell, ChartNoAxesCombined,
   ChevronDown, CircleHelp, Heart, LayoutDashboard, Trophy,
-  Menu, Mic2, Play, Search, ShoppingBag, Settings2,
+  Menu, Mic2, Play, Search, ShoppingBag, Settings2, Volume2,
   SlidersHorizontal, Sparkles, Store, Users, ShieldCheck, Flag
 } from 'lucide-react'
 
@@ -62,7 +62,7 @@ const navItems = [
   { label: 'Growth Studio', icon: ChartNoAxesCombined },
 ]
 
-function App() {
+function formatAudioTime(value: number) {\n  if (!Number.isFinite(value) || value < 0) return '0:00'\n  const minutes = Math.floor(value / 60)\n  const seconds = Math.floor(value % 60)\n  return minutes + ':' + String(seconds).padStart(2, '0')\n}\n\nfunction App() {
   const [activeNav, setActiveNav] = useState(() => window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
@@ -78,6 +78,10 @@ function App() {
   const [genre, setGenre] = useState('All sounds')
   const [search, setSearch] = useState('')
   const [playing, setPlaying] = useState<string | number | null>(null)
+  const [activeTrack, setActiveTrack] = useState<Track | null>(null)
+  const [playbackTime, setPlaybackTime] = useState(0)
+  const [playbackDuration, setPlaybackDuration] = useState(0)
+  const [playbackVolume, setPlaybackVolume] = useState(0.85)
   const [saved, setSaved] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:saved') || '[]') as Array<string | number> } catch { return [] } })
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
@@ -227,7 +231,15 @@ function App() {
     audioRef.current?.pause()
     const audio = new Audio(track.previewUrl)
     audioRef.current = audio
-    audio.onended = () => setPlaying(null)
+    audio.volume = playbackVolume
+    audio.preload = 'metadata'
+    audio.ontimeupdate = () => setPlaybackTime(audio.currentTime)
+    audio.onloadedmetadata = () => setPlaybackDuration(Number.isFinite(audio.duration) ? audio.duration : 0)
+    audio.onended = () => { setPlaying(null); setPlaybackTime(0) }
+    audio.onerror = () => { setPlaying(null); setCatalogueMessage('This preview could not be played. Please try again later.') }
+    setActiveTrack(track)
+    setPlaybackTime(0)
+    setPlaybackDuration(0)
     setPlaying(track.id)
     void audio.play().catch(() => { setPlaying(null); setCatalogueMessage('This preview could not be played. Please try again later.') })
   }
@@ -342,6 +354,17 @@ function App() {
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><button type="button" onClick={() => setLegalSection('terms')}>Terms</button><button type="button" onClick={() => setLegalSection('privacy')}>Privacy</button><button type="button" onClick={() => setLegalSection('copyright')}>Copyright</button></span></footer>
       </main>
 
+      {activeTrack && <section className="soniqra-now-playing" aria-label="Audio preview player">
+        <div className="soniqra-now-track"><img src={activeTrack.image} alt="" /><div><strong>{activeTrack.title}</strong><span>{activeTrack.producer} · PREVIEW</span></div></div>
+        <div className="soniqra-now-controls">
+          <button type="button" className="soniqra-now-play" onClick={() => { const audio = audioRef.current; if (!audio) return; if (audio.paused) { void audio.play().then(() => setPlaying(activeTrack.id)).catch(() => setCatalogueMessage('This preview could not be played. Please try again later.')) } else { audio.pause(); setPlaying(null) } }} aria-label={playing === activeTrack.id ? 'Pause preview' : 'Resume preview'}>{playing === activeTrack.id ? <AudioLines size={17}/> : <Play size={16} fill="currentColor"/>}</button>
+          <span className="soniqra-time">{formatAudioTime(playbackTime)}</span>
+          <input className="soniqra-seek" type="range" min="0" max={playbackDuration || 100} step="0.1" value={Math.min(playbackTime, playbackDuration || 100)} onChange={event => { const value = Number(event.target.value); if (audioRef.current) { audioRef.current.currentTime = value; setPlaybackTime(value) } }} aria-label="Seek audio preview" />
+          <span className="soniqra-time">{formatAudioTime(playbackDuration)}</span>
+        </div>
+        <div className="soniqra-now-volume"><Volume2 size={15}/><input type="range" min="0" max="1" step="0.05" value={playbackVolume} onChange={event => { const value = Number(event.target.value); setPlaybackVolume(value); if (audioRef.current) audioRef.current.volume = value }} aria-label="Preview volume"/></div>
+        <button type="button" className="soniqra-now-close" onClick={() => { audioRef.current?.pause(); audioRef.current = null; setPlaying(null); setActiveTrack(null); setPlaybackTime(0); setPlaybackDuration(0) }} aria-label="Close player">×</button>
+      </section>}
       {legalSection && <LegalModal section={legalSection} onClose={() => setLegalSection(null)} />}
       {reportTrack && userId && <CopyrightReportModal trackId={reportTrack.id} trackTitle={reportTrack.title} userId={userId} onClose={() => setReportTrack(null)} />}
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => setUserEmail(null)} passwordRecovery={passwordRecovery} onPasswordUpdated={() => { setPasswordRecovery(false); setAuthOpen(false); window.history.replaceState({}, document.title, window.location.pathname) }} />}
