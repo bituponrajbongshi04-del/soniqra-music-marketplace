@@ -219,6 +219,7 @@ function App() {
               <button className={showFilters ? 'filter-button filter-active' : 'filter-button'} onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={15} /> Filters</button>
             </div>
             {showFilters && <div className="filter-panel"><label>Sort by<select value={sortBy} onChange={event => setSortBy(event.target.value)}><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="tempo">Tempo</option></select></label><label>Tempo<select value={tempoRange} onChange={event => setTempoRange(event.target.value)}><option value="any">Any BPM</option><option value="slow">Slow · 30–100</option><option value="mid">Mid · 101–130</option><option value="fast">Fast · 131+</option></select></label></div>
+            {catalogueMessage && <div className="market-notice" role="status">{catalogueMessage}</div>}
             <div className="track-grid">
               {filtered.map(track => <article className="track-card" key={track.id}>
                 <div className="track-cover" style={{ backgroundImage: `linear-gradient(180deg,rgba(5,5,12,.02),rgba(5,5,12,.55)),url(${track.image})` }}>
