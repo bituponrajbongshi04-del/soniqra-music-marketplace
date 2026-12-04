@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import AuthModal from './components/AuthModal'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell,
   ChevronDown, CircleHelp, Disc3, Heart, LayoutDashboard,
@@ -7,7 +9,7 @@ import {
 } from 'lucide-react'
 
 type Track = {
-  id: number
+  id: string | number
   title: string
   producer: string
   genre: string
@@ -16,9 +18,10 @@ type Track = {
   price: number
   image: string
   tag: string
+  previewUrl?: string | null
 }
 
-const tracks: Track[] = [
+const demoTracks: Track[] = [
   { id: 1, title: 'MIDNIGHT RUN', producer: 'prod. by kxro', genre: 'Trap', bpm: 142, key: 'F min', price: 29, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85', tag: 'TRENDING' },
   { id: 2, title: 'NEON HEARTS', producer: 'Luca Saint', genre: 'R&B', bpm: 94, key: 'C min', price: 35, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=-25', tag: 'NEW DROP' },
   { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: 136, key: 'D min', price: 25, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'HOT' },
@@ -37,6 +40,11 @@ const navItems = [
 
 function App() {
   const [activeNav, setActiveNav] = useState('Discover')
+  const [marketTracks, setMarketTracks] = useState<Track[]>(demoTracks)
+  const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [catalogueMessage, setCatalogueMessage] = useState('')
+  const audioRef = useRef<HTMLAudioElement | null>(null)
   const [genre, setGenre] = useState('All sounds')
   const [search, setSearch] = useState('')
   const [playing, setPlaying] = useState<number | null>(null)
@@ -46,15 +54,63 @@ function App() {
   const [showUpload, setShowUpload] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
 
-  const filtered = useMemo(() => tracks.filter(track => {
+  useEffect(() => {
+    if (!supabase) return
+    let alive = true
+    const loadMarketplace = async () => {
+      const { data, error } = await supabase
+        .from('tracks')
+        .select('id,title,genre,bpm,musical_key,preview_path,cover_path,profiles(display_name,username),track_licenses(price_cents,tier,is_available)')
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+        .limit(24)
+      if (!alive) return
+      if (error) { setCatalogueMessage('Could not load the live catalogue. Please refresh in a moment.'); return }
+      const rows = (data ?? []) as Array<Record<string, unknown>>
+      const liveTracks: Track[] = rows.map((row, index) => {
+        const profileValue = row.profiles as { display_name?: string; username?: string } | null
+        const licenses = (row.track_licenses ?? []) as Array<{ price_cents?: number; is_available?: boolean }>
+        const availablePrices = licenses.filter(license => license.is_available !== false && typeof license.price_cents === 'number')
+        const coverPath = typeof row.cover_path === 'string' ? row.cover_path : ''
+        const previewPath = typeof row.preview_path === 'string' ? row.preview_path : ''
+        return {
+          id: String(row.id), title: String(row.title ?? 'Untitled sound'),
+          producer: profileValue?.display_name || profileValue?.username || 'Independent creator',
+          genre: String(row.genre ?? 'Other'), bpm: Number(row.bpm ?? 0),
+          key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices.map(item => (item.price_cents ?? 0) / 100)) : 0,
+          image: coverPath.startsWith('http') ? coverPath : demoTracks[index % demoTracks.length].image,
+          tag: index === 0 ? 'LATEST DROP' : 'CREATOR UPLOAD',
+          previewUrl: previewPath.startsWith('http') ? previewPath : null,
+        }
+      })
+      setMarketTracks(liveTracks)
+      setCatalogueMessage(liveTracks.length ? '' : 'No published sounds yet. Be the first creator to upload.')
+    }
+    void supabase.auth.getSession().then(({ data }) => { if (alive) setUserEmail(data.session?.user.email ?? null) })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setUserEmail(session?.user.email ?? null))
+    void loadMarketplace()
+    return () => { alive = false; listener.subscription.unsubscribe(); audioRef.current?.pause() }
+  }, [])
+
+  const filtered = useMemo(() => marketTracks.filter(track => {
     const matchesGenre = genre === 'All sounds' || track.genre === genre
     const q = search.toLowerCase()
     const matchesSearch = !q || [track.title, track.producer, track.genre].some(value => value.toLowerCase().includes(q))
     return matchesGenre && matchesSearch
   }), [genre, search])
 
-  const toggleSaved = (id: number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
-  const addToCart = (id: number) => setCart(current => current.includes(id) ? current : [...current, id])
+  const toggleSaved = (id: string | number) => setSaved(current => current.includes(id) ? current.filter(item => item !== id) : [...current, id])
+  const addToCart = (id: string | number) => setCart(current => current.includes(id) ? current : [...current, id])
+  const togglePreview = (track: Track) => {
+    if (!track.previewUrl) { setCatalogueMessage('A preview is not available for this sound yet.'); return }
+    if (playing === track.id) { audioRef.current?.pause(); setPlaying(null); return }
+    audioRef.current?.pause()
+    const audio = new Audio(track.previewUrl)
+    audioRef.current = audio
+    audio.onended = () => setPlaying(null)
+    setPlaying(track.id)
+    void audio.play().catch(() => { setPlaying(null); setCatalogueMessage('This preview could not be played. Please try again later.') })
+  }
 
   return (
     <div className="app-shell">
@@ -85,10 +141,10 @@ function App() {
             <p>Launch your own creator storefront and grow your sound.</p>
             <button onClick={() => setActiveNav('Plans')}>Explore SONIQRA Pro <ArrowRight size={14} /></button>
           </div>
-          <button className="nav-link"><CircleHelp size={18} /><span>Help center</span></button>
+          <button className="nav-link" onClick={() => setAuthOpen(true)}><CircleHelp size={18} /><span>{userEmail ? 'Account settings' : 'Sign in / Sign up'}</span></button>
           <button className="nav-link"><Settings2 size={18} /><span>Settings</span></button>
           <div className="profile-mini">
-            <div className="avatar">IZ</div><div><strong>Iced Zeno</strong><small>Creator account</small></div><ChevronDown size={15} />
+            <div className="avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><div><strong>{userEmail || 'Iced Zeno'}</strong><small>{userEmail ? 'Signed-in account' : 'Preview profile'}</small></div><ChevronDown size={15} />
           </div>
         </div>
       </aside>
@@ -103,7 +159,7 @@ function App() {
             <label className="top-search"><Search size={17} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /><kbd>⌘ K</kbd></label>
             <button className="icon-button notification-btn" aria-label="Notifications"><Bell size={18} /><i /></button>
             <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{cart.length}</b></button>
-            <button className="user-pill"><div className="avatar small-avatar">IZ</div><ChevronDown size={14} /></button>
+            <button className="user-pill" onClick={() => setAuthOpen(true)} aria-label="Account"><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
           </div>
         </header>
 
@@ -150,15 +206,15 @@ function App() {
               {filtered.map(track => <article className="track-card" key={track.id}>
                 <div className="track-cover" style={{ backgroundImage: `linear-gradient(180deg,rgba(5,5,12,.02),rgba(5,5,12,.55)),url(${track.image})` }}>
                   <span className="track-tag">{track.tag}</span>
-                  <button className={playing === track.id ? 'play-cover playing' : 'play-cover'} onClick={() => setPlaying(playing === track.id ? null : track.id)} aria-label={playing === track.id ? 'Pause preview' : 'Play preview'}>{playing === track.id ? <AudioLines size={20} /> : <Play size={19} fill="currentColor" />}</button>
+                  <button className={playing === track.id ? 'play-cover playing' : 'play-cover'} onClick={() => togglePreview(track)} aria-label={playing === track.id ? 'Pause preview' : 'Play preview'} title={track.previewUrl ? 'Play audio preview' : 'Preview not uploaded yet'}>{playing === track.id ? <AudioLines size={20} /> : <Play size={19} fill="currentColor" />}</button>
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={() => toggleSaved(track.id)} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
-                  <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : '0:30 PREVIEW'}</span>
+                  <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : track.previewUrl ? 'AUDIO PREVIEW' : 'PREVIEW PENDING'}</span>
                 </div>
                 <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p>{track.producer} <BadgeCheck size={12} /></p></div><strong>${track.price}<small>+</small></strong></div>
                   <div className="track-meta"><span>{track.genre}</span><span>{track.bpm} BPM</span><span>{track.key}</span><button onClick={() => addToCart(track.id)}>{cart.includes(track.id) ? 'Added ✓' : 'License'}</button></div>
                 </div>
               </article>)}
-              {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>No sounds found</strong><span>Try another search or genre.</span><button onClick={() => { setSearch(''); setGenre('All sounds') }}>Clear filters</button></div>}
+              {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{catalogueMessage || 'No sounds found'}</strong><span>{isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds') }}>Clear filters</button></div>}
             </div>
           </section>
         </> : activeNav === 'Collab Exchange' ? <section className="placeholder-page">
@@ -171,6 +227,7 @@ function App() {
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href="#terms">Terms</a><a href="#privacy">Privacy</a><a href="#copyright">Copyright</a></span></footer>
       </main>
 
+      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => setUserEmail(null)} />}
       {showUpload && <div className="modal-backdrop" onClick={() => setShowUpload(false)}><div className="upload-modal" onClick={e => e.stopPropagation()}><button className="modal-close" onClick={() => setShowUpload(false)}><X size={19} /></button><div className="modal-icon"><UploadCloud size={23} /></div><h2>Start creating together.</h2><p>Creator posting and file sharing will be enabled when accounts and private storage are connected.</p><button className="primary-btn full-btn" onClick={() => setShowUpload(false)}>Got it</button></div></div>}
     </div>
   )
