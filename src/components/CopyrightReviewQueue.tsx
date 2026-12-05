@@ -58,14 +58,17 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
     const nextStatus = status[report.id] || report.status
     const nextNotes = (notes[report.id] ?? '').trim()
     if (['resolved', 'rejected'].includes(nextStatus) && nextNotes.length < 10) { setBusyId(null); setError('Add at least 10 characters of internal notes before resolving or rejecting a case.'); return }
-    const { error: updateError } = await supabase.from('copyright_reports').update({
-      status: nextStatus, review_notes: notes[report.id]?.trim() || null,
-      reviewed_by: userId, reviewed_at: new Date().toISOString(),
-    }).eq('id', report.id)
-    setBusyId(null)
-    if (updateError) { setError(updateError.message); return }
-    setNotice('Copyright report updated.')
-    await load()
+    try {
+      const { error: updateError } = await supabase.from('copyright_reports').update({
+        status: nextStatus, review_notes: nextNotes || null,
+        reviewed_by: userId, reviewed_at: new Date().toISOString(),
+      }).eq('id', report.id)
+      if (updateError) { setError(updateError.message); return }
+      setNotice('Copyright report updated.')
+      await load()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while saving the copyright case.')
+    } finally { setBusyId(null) }
   }
 
   return <section className="copyright-queue">
