@@ -167,7 +167,7 @@ function App() {
   }, [refreshKey])
 
   // Restore the same authenticated session for every account role after reload.
-  // Supabase stores the refreshable session in localStorage and refreshes tokens automatically.
+  // Supabase stores a refreshable session in this tab's sessionStorage and refreshes tokens automatically.
   useEffect(() => {
     if (!supabase) return
     let alive = true
