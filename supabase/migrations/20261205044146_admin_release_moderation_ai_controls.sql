@@ -111,7 +111,11 @@ returns trigger language plpgsql set search_path=''
 as $$
 declare v_controls jsonb; v_status_transition boolean:=false;
 begin
-  if auth.uid() is null or new.status<>'published'::public.track_status then return new; end if;
+  if auth.uid() is null then return new; end if;
+  if tg_op='INSERT' and new.status is distinct from 'draft'::public.track_status then
+    raise exception 'New releases must be created as private drafts before using the release submission flow' using errcode='23514';
+  end if;
+  if new.status<>'published'::public.track_status then return new; end if;
   if tg_op='INSERT' then v_status_transition:=true; else v_status_transition:=old.status is distinct from 'published'::public.track_status; end if;
   if v_status_transition then
     v_controls:=app_private.current_release_controls();
