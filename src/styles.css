@@ -854,3 +854,13 @@ select:focus-visible {
 .copyright-queue-filters input{width:100%;min-height:36px;border:1px solid #ffffff19;border-radius:7px;background:#171622;color:#f4f1ff;padding:9px;font:10px 'DM Sans'}
 .copyright-queue-filters>span{font-size:9px;color:#9692a5;padding:0 2px 10px;white-space:nowrap}
 @media(max-width:760px){.copyright-queue-filters{grid-template-columns:1fr}.copyright-queue-filters>span{padding:0}}
+
+
+/* Moderator AI advisory and copyright case ownership */
+.moderation-ai-panel{display:grid;gap:6px;margin:12px 0;padding:11px 12px;border:1px solid #a991ff2b;border-radius:9px;background:#171523;color:#d9d3e8}
+.moderation-ai-panel>strong{font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:#c9baff}
+.moderation-ai-status{display:inline-flex;width:max-content;max-width:100%;padding:5px 8px;border-radius:6px;font-size:9px;font-weight:700;text-transform:uppercase;background:#ffffff0c;color:#d8d2e7}
+.moderation-ai-clear{color:#a7dfbd;background:#2a8d501c}.moderation-ai-flagged{color:#f2c17d;background:#c889301c}.moderation-ai-error,.moderation-ai-legacy_unscanned{color:#c9c4d6;background:#ffffff0c}.moderation-ai-pending{color:#bba9ff;background:#8064df20}
+.moderation-ai-panel small{font-size:9px;line-height:1.5;color:#9c96ad}
+.copyright-self-review-note{padding:9px 10px;border:1px solid #c28d3b44;border-radius:7px;background:#a66e1814;color:#e5c58e;font-size:9px;line-height:1.55}
+.copyright-report-card select:disabled,.copyright-report-card textarea:disabled{opacity:.55;cursor:not-allowed}
