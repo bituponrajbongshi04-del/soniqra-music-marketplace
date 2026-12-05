@@ -79,24 +79,30 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     event.preventDefault()
     if (!supabase || !selected || !isOwner || milestoneTitle.trim().length < 3) return
     setBusy(true); setError('')
-    const { error: insertError } = await supabase.from('collab_milestones').insert({
-      project_id: selected, created_by: userId, title: milestoneTitle.trim(),
-      description: milestoneDescription.trim(),
-      due_at: milestoneDue ? new Date(milestoneDue + 'T23:59:59').toISOString() : null,
-    })
-    setBusy(false)
-    if (insertError) { setError(insertError.message); return }
-    setMilestoneTitle(''); setMilestoneDescription(''); setMilestoneDue('')
-    await loadMilestones()
+    try {
+      const { error: insertError } = await supabase.from('collab_milestones').insert({
+        project_id: selected, created_by: userId, title: milestoneTitle.trim(),
+        description: milestoneDescription.trim(),
+        due_at: milestoneDue ? new Date(milestoneDue + 'T23:59:59').toISOString() : null,
+      })
+      if (insertError) { setError(insertError.message); return }
+      setMilestoneTitle(''); setMilestoneDescription(''); setMilestoneDue('')
+      await loadMilestones()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while creating the milestone.')
+    } finally { setBusy(false) }
   }
 
   const updateMilestone = async (milestone: Milestone, status: Milestone['status']) => {
     if (!supabase || milestone.status === status) return
     setBusy(true); setError('')
-    const { error: updateError } = await supabase.from('collab_milestones').update({ status }).eq('id', milestone.id)
-    setBusy(false)
-    if (updateError) { setError(updateError.message); return }
-    await loadMilestones()
+    try {
+      const { error: updateError } = await supabase.from('collab_milestones').update({ status }).eq('id', milestone.id)
+      if (updateError) { setError(updateError.message); return }
+      await loadMilestones()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while updating the milestone.')
+    } finally { setBusy(false) }
   }
 
   const uploadFile = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -147,11 +153,14 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     event.preventDefault()
     if (!supabase || !selected || !draft.trim()) return
     setBusy(true); setError('')
-    const { error: sendError } = await supabase.from('collab_messages').insert({ project_id: selected, sender_id: userId, body: draft.trim() })
-    setBusy(false)
-    if (sendError) { setError(sendError.message); return }
-    setDraft('')
-    await loadMessages()
+    try {
+      const { error: sendError } = await supabase.from('collab_messages').insert({ project_id: selected, sender_id: userId, body: draft.trim() })
+      if (sendError) { setError(sendError.message); return }
+      setDraft('')
+      await loadMessages()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while sending your message.')
+    } finally { setBusy(false) }
   }
 
   if (loading) return <section className="agreement-workspace"><div className="agreement-loading"><LoaderCircle className="spin" size={17} /> Loading private workspaces…</div></section>
