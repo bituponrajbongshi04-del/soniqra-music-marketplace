@@ -99,12 +99,16 @@ export default function AdminOperations({userId,onNavigate}:Props){
   if(!nextRole||nextRole===person.role||!['listener','creator','moderator'].includes(nextRole))return
   if(!window.confirm('Change '+(person.display_name||person.username||'this member')+' from '+person.role+' to '+nextRole+'? This will immediately change their SONIQRA workspace access.'))return
   setBusyRoleId(person.id);setError('');setNotice('')
-  const {error:roleError}=await supabase.rpc('admin_set_member_role',{p_user_id:person.id,p_role:nextRole})
-  setBusyRoleId(null)
-  if(roleError){setError(roleError.message||'Could not update this member role.');setRoleDrafts(current=>({...current,[person.id]:person.role}));return}
-  setProfiles(current=>current.map(row=>row.id===person.id?{...row,role:nextRole}:row))
-  setNotice('Member role updated. The change was recorded in the platform audit trail.')
-  void load()
+  try {
+   const {error:roleError}=await supabase.rpc('admin_set_member_role',{p_user_id:person.id,p_role:nextRole})
+   if(roleError){setError(roleError.message||'Could not update this member role.');setRoleDrafts(current=>({...current,[person.id]:person.role}));return}
+   setProfiles(current=>current.map(row=>row.id===person.id?{...row,role:nextRole}:row))
+   setNotice('Member role updated. The change was recorded in the platform audit trail.')
+   void load()
+  } catch(cause) {
+   setError(cause instanceof Error?cause.message:'Network error while updating the member role.')
+   setRoleDrafts(current=>({...current,[person.id]:person.role}))
+  } finally {setBusyRoleId(null)}
  }
  const filteredProfiles=useMemo(()=>profiles.filter(person=>{
   const query=memberSearch.trim().toLowerCase()
