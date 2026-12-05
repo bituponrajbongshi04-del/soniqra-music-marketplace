@@ -31,6 +31,7 @@ export default function CollabAgreements({ userId }: { userId: string }) {
     if (!supabase) { setLoading(false); return }
     setLoading(true)
     setError('')
+    try {
     const { data: owned, error: ownedError } = await supabase
       .from('collab_projects').select('id,title,owner_id').eq('owner_id', userId)
     if (ownedError) { setError(ownedError.message); setLoading(false); return }
@@ -69,6 +70,11 @@ export default function CollabAgreements({ userId }: { userId: string }) {
       .map(project => ({ ...project, acceptedCount: acceptedForOwned.filter(item => item.project_id === project.id).length })))
     setAgreements(agreementRows)
     setLoading(false)
+    } catch (cause) {
+      setProjects([]); setAgreements([])
+      setError(cause instanceof Error ? cause.message : 'Network error while loading collaboration agreements.')
+      setLoading(false)
+    }
   }, [userId])
 
   useEffect(() => { void load() }, [load])
