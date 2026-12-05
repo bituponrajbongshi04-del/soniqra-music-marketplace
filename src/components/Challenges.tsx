@@ -21,6 +21,7 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
   const [statement, setStatement] = useState('')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [rules, setRules] = useState('Submit original work only. Do not use uncleared samples. One vote per account; creators cannot vote for their own entry.')
   const [genre, setGenre] = useState('Any')
   const [kind, setKind] = useState('beat_battle')
   const [startsAt, setStartsAt] = useState('')
@@ -78,16 +79,34 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
 
   const createContest = async (event: FormEvent) => {
     event.preventDefault()
-    if (!userId || !supabase) return
+    if (!userId) { onSignIn(); return }
+    if (!supabase) { setError('Challenge service is unavailable. Please try again later.'); return }
+    const start = new Date(startsAt)
+    const end = new Date(endsAt)
+    const voteEnd = new Date(votingEndsAt)
+    if (![start, end, voteEnd].every(value => Number.isFinite(value.getTime()))) { setError('Please enter all three valid challenge dates.'); return }
+    if (start >= end || end >= voteEnd) { setError('Date order must be: submission opens, submission closes, then voting closes.'); return }
+    if (title.trim().length < 4 || description.trim().length < 10) { setError('Add a title (at least 4 characters) and a clear brief (at least 10 characters).'); return }
     setBusy(true); setError(''); setNotice('')
-    const { error: createError } = await supabase.from('challenge_contests').insert({
-      title: title.trim(), description: description.trim(), genre, challenge_type: kind,
-      starts_at: new Date(startsAt).toISOString(), ends_at: new Date(endsAt).toISOString(),
-      voting_ends_at: new Date(votingEndsAt).toISOString(), status: 'draft', created_by: userId,
-    })
-    if (createError) setError('Could not create the challenge. Check the dates and required fields.')
-    else { setNotice('Challenge saved as a draft. Publish it from the moderation workflow when ready.'); setShowCreate(false); setTitle(''); setDescription(''); await load() }
-    setBusy(false)
+    try {
+      const { error: createError } = await supabase.from('challenge_contests').insert({
+        title: title.trim(), description: description.trim(), genre: genre.trim() || 'Any', challenge_type: kind,
+        starts_at: start.toISOString(), ends_at: end.toISOString(), voting_ends_at: voteEnd.toISOString(),
+        rules: rules.trim() || 'Submit original work only. Do not use uncleared samples. One vote per account; creators cannot vote for their own entry.',
+        status: 'draft', created_by: userId,
+      })
+      if (createError) {
+        console.error('SONIQRA challenge creation failed:', createError)
+        setError(`Challenge could not be saved: ${createError.message}`)
+      } else {
+        setNotice('Challenge saved as a draft. Open it when you are ready to accept entries.')
+        setShowCreate(false); setTitle(''); setDescription(''); setRules('Submit original work only. Do not use uncleared samples. One vote per account; creators cannot vote for their own entry.')
+        await load()
+      }
+    } catch (cause) {
+      console.error('SONIQRA challenge creation request failed:', cause)
+      setError(cause instanceof Error ? cause.message : 'Network error while creating the challenge. Please retry.')
+    } finally { setBusy(false) }
   }
 
   const changeContestStatus = async (contest: Contest, status: 'open' | 'voting' | 'completed' | 'cancelled') => {
@@ -128,7 +147,7 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
         <label>Submission opens<input type="datetime-local" required value={startsAt} onChange={e => setStartsAt(e.target.value)} /></label>
         <label>Submission closes<input type="datetime-local" required value={endsAt} onChange={e => setEndsAt(e.target.value)} /></label>
         <label>Voting closes<input type="datetime-local" required value={votingEndsAt} onChange={e => setVotingEndsAt(e.target.value)} /></label>
-      </div><label>Brief & rules<textarea required minLength={10} maxLength={1200} rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe the creative brief, allowed samples and submission requirements." /></label>
+      </div><label>Challenge brief<textarea required minLength={10} maxLength={1200} rows={3} value={description} onChange={e => setDescription(e.target.value)} placeholder="Describe the creative brief, allowed samples and submission requirements." /></label><label>Rules<textarea maxLength={2000} rows={2} value={rules} onChange={e => setRules(e.target.value)} placeholder="Original work only, voting rules, sample permissions…" /></label>
       <div className="challenge-form-actions"><button className="ghost-btn" type="button" onClick={() => setShowCreate(false)}>Cancel</button><button className="primary-btn" disabled={busy}>Save draft</button></div>
     </form>}
     {loading ? <div className="challenge-loading"><LoaderCircle className="spin" /> Loading challenges…</div> : contests.length === 0 ? <div className="challenge-empty"><Trophy size={30} /><strong>The arena is getting ready.</strong><span>No challenges have been published yet. Staff can create the first challenge draft.</span></div> :
