@@ -73,11 +73,14 @@ export default function CreatorMatchmaking({ userId, onSignIn }: { userId: strin
       skills: draft.skills, availability: draft.availability, collaboration_mode: draft.collaboration_mode,
       region: draft.region.trim(), is_discoverable: draft.is_discoverable,
     }
-    const { error: saveError } = await supabase.from('creator_discovery_profiles').upsert(payload, { onConflict: 'user_id' })
-    setSaving(false)
-    if (saveError) { setError(saveError.message); return }
-    setEditing(false); setNotice(draft.is_discoverable ? 'Your creator card is discoverable.' : 'Your creator card is saved privately.')
-    await load()
+    try {
+      const { error: saveError } = await supabase.from('creator_discovery_profiles').upsert(payload, { onConflict: 'user_id' })
+      if (saveError) { setError(saveError.message); return }
+      setEditing(false); setNotice(draft.is_discoverable ? 'Your creator card is discoverable.' : 'Your creator card is saved privately.')
+      await load()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while saving your creator card.')
+    } finally { setSaving(false) }
   }
 
   const listInput = (label: string, values: string[], options: string[], key: 'creator_roles'|'genres'|'languages') =>
