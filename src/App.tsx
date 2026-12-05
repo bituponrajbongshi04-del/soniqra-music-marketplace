@@ -114,9 +114,10 @@ function App() {
   const [selectedLicenses, setSelectedLicenses] = useState<Record<string, string>>({})
   const [mobileMenu, setMobileMenu] = useState(false)
   useEffect(() => {
-    if (userRole === 'admin' && !['Admin Operations', 'Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Admin Operations')
+    if (!userId && ['Admin Operations', 'Moderation'].includes(activeNav)) setActiveNav('Discover')
+    else if (userRole === 'admin' && !['Admin Operations', 'Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Admin Operations')
     else if (userRole === 'moderator' && !['Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Moderation')
-  }, [userRole, activeNav])
+  }, [userId, userRole, activeNav])
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
