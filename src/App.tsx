@@ -117,6 +117,7 @@ function App() {
     if (!userId && ['Admin Operations', 'Moderation'].includes(activeNav)) setActiveNav('Discover')
     else if (userRole === 'admin' && !['Admin Operations', 'Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Admin Operations')
     else if (userRole === 'moderator' && !['Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Moderation')
+    else if (userRole === 'listener' && ['My dashboard', 'Growth Studio', 'Rights Center'].includes(activeNav)) setActiveNav('Discover')
   }, [userId, userRole, activeNav])
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
@@ -315,7 +316,7 @@ function App() {
             ? [{ label: 'Challenges', icon: Trophy }, { label: 'Notifications', icon: Bell }, { label: 'Moderation', icon: ShieldCheck }, { label: 'Admin Operations', icon: Settings2 }]
             : userRole === 'moderator'
               ? [{ label: 'Challenges', icon: Trophy }, { label: 'Notifications', icon: Bell }, { label: 'Moderation', icon: ShieldCheck }]
-              : navItems).map(item => {
+              : navItems.filter(item => userRole === 'creator' || !['My dashboard', 'Growth Studio', 'Rights Center'].includes(item.label))).map(item => {
             const Icon = item.icon
             return <button key={item.label} className={`nav-link ${activeNav === item.label ? 'active' : ''}`} onClick={() => { setActiveNav(item.label); setMobileMenu(false) }}>
               <Icon size={18} /><span>{item.label}</span>{item.label === 'Collab Exchange' && <span className="nav-new">NEW</span>}
@@ -331,7 +332,7 @@ function App() {
           </nav>
         </>}
         <div className="sidebar-bottom">
-          {!['admin', 'moderator'].includes(userRole || '') && <div className="upgrade-card">
+          {!['admin', 'moderator', 'listener'].includes(userRole || '') && <div className="upgrade-card">
                       <div className="upgrade-icon"><Sparkles size={17} /></div>
                       <strong>Make it yours.</strong>
                       <p>Launch your own creator storefront and grow your sound.</p>
