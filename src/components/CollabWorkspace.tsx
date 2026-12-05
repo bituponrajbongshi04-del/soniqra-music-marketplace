@@ -31,6 +31,7 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
 
   const loadProjects = useCallback(async () => {
     if (!supabase) return
+    try {
     const [{ data: owned, error: ownedError }, { data: accepted, error: acceptedError }] = await Promise.all([
       supabase.from('collab_projects').select('id,title,owner_id').eq('owner_id', userId).in('status', ['open','in_progress','completed']),
       supabase.from('collab_applications').select('project_id').eq('applicant_id', userId).eq('status', 'accepted'),
@@ -46,6 +47,11 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
       setSelected(current => rows.some(row => row.id === current) ? current : rows[0]?.id ?? '')
     }
     setLoading(false)
+    } catch (cause) {
+      setProjects([]); setSelected('')
+      setError(cause instanceof Error ? cause.message : 'Network error while loading private project rooms.')
+      setLoading(false)
+    }
   }, [userId])
 
   const loadMessages = useCallback(async () => {
@@ -144,13 +150,17 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
 
   const downloadFile = async (file: ProjectFile) => {
     if (!supabase) return
-    const { data, error: signedError } = await supabase.storage.from('collab-files').createSignedUrl(file.object_path, 60)
-    if (signedError || !data?.signedUrl) { setError(signedError?.message || 'Could not create a secure download link.'); return }
-    const link = document.createElement('a')
-    link.href = data.signedUrl
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
-    link.click()
+    try {
+      const { data, error: signedError } = await supabase.storage.from('collab-files').createSignedUrl(file.object_path, 60)
+      if (signedError || !data?.signedUrl) { setError(signedError?.message || 'Could not create a secure download link.'); return }
+      const link = document.createElement('a')
+      link.href = data.signedUrl
+      link.target = '_blank'
+      link.rel = 'noopener noreferrer'
+      link.click()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while preparing the secure download.')
+    }
   }
 
   useEffect(() => { void loadProjects() }, [loadProjects])
