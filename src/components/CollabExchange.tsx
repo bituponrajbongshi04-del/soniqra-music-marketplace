@@ -36,9 +36,13 @@ export default function CollabExchange({ onSignIn }: { onSignIn: () => void }) {
 
   const loadProjects = useCallback(async () => {
     if (!supabase) return
-    const { data, error: queryError } = await supabase.from('collab_projects').select('id,title,description,looking_for,created_at,owner_id,profiles(display_name,username)').eq('status', 'open').order('created_at', { ascending: false }).limit(30)
-    if (queryError) setError(queryError.message)
-    else setProjects((data ?? []) as Project[])
+    try {
+      const { data, error: queryError } = await supabase.from('collab_projects').select('id,title,description,looking_for,created_at,owner_id,profiles(display_name,username)').eq('status', 'open').order('created_at', { ascending: false }).limit(30)
+      if (queryError) { setError(queryError.message); setProjects([]) }
+      else setProjects((data ?? []) as Project[])
+    } catch (cause) {
+      setProjects([]); setError(cause instanceof Error ? cause.message : 'Network error while loading collaboration opportunities.')
+    }
   }, [])
 
   const loadApplications = useCallback(async (ownerId: string) => {
@@ -91,14 +95,17 @@ export default function CollabExchange({ onSignIn }: { onSignIn: () => void }) {
     if (!supabase || !user) { onSignIn(); return }
     if (!title.trim() || !description.trim()) { setError('Add a title and a short project description.'); return }
     setBusyId('create'); setError(''); setNotice('')
-    const { error: insertError } = await supabase.from('collab_projects').insert({
-      owner_id: user.id, title: title.trim(), description: description.trim(),
-      looking_for: lookingFor.split(',').map(value => value.trim()).filter(Boolean), status: 'open',
-    })
-    setBusyId(null)
-    if (insertError) { setError(insertError.message); return }
-    setTitle(''); setDescription(''); setShowForm(false); setNotice('Your collaboration opportunity is now live.')
-    await loadProjects()
+    try {
+      const { error: insertError } = await supabase.from('collab_projects').insert({
+        owner_id: user.id, title: title.trim(), description: description.trim(),
+        looking_for: lookingFor.split(',').map(value => value.trim()).filter(Boolean), status: 'open',
+      })
+      if (insertError) { setError(insertError.message); return }
+      setTitle(''); setDescription(''); setShowForm(false); setNotice('Your collaboration opportunity is now live.')
+      await loadProjects()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while publishing the collaboration.')
+    } finally { setBusyId(null) }
   }
 
   const apply = async (project: Project) => {
@@ -107,23 +114,30 @@ export default function CollabExchange({ onSignIn }: { onSignIn: () => void }) {
     const message = (messages[project.id] ?? '').trim()
     if (message.length < 8) { setError('Write a short introduction (at least 8 characters) before applying.'); return }
     setBusyId(project.id); setError(''); setNotice('')
-    const { error: insertError } = await supabase.from('collab_applications').insert({ project_id: project.id, applicant_id: user.id, message })
-    setBusyId(null)
-    if (insertError) { setError(insertError.code === '23505' ? 'You have already applied to this opportunity.' : insertError.message); return }
-    setNotice('Application sent. The project owner can review it in their workspace.')
-    setMessages(current => ({ ...current, [project.id]: '' }))
-    await loadApplications(user.id)
+    try {
+      const { error: insertError } = await supabase.from('collab_applications').insert({ project_id: project.id, applicant_id: user.id, message })
+      if (insertError) { setError(insertError.code === '23505' ? 'You have already applied to this opportunity.' : insertError.message); return }
+      setNotice('Application sent. The project owner can review it in their workspace.')
+      setMessages(current => ({ ...current, [project.id]: '' }))
+      await loadApplications(user.id)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while sending your application.')
+    } finally { setBusyId(null) }
   }
 
   const reviewApplication = async (application: Application, decision: 'accepted' | 'declined') => {
     if (!supabase || !user) { onSignIn(); return }
     setBusyId('review:' + application.id); setError(''); setNotice('')
-    const { error: updateError } = await supabase.from('collab_applications')
-      .update({ status: decision }).eq('id', application.id).eq('status', 'pending')
-    setBusyId(null)
-    if (updateError) { setError(updateError.message); return }
-    setNotice(decision === 'accepted' ? 'Collaborator accepted. You can now move on to a written agreement.' : 'Application declined.')
-    await loadApplications(user.id)
+    try {
+      const { data, error: updateError } = await supabase.from('collab_applications')
+        .update({ status: decision }).eq('id', application.id).eq('status', 'pending').select('id').maybeSingle()
+      if (updateError) { setError(updateError.message); return }
+      if (!data) { setError('This application has already been reviewed. Refresh your inbox.'); return }
+      setNotice(decision === 'accepted' ? 'Collaborator accepted. You can now move on to a written agreement.' : 'Application declined.')
+      await loadApplications(user.id)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while reviewing this application.')
+    } finally { setBusyId(null) }
   }
 
   return <section className="collab-page">
