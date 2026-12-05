@@ -837,3 +837,12 @@ select:focus-visible {
 .adminops-shortcut:focus-visible,.adminops-filters input:focus-visible,.adminops-filters select:focus-visible{outline:2px solid #a88eff;outline-offset:2px}
 @media(max-width:900px){.adminops-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.adminops-workspaces{padding:14px}.adminops-shortcut-grid{grid-template-columns:1fr}.adminops-section-title{align-items:start;flex-direction:column}.adminops-directory-actions{align-items:flex-start;flex-direction:column}.adminops-filters{flex-direction:column}.adminops-filters select{width:100%}}
+
+.adminops-person-manage{flex-wrap:wrap}
+.adminops-role-editor{display:flex;align-items:center;gap:6px;margin-left:auto}
+.adminops-role-editor select{max-width:112px;padding:6px 7px;border:1px solid #ffffff18;border-radius:6px;background:#0c0c14;color:#d9d5e7;font:inherit;font-size:8px}
+.adminops-role-editor .outline-small{padding:6px 8px;font-size:8px}
+.adminops-role-editor .outline-small:disabled{opacity:.4;cursor:not-allowed}
+.adminops-protected-role{margin-left:auto;padding:5px 7px;border:1px solid #a88eff30;border-radius:5px;color:#bbaaff;font-size:7px;text-transform:uppercase;letter-spacing:.05em}
+.adminops-success{margin:9px 0;padding:9px 10px;border:1px solid #5fbd8d35;border-radius:7px;background:#5fbd8d0c;color:#a8e2bf;font-size:9px;line-height:1.6}
+@media(max-width:600px){.adminops-role-editor{width:100%;margin-left:38px}.adminops-role-editor select{flex:1;max-width:none}.adminops-person-manage{align-items:flex-start}}
