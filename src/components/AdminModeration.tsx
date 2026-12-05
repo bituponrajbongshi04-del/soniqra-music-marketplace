@@ -31,6 +31,7 @@ export default function AdminModeration({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     if (!supabase) { setLoading(false); return }
     setLoading(true); setError('')
+    try {
     const { data: profile, error: profileError } = await supabase
       .from('profiles').select('role').eq('id', userId).maybeSingle()
     if (profileError) { setError(profileError.message); setLoading(false); return }
@@ -63,6 +64,11 @@ export default function AdminModeration({ userId }: { userId: string }) {
       }
     } else setScreenings({})
     setLoading(false)
+    } catch (cause) {
+      setTracks([]); setScreenings({})
+      setError(cause instanceof Error ? cause.message : 'Network error while loading moderation.')
+      setLoading(false)
+    }
   }, [userId])
 
   useEffect(() => { void load() }, [load])
