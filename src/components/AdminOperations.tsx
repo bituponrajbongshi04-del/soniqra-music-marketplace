@@ -18,6 +18,9 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const [updated,setUpdated]=useState<Date|null>(null)
  const [memberSearch,setMemberSearch]=useState('')
  const [memberRole,setMemberRole]=useState('all')
+ const [roleDrafts,setRoleDrafts]=useState<Record<string,string>>({})
+ const [busyRoleId,setBusyRoleId]=useState<string|null>(null)
+ const [notice,setNotice]=useState('')
  const [auditType,setAuditType]=useState('all')
  const load=useCallback(async()=>{
   const client=supabase
@@ -44,12 +47,25 @@ export default function AdminOperations({userId,onNavigate}:Props){
   ])
   const failed=[people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins].filter(x=>x.error)
   if(failed.length) setError('Some live metrics could not be loaded. Check table permissions and refresh; available sections remain usable.')
-  if(!people.error)setProfiles((people.data??[]) as ProfileRow[])
+  if(!people.error){const rows=(people.data??[]) as ProfileRow[];setProfiles(rows);setRoleDrafts(Object.fromEntries(rows.map(person=>[person.id,person.role])))}
   if(!audit.error)setEvents((audit.data??[]) as AuditRow[])
   setCounts({members:all.count??0,creators:creators.count??0,moderators:mods.count??0,admins:admins.count??0,published:live.count??0,review:review.count??0,contests:contests.count??0,events:audit.error?0:(audit.data??[]).length,copyrightPending:copyrightPending.count??0,copyrightReviewing:copyrightReviewing.count??0,agreementsPending:agreementsPending.count??0})
   setUpdated(new Date());setLoading(false)
  },[userId])
  useEffect(()=>{void load()},[load])
+ const saveMemberRole=async(person:ProfileRow)=>{
+  if(!supabase)return
+  const nextRole=roleDrafts[person.id]
+  if(!nextRole||nextRole===person.role||!['listener','creator','moderator'].includes(nextRole))return
+  if(!window.confirm('Change '+(person.display_name||person.username||'this member')+' from '+person.role+' to '+nextRole+'? This will immediately change their SONIQRA workspace access.'))return
+  setBusyRoleId(person.id);setError('');setNotice('')
+  const {error:roleError}=await supabase.rpc('admin_set_member_role',{p_user_id:person.id,p_role:nextRole})
+  setBusyRoleId(null)
+  if(roleError){setError(roleError.message||'Could not update this member role.');setRoleDrafts(current=>({...current,[person.id]:person.role}));return}
+  setProfiles(current=>current.map(row=>row.id===person.id?{...row,role:nextRole}:row))
+  setNotice('Member role updated. The change was recorded in the platform audit trail.')
+  void load()
+ }
  const filteredProfiles=useMemo(()=>profiles.filter(person=>{
   const query=memberSearch.trim().toLowerCase()
   const matchesQuery=!query||[person.display_name,person.username,person.id].some(value=>(value??'').toLowerCase().includes(query))
@@ -82,9 +98,10 @@ export default function AdminOperations({userId,onNavigate}:Props){
   <div className="adminops-columns">
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Member management view</h3></div><Users size={17}/></div>
     <div className="adminops-filters"><label><Search size={14}/><input value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} placeholder="Search name, username or user ID"/></label><select value={memberRole} onChange={e=>setMemberRole(e.target.value)}><option value="all">All roles</option><option value="listener">Listeners</option><option value="creator">Creators</option><option value="moderator">Moderators</option><option value="admin">Admins</option></select></div>
+    {notice&&<div className="adminops-success">{notice}</div>}{error&&<div className="adminops-error"><AlertCircle size={13}/>{error}</div>}
     <div className="adminops-directory-actions"><span>{filteredProfiles.length} shown · {counts.members} total accounts</span><button className="outline-small" onClick={exportMembers} disabled={!filteredProfiles.length}><Download size={13}/> Export CSV</button></div>
-    {filteredProfiles.length?filteredProfiles.map(person=><div className="adminops-person" key={person.id}><div className="adminops-avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</div><div><strong>{person.display_name||person.username||'SONIQRA member'}</strong><small>@{person.username||'username-not-set'} · {new Date(person.created_at).toLocaleDateString()}</small></div><span className={'adminops-role role-'+person.role}>{person.role}</span></div>):<p className="adminops-empty">No matching members in the latest 100 accounts.</p>}
-    <p className="adminops-note">Search and export operate on the latest 100 profile records. Private emails, passwords and payment details are never exposed here. Account bans and role changes are not enabled until a dedicated server-side identity workflow is deployed.</p>
+    {filteredProfiles.length?filteredProfiles.map(person=><div className="adminops-person adminops-person-manage" key={person.id}><div className="adminops-avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</div><div><strong>{person.display_name||person.username||'SONIQRA member'}</strong><small>@{person.username||'username-not-set'} · {new Date(person.created_at).toLocaleDateString()}</small></div><span className={'adminops-role role-'+person.role}>{person.role}</span>{person.role==='admin'?<span className="adminops-protected-role">Protected</span>:<div className="adminops-role-editor"><select aria-label={'Role for '+(person.display_name||person.username||'member')} value={roleDrafts[person.id]||person.role} onChange={e=>setRoleDrafts(current=>({...current,[person.id]:e.target.value}))}><option value="listener">Listener</option><option value="creator">Creator</option><option value="moderator">Moderator</option></select><button className="outline-small" disabled={busyRoleId===person.id||(roleDrafts[person.id]||person.role)===person.role} onClick={()=>void saveMemberRole(person)}>{busyRoleId===person.id?<LoaderCircle className="spin" size={12}/>: 'Save'}</button></div>}</div>):<p className="adminops-empty">No matching members in the latest 100 accounts.</p>}
+    <p className="adminops-note">Search and export operate on the latest 100 profile records. Private emails, passwords and payment details are never exposed here. Role changes are available for Listener, Creator and Moderator accounts. Admin accounts are protected. Account suspension and bans still require a separate Auth administration service.</p>
    </article>
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">AUDIT TRAIL</div><h3>Recent platform events</h3></div><Activity size={17}/></div>
     <div className="adminops-filters"><label className="adminops-audit-filter">Filter events<select value={auditType} onChange={e=>setAuditType(e.target.value)}><option value="all">All event types</option><option value="track">Releases</option><option value="challenge">Challenges</option><option value="profile">Profiles</option><option value="copyright_report">Copyright reports</option><option value="collaboration">Collaborations</option></select></label></div>
