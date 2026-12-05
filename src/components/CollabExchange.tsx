@@ -47,6 +47,7 @@ export default function CollabExchange({ onSignIn }: { onSignIn: () => void }) {
 
   const loadApplications = useCallback(async (ownerId: string) => {
     if (!supabase) return
+    try {
     const { data: ownedProjects, error: projectsError } = await supabase
       .from('collab_projects').select('id').eq('owner_id', ownerId)
     if (projectsError) { setError(projectsError.message); return }
@@ -70,6 +71,10 @@ export default function CollabExchange({ onSignIn }: { onSignIn: () => void }) {
       .limit(100)
     if (sentError) { setError(sentError.message); return }
     setSentApplications((sent ?? []) as unknown as SentApplication[])
+    } catch (cause) {
+      setApplications([]); setSentApplications([])
+      setError(cause instanceof Error ? cause.message : 'Network error while loading collaboration applications.')
+    }
   }, [])
 
   useEffect(() => {
@@ -81,6 +86,10 @@ export default function CollabExchange({ onSignIn }: { onSignIn: () => void }) {
       setUser(auth.data.user)
       if (auth.data.user) await loadApplications(auth.data.user.id)
       if (alive) setLoading(false)
+    }).catch(cause => {
+      if (!alive) return
+      setError(cause instanceof Error ? cause.message : 'Could not initialize the collaboration workspace.')
+      setLoading(false)
     })
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
