@@ -904,3 +904,16 @@ select:focus-visible {
 .adminops-control-state.is-on{color:#74d6a0;background:rgba(45,190,112,.12);border:1px solid rgba(45,190,112,.25)}
 .adminops-control-state.is-off{color:#ffb86b;background:rgba(230,145,54,.12);border:1px solid rgba(230,145,54,.25)}
 @media(max-width:600px){.adminops-release-controls{padding:14px}.adminops-control-row{align-items:flex-start;flex-wrap:wrap}.adminops-control-row>div{flex-basis:calc(100% - 70px)}.adminops-control-row>button{margin-left:auto}}
+
+
+/* Creator scheduled release controls */
+.creator-schedule-box{display:grid;grid-template-columns:1fr;gap:12px;margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel,rgba(255,255,255,.025))}
+.creator-schedule-toggle{display:flex;align-items:flex-start;gap:11px;cursor:pointer}
+.creator-schedule-toggle input{width:17px;height:17px;margin-top:2px;accent-color:var(--accent,#a991ff)}
+.creator-schedule-toggle span{display:grid;gap:4px}
+.creator-schedule-toggle strong{font-size:13px;color:var(--text)}
+.creator-schedule-toggle small,.creator-schedule-date small{font-size:11px;line-height:1.5;color:var(--muted)}
+.creator-schedule-date{display:grid;gap:7px;max-width:420px;font-size:12px;font-weight:700;color:var(--text)}
+.creator-schedule-date input{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface,rgba(0,0,0,.12));color:var(--text);font:inherit;color-scheme:dark}
+.status-scheduled{color:#b9a8ff;background:rgba(169,145,255,.13);border:1px solid rgba(169,145,255,.28)}
+@media(max-width:600px){.creator-schedule-box{padding:13px}.creator-schedule-date{max-width:none}}
