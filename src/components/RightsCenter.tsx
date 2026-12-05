@@ -24,6 +24,7 @@ export default function RightsCenter({ userId, onSignIn }: { userId: string | nu
     let alive = true
     const load = async () => {
       setLoading(true); setError('')
+      try {
       const [trackResult, agreementResult] = await Promise.all([
         client.from('tracks').select('id,title,genre,status,created_at').eq('creator_id', userId).order('created_at', { ascending: false }).limit(100),
         client.from('collab_agreements')
@@ -37,6 +38,12 @@ export default function RightsCenter({ userId, onSignIn }: { userId: string | nu
         setAgreements((agreementResult.data ?? []) as unknown as Agreement[])
       }
       setLoading(false)
+      } catch (cause) {
+        if (!alive) return
+        setTracks([]); setAgreements([])
+        setError(cause instanceof Error ? cause.message : 'Network error while loading your rights records.')
+        setLoading(false)
+      }
     }
     void load()
     return () => { alive = false }
