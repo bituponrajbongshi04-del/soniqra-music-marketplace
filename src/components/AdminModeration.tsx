@@ -70,18 +70,22 @@ export default function AdminModeration({ userId }: { userId: string }) {
   const submitDecision = async (track: ReviewTrack, status: 'published' | 'rejected', reason: string | null) => {
     if (!supabase) return
     setBusyId(track.id); setError(''); setNotice('')
-    const { error: decisionError } = await supabase.rpc('moderate_track', {
-      p_track_id: track.id,
-      p_decision: status,
-      p_reason: reason,
-    })
-    setBusyId(null)
-    if (decisionError) { setError(decisionError.message); return false }
-    setNotice(status === 'published' ? 'Release approved and published.' : 'Release rejected. Your feedback is now visible in the creator studio.')
-    setTracks(current => current.filter(item => item.id !== track.id))
-    setRejectingTrack(null)
-    setRejectionReason('')
-    return true
+    try {
+      const { error: decisionError } = await supabase.rpc('moderate_track', {
+        p_track_id: track.id,
+        p_decision: status,
+        p_reason: reason,
+      })
+      if (decisionError) { setError(decisionError.message); return false }
+      setNotice(status === 'published' ? 'Release approved and published.' : 'Release rejected. Your feedback is now visible in the creator studio.')
+      setTracks(current => current.filter(item => item.id !== track.id))
+      setRejectingTrack(null)
+      setRejectionReason('')
+      return true
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while saving the moderation decision.')
+      return false
+    } finally { setBusyId(null) }
   }
 
   const decide = async (track: ReviewTrack, status: 'published' | 'rejected') => {
