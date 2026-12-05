@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 
 type ProfileRow={id:string;username:string|null;display_name:string|null;role:string;created_at:string}
 type AuditRow={id:number;actor_id:string|null;event_type:string;entity_type:string;entity_id:string|null;summary:string;details:Record<string,unknown>;created_at:string}
-type Announcement={id:string;title:string;body:string;severity:'info'|'success'|'warning';is_active:boolean;starts_at:string;ends_at:string|null;created_at:string}
+type Announcement={id:string;title:string;body:string;severity:'info'|'success'|'warning';audience:'all'|'creator'|'listener'|'moderator'|'individual';target_user_id:string|null;priority:'low'|'normal'|'high'|'urgent';notification_sent_at:string|null;is_active:boolean;starts_at:string;ends_at:string|null;created_at:string}
 type Counts={members:number;creators:number;moderators:number;admins:number;published:number;review:number;contests:number;events:number;copyrightPending:number;copyrightReviewing:number;agreementsPending:number}
 type EmailJob={id:string;status:'pending'|'sending'|'sent'|'failed';attempts:number;last_error:string|null;created_at:string;sent_at:string|null;title:string|null;type:string|null}
 type EmailOverview={counts:{pending:number;sending:number;sent:number;failed:number;total:number};jobs:EmailJob[]}
@@ -20,6 +20,9 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const [announcementTitle,setAnnouncementTitle]=useState('')
  const [announcementBody,setAnnouncementBody]=useState('')
  const [announcementSeverity,setAnnouncementSeverity]=useState<'info'|'success'|'warning'>('info')
+ const [announcementAudience,setAnnouncementAudience]=useState<'all'|'creator'|'listener'|'moderator'|'individual'>('all')
+ const [announcementTargetUserId,setAnnouncementTargetUserId]=useState('')
+ const [announcementPriority,setAnnouncementPriority]=useState<'low'|'normal'|'high'|'urgent'>('normal')
  const [announcementStart,setAnnouncementStart]=useState(()=>{const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);return d.toISOString().slice(0,16)})
  const [announcementEnd,setAnnouncementEnd]=useState('')
  const [announcementBusy,setAnnouncementBusy]=useState(false)
@@ -96,15 +99,16 @@ export default function AdminOperations({userId,onNavigate}:Props){
   if(!Number.isFinite(start.getTime())||(end&&!Number.isFinite(end.getTime()))){setError('Enter valid announcement dates.');return}
   if(end&&end<=start){setError('The announcement end time must be after its start time.');return}
   if(announcementTitle.trim().length<4||announcementBody.trim().length<10){setError('Add a clear title and message before publishing.');return}
+  if(announcementAudience==='individual'&&!announcementTargetUserId){setError('Choose a member for this targeted notification.');return}
   setAnnouncementBusy(true);setError('');setNotice('')
   try {
-   const payload={title:announcementTitle.trim(),body:announcementBody.trim(),severity:announcementSeverity,starts_at:start.toISOString(),ends_at:end?end.toISOString():null}
+   const payload={title:announcementTitle.trim(),body:announcementBody.trim(),severity:announcementSeverity,audience:announcementAudience,target_user_id:announcementAudience==='individual'?announcementTargetUserId:null,priority:announcementPriority,starts_at:start.toISOString(),ends_at:end?end.toISOString():null}
    const saveResult=editingAnnouncementId
     ? await supabase.from('platform_announcements').update(payload).eq('id',editingAnnouncementId)
     : await supabase.from('platform_announcements').insert({...payload,is_active:true,created_by:userId})
    if(saveResult.error){setError('Announcement could not be saved: '+saveResult.error.message);return}
    const wasEditing=!!editingAnnouncementId
-   setAnnouncementTitle('');setAnnouncementBody('');setAnnouncementEnd('');setEditingAnnouncementId(null)
+   setAnnouncementTitle('');setAnnouncementBody('');setAnnouncementEnd('');setAnnouncementAudience('all');setAnnouncementTargetUserId('');setAnnouncementPriority('normal');setEditingAnnouncementId(null)
    setNotice(wasEditing?'Announcement changes saved.':'Platform announcement published. It will appear to visitors during its active time window.')
    void load()
   } catch(cause) {
@@ -205,13 +209,16 @@ export default function AdminOperations({userId,onNavigate}:Props){
     <label>Announcement title<input value={announcementTitle} onChange={e=>setAnnouncementTitle(e.target.value)} minLength={4} maxLength={100} required placeholder="e.g. New creator features are live"/></label>
     <label>Message<textarea value={announcementBody} onChange={e=>setAnnouncementBody(e.target.value)} minLength={10} maxLength={1200} required rows={3} placeholder="Write a clear notice for SONIQRA visitors…"/></label>
     <div className="adminops-announcement-fields">
+     <label>Audience<select value={announcementAudience} onChange={e=>setAnnouncementAudience(e.target.value as typeof announcementAudience)}><option value="all">All members</option><option value="creator">Creators only</option><option value="listener">Listeners only</option><option value="moderator">Moderators only</option><option value="individual">One specific member</option></select></label>
+     {announcementAudience==='individual'&&<label>Choose member<select required value={announcementTargetUserId} onChange={e=>setAnnouncementTargetUserId(e.target.value)}><option value="">Select a member…</option>{profiles.map(person=><option key={person.id} value={person.id}>{person.display_name||person.username||'Member'} · @{person.username||person.id.slice(0,8)}</option>)}</select></label>}
+     <label>Priority<select value={announcementPriority} onChange={e=>setAnnouncementPriority(e.target.value as typeof announcementPriority)}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
      <label>Style<select value={announcementSeverity} onChange={e=>setAnnouncementSeverity(e.target.value as 'info'|'success'|'warning')}><option value="info">Information</option><option value="success">Positive update</option><option value="warning">Important notice</option></select></label>
      <label>Starts at<input type="datetime-local" required value={announcementStart} onChange={e=>setAnnouncementStart(e.target.value)}/></label>
      <label>Ends at (optional)<input type="datetime-local" value={announcementEnd} onChange={e=>setAnnouncementEnd(e.target.value)}/></label>
      <button className="primary-btn" disabled={announcementBusy}>{announcementBusy?<LoaderCircle className="spin" size={14}/>: editingAnnouncementId ? 'Save announcement changes' : 'Publish announcement'}</button>{editingAnnouncementId&&<button type="button" className="outline-small" onClick={()=>{setEditingAnnouncementId(null);setAnnouncementTitle('');setAnnouncementBody('');setAnnouncementEnd('')}}>Cancel edit</button>}
     </div>
    </form>
-   <div className="adminops-announcement-list">{announcements.length?announcements.map(item=><article className="adminops-announcement-item" key={item.id}><div><span className={'adminops-announcement-tag announcement-'+item.severity}>{item.severity}</span><strong>{item.title}</strong><p>{item.body}</p><small>{item.is_active?'Active switch on':'Deactivated'} · Starts {new Date(item.starts_at).toLocaleString()}{item.ends_at?' · Ends '+new Date(item.ends_at).toLocaleString():' · No end date'}</small></div><div className="adminops-announcement-actions"><button className="outline-small" disabled={announcementBusy} onClick={()=>{setEditingAnnouncementId(item.id);setAnnouncementTitle(item.title);setAnnouncementBody(item.body);setAnnouncementSeverity(item.severity);setAnnouncementStart(toLocalDateTime(new Date(item.starts_at)));setAnnouncementEnd(item.ends_at?toLocalDateTime(new Date(item.ends_at)):'')}}>Edit</button><button className="outline-small" disabled={announcementBusy} onClick={()=>void toggleAnnouncement(item)}>{item.is_active?'Deactivate':'Activate'}</button></div></article>):<p className="adminops-empty">No platform announcements have been created yet.</p>}</div>
+   <div className="adminops-announcement-list">{announcements.length?announcements.map(item=><article className="adminops-announcement-item" key={item.id}><div><span className={'adminops-announcement-tag announcement-'+item.severity}>{item.severity}</span><strong>{item.title}</strong><p>{item.body}</p><small>{item.is_active?'Active switch on':'Deactivated'} · Audience: {item.audience==='all'?'All members':item.audience==='individual'?'Specific member':item.audience+'s'} · Priority: {item.priority||'normal'} · {item.notification_sent_at?'Notification sent':'Notification pending'} · Starts {new Date(item.starts_at).toLocaleString()}{item.ends_at?' · Ends '+new Date(item.ends_at).toLocaleString():' · No end date'}</small></div><div className="adminops-announcement-actions"><button className="outline-small" disabled={announcementBusy} onClick={()=>{setEditingAnnouncementId(item.id);setAnnouncementTitle(item.title);setAnnouncementBody(item.body);setAnnouncementSeverity(item.severity);setAnnouncementAudience(item.audience||'all');setAnnouncementTargetUserId(item.target_user_id||'');setAnnouncementPriority(item.priority||'normal');setAnnouncementStart(toLocalDateTime(new Date(item.starts_at)));setAnnouncementEnd(item.ends_at?toLocalDateTime(new Date(item.ends_at)):'')}}>Edit</button><button className="outline-small" disabled={announcementBusy} onClick={()=>void toggleAnnouncement(item)}>{item.is_active?'Deactivate':'Activate'}</button></div></article>):<p className="adminops-empty">No platform announcements have been created yet.</p>}</div>
   </section>
   <section className="adminops-email-monitor">
    <div className="adminops-section-title"><div><div className="eyebrow muted-eyebrow">TRANSACTIONAL EMAIL · DELIVERY HEALTH</div><h2>Email notification monitor</h2></div><button className="outline-small" onClick={()=>void load()} disabled={loading}><RefreshCw size={13}/> Refresh queue</button></div>
