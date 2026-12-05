@@ -53,9 +53,11 @@ Deno.serve(async (req: Request) => {
   if (!supabaseUrl || !serviceKey) return json({ error: "Supabase server configuration is incomplete" }, 500);
 
   const resendKey = Deno.env.get("RESEND_API_KEY");
-  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL");
-  if (!resendKey || !fromEmail) {
-    return json({ error: "Email delivery is not configured. Set RESEND_API_KEY and RESEND_FROM_EMAIL in Supabase Edge Function secrets." }, 503);
+  // Resend's shared test sender works without owning a domain, but Resend
+  // restricts delivery to recipient addresses verified in that Resend account.
+  const fromEmail = Deno.env.get("RESEND_FROM_EMAIL") || "SONIQRA <onboarding@resend.dev>";
+  if (!resendKey) {
+    return json({ error: "Email delivery is not configured. Add RESEND_API_KEY to Supabase Edge Function secrets. For testing, RESEND_FROM_EMAIL can stay unset and the Resend test sender will be used." }, 503);
   }
 
   const siteUrl = (Deno.env.get("SONIQRA_SITE_URL") || "https://bituponrajbongshi04-del.github.io/soniqra-music-marketplace/").replace(/\/$/, "/");
