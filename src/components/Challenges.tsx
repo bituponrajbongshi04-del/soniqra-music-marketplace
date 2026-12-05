@@ -35,21 +35,23 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
     if (!client) { setError('Connect the SONIQRA Supabase project to use live challenges.'); setLoading(false); return }
     setLoading(true); setError('')
     const { data: contestRows, error: contestError } = await client.from('challenge_contests').select('*').order('created_at', { ascending: false })
-    if (contestError) { setError('Challenges could not be loaded. Please refresh.'); setLoading(false); return }
+    if (contestError) { setContests([]); setEntries([]); setError(`Challenges could not be loaded: ${contestError.message}`); setLoading(false); return }
     const rows = (contestRows ?? []) as Contest[]
     setContests(rows)
     if (rows.length) {
       const { data: entryRows, error: entryError } = await client.from('challenge_submissions')
         .select('id,contest_id,creator_id,track_id,statement,status,vote_count,submitted_at,tracks(title,profiles(display_name,username))')
         .in('contest_id', rows.map(row => row.id)).order('vote_count', { ascending: false })
-      if (entryError) setError('Challenge entries could not be loaded.')
+      if (entryError) { setEntries([]); setError(`Challenge entries could not be loaded: ${entryError.message}`) }
       else setEntries((entryRows ?? []) as unknown as Entry[])
     } else setEntries([])
     if (userId) {
-      const { data: votes } = await client.from('challenge_votes').select('contest_id').eq('voter_id', userId)
-      setMyVotes((votes ?? []).map(vote => String(vote.contest_id)))
-      const { data: ownTracks } = await client.from('tracks').select('id,title').eq('creator_id', userId).eq('status', 'published').order('created_at', { ascending: false })
-      setTracks((ownTracks ?? []) as TrackOption[])
+      const { data: votes, error: voteLoadError } = await client.from('challenge_votes').select('contest_id').eq('voter_id', userId)
+      if (voteLoadError) { setMyVotes([]); setError(`Your voting history could not be loaded: ${voteLoadError.message}`) }
+      else setMyVotes((votes ?? []).map(vote => String(vote.contest_id)))
+      const { data: ownTracks, error: trackLoadError } = await client.from('tracks').select('id,title').eq('creator_id', userId).eq('status', 'published').order('created_at', { ascending: false })
+      if (trackLoadError) { setTracks([]); setError(`Your published tracks could not be loaded: ${trackLoadError.message}`) }
+      else setTracks((ownTracks ?? []) as TrackOption[])
     } else { setMyVotes([]); setTracks([]) }
     setLoading(false)
   }, [userId])
@@ -110,20 +112,36 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
   }
 
   const changeContestStatus = async (contest: Contest, status: 'open' | 'voting' | 'completed' | 'cancelled') => {
-    if (!supabase) return
-    setBusy(true); setError('')
-    const { error: statusError } = await supabase.from('challenge_contests').update({ status }).eq('id', contest.id)
-    if (statusError) setError('Could not update challenge status. Only the challenge creator with staff access can manage it.')
-    else { setNotice('Challenge status updated.'); await load() }
-    setBusy(false)
+    if (!supabase || busy) return
+    const now = Date.now()
+    const closesAt = new Date(contest.ends_at).getTime()
+    const votingClosesAt = new Date(contest.voting_ends_at).getTime()
+    if (status === 'open' && closesAt <= now) { setError('This challenge submission window has already closed. Edit the dates before opening it.'); return }
+    if (status === 'voting' && now < closesAt) { setError('Voting can start only after the submission window closes.'); return }
+    if (status === 'voting' && now > votingClosesAt) { setError('The voting deadline has passed. Complete or reschedule this challenge.'); return }
+    if (status === 'completed' && now <= votingClosesAt) { setError('You can complete the challenge only after its voting deadline.'); return }
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const { data, error: statusError } = await supabase.from('challenge_contests').update({ status }).eq('id', contest.id).eq('status', contest.status).select('id').maybeSingle()
+      if (statusError) setError(`Challenge status could not be updated: ${statusError.message}`)
+      else if (!data) setError('This challenge was changed in another session. Refresh the page and try again.')
+      else { setNotice(`Challenge status changed to ${status}.`); await load() }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while updating challenge status.')
+    } finally { setBusy(false) }
   }
 
   const reviewEntry = async (entry: Entry, status: 'approved' | 'rejected') => {
-    if (!supabase || !userId) return
-    setBusy(true)
-    const { error: reviewError } = await supabase.from('challenge_submissions').update({ status, reviewed_at: new Date().toISOString(), reviewed_by: userId }).eq('id', entry.id)
-    if (reviewError) setError('Could not update this submission.'); else await load()
-    setBusy(false)
+    if (!supabase || !userId || busy) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const { data, error: reviewError } = await supabase.from('challenge_submissions').update({ status, reviewed_at: new Date().toISOString(), reviewed_by: userId }).eq('id', entry.id).eq('status', 'pending').select('id').maybeSingle()
+      if (reviewError) setError(`Entry review failed: ${reviewError.message}`)
+      else if (!data) setError('This entry is no longer pending review. Refresh the challenge list.')
+      else { setNotice(status === 'approved' ? 'Entry approved and added to the leaderboard.' : 'Entry rejected and hidden from the public leaderboard.'); await load() }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while reviewing this entry.')
+    } finally { setBusy(false) }
   }
 
   const date = (value: string) => new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
@@ -157,15 +175,15 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
         const canSubmit = contest.status === 'open' && Date.now() >= new Date(contest.starts_at).getTime() && Date.now() <= new Date(contest.ends_at).getTime()
         const canVote = contest.status === 'voting' && Date.now() > new Date(contest.ends_at).getTime() && Date.now() <= new Date(contest.voting_ends_at).getTime() && !myVotes.includes(contest.id)
         return <article className="challenge-card" key={contest.id}>
-          <div className="challenge-card-top"><span className="challenge-kind">{contest.challenge_type.replace(/_/g,' ')}</span><span className={'challenge-status status-'+contest.status}>{contest.status}</span></div>{staff && <div className="challenge-staff-actions">{contest.status === 'draft' && <button onClick={() => void changeContestStatus(contest,'open')}>Open entries</button>}{contest.status === 'open' && <button onClick={() => void changeContestStatus(contest,'voting')}>Start voting</button>}{contest.status === 'voting' && <button onClick={() => void changeContestStatus(contest,'completed')}>Complete challenge</button>}{!['completed','cancelled'].includes(contest.status) && <button onClick={() => void changeContestStatus(contest,'cancelled')}>Cancel</button>}</div>}
+          <div className="challenge-card-top"><span className="challenge-kind">{contest.challenge_type.replace(/_/g,' ')}</span><span className={'challenge-status status-'+contest.status}>{contest.status}</span></div>{staff && <div className="challenge-staff-actions">{contest.status === 'draft' && <button disabled={busy} onClick={() => void changeContestStatus(contest,'open')}>Open entries</button>}{contest.status === 'open' && <button disabled={busy} onClick={() => void changeContestStatus(contest,'voting')}>Start voting</button>}{contest.status === 'voting' && <button disabled={busy} onClick={() => void changeContestStatus(contest,'completed')}>Complete challenge</button>}{!['completed','cancelled'].includes(contest.status) && <button disabled={busy} onClick={() => void changeContestStatus(contest,'cancelled')}>Cancel</button>}</div>}
           <h3>{contest.title}</h3><p>{contest.description}</p><div className="challenge-meta"><span>{contest.genre}</span><span><Clock3 size={13}/> Entries close {date(contest.ends_at)}</span><span>Voting closes {date(contest.voting_ends_at)}</span></div>
           <details className="challenge-rules"><summary>Read challenge rules</summary><p>{contest.rules}</p></details>
           {canSubmit && !myEntry && <form className="challenge-submit" onSubmit={submitEntry}><strong>Submit your published track</strong><ThemedSelect required value={contestId === contest.id ? trackId : ''} onChange={value => { setContestId(contest.id); setTrackId(value) }} placeholder="Choose one of your published tracks" options={[{value:"",label:"Choose one of your published tracks"},...tracks.map(track=>({value:track.id,label:track.title}))]}/><textarea rows={2} maxLength={500} value={contestId === contest.id ? statement : ''} onChange={e => { setContestId(contest.id); setStatement(e.target.value) }} placeholder="Tell the judges what makes your entry special (optional)." /><button className="primary-btn" disabled={busy || !trackId}>Submit entry for review</button>{tracks.length === 0 && <small>Publish a track in Creator Studio before entering.</small>}</form>}
           {myEntry?.status === 'pending' && <div className="challenge-pending">Your entry is waiting for moderator review.</div>}
           <div className="challenge-entries"><div className="challenge-entries-heading"><strong>Leaderboard</strong><small>{contestEntries.filter(entry => entry.status === 'approved').length} approved entries</small></div>
-            {contestEntries.filter(entry => entry.status === 'approved').length === 0 ? <div className="challenge-no-entries">Approved entries will appear here.</div> : contestEntries.filter(entry => entry.status === 'approved').map((entry,index) => <div className="challenge-entry" key={entry.id}><span className="challenge-rank">{index+1}</span><div className="challenge-entry-title"><strong>{entry.tracks?.title || 'Creator submission'}</strong><small>{entry.creator_id === userId ? 'Your entry' : 'SONIQRA creator'}{entry.statement ? ' · '+entry.statement : ''}</small></div><span className="challenge-votes">{entry.vote_count} votes</span>{canVote && entry.creator_id !== userId && <button className="vote-btn" disabled={busy} onClick={() => void castVote(entry)}><Vote size={14}/> Vote</button>}{staff && <div className="challenge-review"><button onClick={() => void reviewEntry(entry,'rejected')}>Reject</button></div>}</div>)}
+            {contestEntries.filter(entry => entry.status === 'approved').length === 0 ? <div className="challenge-no-entries">Approved entries will appear here.</div> : contestEntries.filter(entry => entry.status === 'approved').map((entry,index) => <div className="challenge-entry" key={entry.id}><span className="challenge-rank">{index+1}</span><div className="challenge-entry-title"><strong>{entry.tracks?.title || 'Creator submission'}</strong><small>{entry.creator_id === userId ? 'Your entry' : 'SONIQRA creator'}{entry.statement ? ' · '+entry.statement : ''}</small></div><span className="challenge-votes">{entry.vote_count} votes</span>{canVote && entry.creator_id !== userId && <button className="vote-btn" disabled={busy} onClick={() => void castVote(entry)}><Vote size={14}/> Vote</button>}</div>)}
           </div>
-          {staff && entries.filter(entry => entry.contest_id === contest.id && entry.status === 'pending').map(entry => <div className="challenge-review-row" key={entry.id}><span>Pending: {entry.tracks?.title || 'Track submission'}</span><button onClick={() => void reviewEntry(entry,'approved')}>Approve</button><button onClick={() => void reviewEntry(entry,'rejected')}>Reject</button></div>)}
+          {staff && entries.filter(entry => entry.contest_id === contest.id && entry.status === 'pending').map(entry => <div className="challenge-review-row" key={entry.id}><span>Pending: {entry.tracks?.title || 'Track submission'}</span><button disabled={busy} onClick={() => void reviewEntry(entry,'approved')}>Approve</button><button disabled={busy} onClick={() => void reviewEntry(entry,'rejected')}>Reject</button></div>)}
           {contest.status === 'voting' && myVotes.includes(contest.id) && <div className="challenge-pending">Your vote has been recorded for this challenge.</div>}
         </article>
       })}</div>}
