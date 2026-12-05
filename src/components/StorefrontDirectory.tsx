@@ -26,16 +26,19 @@ export default function StorefrontDirectory() {
   const loadCreators = useCallback(async () => {
     if (!supabase) { setLoading(false); return }
     setLoading(true); setError('')
-    const { data, error: queryError } = await supabase
-      .from('profiles')
-      .select('id,username,display_name,bio,avatar_url,storefront_enabled,creator_storefronts(tagline,banner_url,accent_color,social_links)')
-      .eq('role', 'creator')
-      .not('username', 'is', null)
-      .order('display_name', { ascending: true })
-      .limit(60)
-    if (queryError) setError(queryError.message)
-    else setCreators((data ?? []) as Creator[])
-    setLoading(false)
+    try {
+      const { data, error: queryError } = await supabase
+        .from('profiles')
+        .select('id,username,display_name,bio,avatar_url,storefront_enabled,creator_storefronts(tagline,banner_url,accent_color,social_links)')
+        .eq('role', 'creator')
+        .not('username', 'is', null)
+        .order('display_name', { ascending: true })
+        .limit(60)
+      if (queryError) { setError(queryError.message); setCreators([]) }
+      else setCreators((data ?? []) as Creator[])
+    } catch (cause) {
+      setCreators([]); setError(cause instanceof Error ? cause.message : 'Network error while loading creators.')
+    } finally { setLoading(false) }
   }, [])
 
   const openCreator = useCallback(async (creator: Creator, updateUrl = true) => {
@@ -45,16 +48,19 @@ export default function StorefrontDirectory() {
     previewAudio.current = null
     setPreviewing(null); setPreviewProgress(0)
     setSelected(creator); setTracks([]); setDetailLoading(true); setError('')
-    const { data, error: queryError } = await supabase
-      .from('tracks')
-      .select('id,title,genre,bpm,musical_key,preview_path,cover_path,track_licenses(id,tier,price_cents,is_available)')
-      .eq('creator_id', creator.id)
-      .eq('status', 'published')
-      .order('created_at', { ascending: false })
-      .limit(30)
-    if (queryError) setError(queryError.message)
-    else setTracks((data ?? []) as StoreTrack[])
-    setDetailLoading(false)
+    try {
+      const { data, error: queryError } = await supabase
+        .from('tracks')
+        .select('id,title,genre,bpm,musical_key,preview_path,cover_path,track_licenses(id,tier,price_cents,is_available)')
+        .eq('creator_id', creator.id)
+        .eq('status', 'published')
+        .order('created_at', { ascending: false })
+        .limit(30)
+      if (queryError) { setError(queryError.message); setTracks([]) }
+      else setTracks((data ?? []) as StoreTrack[])
+    } catch (cause) {
+      setTracks([]); setError(cause instanceof Error ? cause.message : 'Network error while loading this creator profile.')
+    } finally { setDetailLoading(false) }
   }, [basePath])
 
   useEffect(() => () => {
