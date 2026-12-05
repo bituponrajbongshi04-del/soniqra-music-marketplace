@@ -82,27 +82,33 @@ export default function CollabAgreements({ userId }: { userId: string }) {
       return
     }
     setBusy(true); setError(''); setNotice('')
-    const { error: insertError } = await supabase.from('collab_agreements').insert({
-      project_id: selectedProject,
-      created_by: userId,
-      split_proposal: { owner_percent: percent, collaborator_percent: 100 - percent, collaborator_split: 'equal' },
-      terms: terms.trim(),
-    })
-    setBusy(false)
-    if (insertError) { setError(insertError.message); return }
-    setNotice('Agreement proposal created. Every participant must approve it separately.')
-    setSelectedProject(''); setTerms(''); setOwnerShare('50')
-    await load()
+    try {
+      const { error: insertError } = await supabase.from('collab_agreements').insert({
+        project_id: selectedProject,
+        created_by: userId,
+        split_proposal: { owner_percent: percent, collaborator_percent: 100 - percent, collaborator_split: 'equal' },
+        terms: terms.trim(),
+      })
+      if (insertError) { setError(insertError.message); return }
+      setNotice('Agreement proposal created. Every participant must approve it separately.')
+      setSelectedProject(''); setTerms(''); setOwnerShare('50')
+      await load()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while creating the agreement.')
+    } finally { setBusy(false) }
   }
 
   const approve = async (agreement: Agreement) => {
     if (!supabase) return
     setBusy(true); setError(''); setNotice('')
-    const { error: approvalError } = await supabase.rpc('approve_collab_agreement', { p_agreement_id: agreement.id })
-    setBusy(false)
-    if (approvalError) { setError(approvalError.message); return }
-    setNotice('Your approval has been recorded securely.')
-    await load()
+    try {
+      const { error: approvalError } = await supabase.rpc('approve_collab_agreement', { p_agreement_id: agreement.id })
+      if (approvalError) { setError(approvalError.message); return }
+      setNotice('Your approval has been recorded securely.')
+      await load()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while recording your approval.')
+    } finally { setBusy(false) }
   }
 
 
