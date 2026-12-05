@@ -25,19 +25,21 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     if (!supabase) { setLoading(false); return }
     setLoading(true); setError('')
+    try {
     const { data, error: queryError } = await supabase.from('copyright_reports')
       .select('id,track_id,reporter_id,rights_holder_name,contact_email,claim_type,description,evidence_url,status,created_at,review_notes,tracks(title)')
       .order('created_at', { ascending: false }).limit(100)
-    if (queryError) setError(queryError.message)
+    if (queryError) { setReports([]); setHistory({}); setError(queryError.message) }
     else {
       const rows = (data ?? []) as Report[]
       setReports(rows)
       const ids = rows.map(row => row.id)
       if (ids.length) {
-        const { data: auditRows } = await supabase.from('platform_audit_events')
+        const { data: auditRows, error: auditError } = await supabase.from('platform_audit_events')
           .select('id,entity_id,summary,created_at,actor_id')
           .eq('entity_type', 'copyright_report').in('entity_id', ids)
           .order('created_at', { ascending: false }).limit(300)
+        if (auditError) setError('Copyright reports loaded, but case history could not be loaded: ' + auditError.message)
         const grouped: Record<string, AuditEvent[]> = {}
         ;((auditRows ?? []) as (AuditEvent & { entity_id: string })[]).forEach(event => {
           grouped[event.entity_id] = [...(grouped[event.entity_id] ?? []), event]
@@ -48,6 +50,11 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
       setStatus(Object.fromEntries(rows.map(row => [row.id, row.status])))
     }
     setLoading(false)
+    } catch (cause) {
+      setReports([]); setHistory({})
+      setError(cause instanceof Error ? cause.message : 'Network error while loading copyright reports.')
+      setLoading(false)
+    }
   }, [])
 
   useEffect(() => { void load() }, [load])
