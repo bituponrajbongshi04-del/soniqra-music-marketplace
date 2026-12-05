@@ -429,6 +429,11 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (!selectedTiers.length) { setError('Select at least one license tier.'); return }
     for (const tier of selectedTiers) if (tier !== 'custom' && (!Number.isFinite(Number(prices[tier])) || Number(prices[tier]) < 1)) { setError('Enter a valid price for every selected license.'); return }
 
+    const {data:liveControls,error:controlsError}=await supabase.rpc('get_release_controls')
+    if(controlsError||!liveControls){setError(controlsError?.message||'Release controls are unavailable. Please retry.');return}
+    const uploadControls={moderation_enabled:liveControls.moderation_enabled!==false,ai_detection_enabled:liveControls.ai_detection_enabled!==false}
+    setReleaseControls(uploadControls)
+
     const uploaded: Array<{ bucket: string; path: string }> = []
     let createdTrackId: string | null = null
     setUploading(true); setUploadStep(0); setError(''); setNotice('Preparing secure upload…')
@@ -462,7 +467,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       }))
       const { error: licenseError } = await supabase.from('track_licenses').insert(licenseRows)
       if (licenseError) throw licenseError
-      if (releaseControls.ai_detection_enabled) {
+      if (uploadControls.ai_detection_enabled) {
         setUploadStep(6); setNotice('Screening the original audio for AI-generated music…')
         const { data: screening, error: screeningError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: track.id } })
         if (screeningError) throw screeningError
@@ -558,14 +563,14 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     </form>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
       <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. Upload square artwork at least 3000 × 3000px. {releaseControls.moderation_enabled ? 'New releases wait for human moderation.' : 'Eligible releases can publish directly.'}</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
-      <div className="creator-ai-screening-note ai-screening-pending" role="note"><strong>Important: AI detection is not definitive</strong><span>Orphea can miss AI-generated music, including some Suno outputs. A “human-made” score is not proof. SONIQRA moderators make the final publication decision.</span></div>
+      {releaseControls.ai_detection_enabled && <div className="creator-ai-screening-note ai-screening-pending" role="note"><strong>Important: AI detection is not definitive</strong><span>Orphea can miss AI-generated music, including some Suno outputs. A “human-made” score is not proof.</span></div>}
       <div className="creator-form-grid"><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key<input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
       <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'Square JPG / PNG / WEBP · minimum 3000 × 3000px · max 10 MB'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
       <p className="creator-artwork-guidance">Artwork standard: 1:1 square · minimum 3000 × 3000 pixels · JPG, PNG or WEBP · maximum 10 MB. Larger square images are accepted.</p>
       {coverPreviewUrl && <div className="creator-artwork-preview"><img src={coverPreviewUrl} alt="Selected release cover preview" /><div><strong>Artwork preview</strong><span>{cover?.name} · {cover ? (cover.size / (1024 * 1024)).toFixed(2) + ' MB' : ''}</span><button type="button" className="outline-small" onClick={() => setCover(null)}>Remove artwork</button></div></div>}
       {uploading && <div className="creator-upload-progress" role="status" aria-live="polite"><div className="creator-upload-progress-top"><strong>{notice}</strong><span>STEP {uploadStep} / 6</span></div><div className="creator-upload-progress-track"><i style={{ width: (uploadStep / 6 * 100) + '%' }} /></div><div className="creator-upload-progress-steps"><span className={uploadStep >= 1 ? 'done' : ''}>Preview</span><span className={uploadStep >= 2 ? 'done' : ''}>Original</span><span className={uploadStep >= 3 ? 'done' : ''}>Artwork</span><span className={uploadStep >= 4 ? 'done' : ''}>Details</span><span className={uploadStep >= 5 ? 'done' : ''}>Licenses</span><span className={uploadStep >= 6 ? 'done' : ''}>AI scan</span></div><small>Keep this page open while your files are being securely uploaded. This shows upload stages, not a byte-level percentage.</small></div>}
       <div className="license-builder"><div className="eyebrow">LICENSE OPTIONS · PRICES IN INR</div><div className="license-options">{tiers.map(tier => <label key={tier.id} className="license-option"><input type="checkbox" checked={selectedTiers.includes(tier.id)} onChange={event => setSelectedTiers(current => event.target.checked ? [...current, tier.id] : current.filter(item => item !== tier.id))} /><span>{tier.label}</span>{tier.id === 'custom' ? <small>Custom quote</small> : <input aria-label={tier.label + ' price in rupees'} type="number" min="1" value={prices[tier.id]} onChange={event => setPrices(current => ({ ...current, [tier.id]: event.target.value }))} />}</label>)}</div></div>
-      <div className="creator-form-actions"><span>{releaseControls.moderation_enabled ? 'Uploads enter human review first.' : 'Eligible uploads publish directly after enabled checks.'}</span><button className="primary-btn" type="submit" disabled={uploading}>{uploading ? <><LoaderCircle className="spin" size={16} /> Uploading…</> : <><UploadCloud size={16} /> Submit for review</>}</button></div>
+      <div className="creator-form-actions"><span>{releaseControls.moderation_enabled ? 'Uploads enter human review first.' : 'Eligible uploads publish directly after enabled checks.'}</span><button className="primary-btn" type="submit" disabled={uploading}>{uploading ? <><LoaderCircle className="spin" size={16} /> Uploading…</> : <><UploadCloud size={16} /> {releaseControls.moderation_enabled ? 'Submit for review' : 'Publish release'}</>}</button></div>
     </form>}
     <div className="creator-list-heading"><div><h2>Your releases</h2><p>Search your catalogue and filter by moderation status.</p></div><Activity size={19} /></div>
     {myTracks.length > 0 && <div className="creator-release-tools"><input type="search" value={releaseSearch} onChange={event => setReleaseSearch(event.target.value)} placeholder="Search title or genre…" aria-label="Search releases" /><ThemedSelect value={releaseStatus} onChange={setReleaseStatus} options={[{value:'all',label:'All statuses'},{value:'draft',label:'Drafts'},{value:'under_review',label:'Under review'},{value:'published',label:'Published'},{value:'rejected',label:'Rejected'}]} /></div>}
@@ -608,7 +613,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                  {['draft', 'rejected'].includes(track.status) && (
                    <div className="creator-ai-screening-action">
                      <button type="button" className="outline-small" disabled={scanningTrackId === track.id || !!scanningTrackId} onClick={() => void runAiScan(track.id)}>
-                       {scanningTrackId === track.id ? 'Please wait…' : aiScreenings[track.id]?.status === 'clear' ? 'Submit for review' : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan'}
+                       {scanningTrackId === track.id ? 'Please wait…' : aiScreenings[track.id]?.status === 'clear' ? 'Submit for review' : !releaseControls.ai_detection_enabled ? (releaseControls.moderation_enabled ? 'Submit release' : 'Publish release') : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan'}
                      </button>
                    </div>
                  )}
