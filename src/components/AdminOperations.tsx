@@ -33,6 +33,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const [notice,setNotice]=useState('')
  const [auditType,setAuditType]=useState('all')
  const load=useCallback(async()=>{
+  try {
   const client=supabase
   if(!client||!userId){setLoading(false);setError('Your account session is not available. Please sign in again.');return}
   setLoading(true);setError('')
@@ -63,6 +64,10 @@ export default function AdminOperations({userId,onNavigate}:Props){
   if(!announcementRows.error)setAnnouncements((announcementRows.data??[]) as Announcement[])
   setCounts({members:all.count??0,creators:creators.count??0,moderators:mods.count??0,admins:admins.count??0,published:live.count??0,review:review.count??0,contests:contests.count??0,events:audit.error?0:(audit.data??[]).length,copyrightPending:copyrightPending.count??0,copyrightReviewing:copyrightReviewing.count??0,agreementsPending:agreementsPending.count??0})
   setUpdated(new Date());setLoading(false)
+  } catch(cause) {
+   setError(cause instanceof Error?cause.message:'Network error while loading the Admin Command Center.')
+   setLoading(false)
+  }
  },[userId])
  useEffect(()=>{void load()},[load])
  const createAnnouncement=async(event:FormEvent)=>{
