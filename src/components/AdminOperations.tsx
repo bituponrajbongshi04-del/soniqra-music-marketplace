@@ -38,6 +38,8 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const [auditSearch,setAuditSearch]=useState('')
  const [auditFrom,setAuditFrom]=useState('')
  const [auditTo,setAuditTo]=useState('')
+ const [releaseControls,setReleaseControls]=useState({moderation_enabled:true,ai_detection_enabled:true})
+ const [controlsBusy,setControlsBusy]=useState(false)
  const load=useCallback(async()=>{
   try {
   const client=supabase
@@ -48,6 +50,9 @@ export default function AdminOperations({userId,onNavigate}:Props){
   const current=(me as {role?:string}|null)?.role??null
   setRole(current)
   if(current!=='admin'){setLoading(false);return}
+  const {data:controlData,error:controlError}=await client.rpc('get_release_controls')
+  if(controlError) setError('Platform release controls could not be loaded: '+controlError.message)
+  else if(controlData) setReleaseControls({moderation_enabled:controlData.moderation_enabled!==false,ai_detection_enabled:controlData.ai_detection_enabled!==false})
   const [people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins,announcementRows]=await Promise.all([
    (()=>{let query=client.from('profiles').select('id,username,display_name,role,created_at',{count:'exact'});const term=memberSearch.trim().replace(/[,%()]/g,'');if(term){query=query.or('display_name.ilike.%'+term+'%,username.ilike.%'+term+'%,id.eq.'+term)}if(memberRole!=='all')query=query.eq('role',memberRole);return query.order('created_at',{ascending:false}).range(memberPage*100,memberPage*100+99)})(),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','published'),
@@ -111,6 +116,21 @@ export default function AdminOperations({userId,onNavigate}:Props){
    setError(cause instanceof Error?cause.message:'Network error while updating the announcement.')
   } finally {setAnnouncementBusy(false)}
  }
+ const updateReleaseControl=async(key:'moderation_enabled'|'ai_detection_enabled',value:boolean)=>{
+  if(!supabase||controlsBusy)return
+  const next={...releaseControls,[key]:value}
+  const label=key==='moderation_enabled'?'release moderation':'AI audio detection'
+  if(!window.confirm((value?'Enable ':'Disable ')+label+'? This changes how new creator uploads are processed.'))return
+  setControlsBusy(true);setError('');setNotice('')
+  try{
+   const {data,error:updateError}=await supabase.rpc('admin_update_release_controls',{p_moderation_enabled:next.moderation_enabled,p_ai_detection_enabled:next.ai_detection_enabled})
+   if(updateError)throw updateError
+   if(!data)throw new Error('The server did not confirm the updated settings.')
+   setReleaseControls({moderation_enabled:data.moderation_enabled===true,ai_detection_enabled:data.ai_detection_enabled===true})
+   setNotice('Platform release controls saved successfully.')
+  }catch(cause){setError(cause instanceof Error?cause.message:'Could not update platform release controls.')}
+  finally{setControlsBusy(false)}
+ }
  const saveMemberRole=async(person:ProfileRow)=>{
   if(!supabase)return
   const nextRole=roleDrafts[person.id]
@@ -166,6 +186,12 @@ export default function AdminOperations({userId,onNavigate}:Props){
    {shortcut('Challenge manager','Create challenges, review entries and manage voting','Challenges',Trophy)}
    {shortcut('Notifications','Review platform activity updates for this account','Notifications',Flag)}
   </div></section>
+  <section className="adminops-release-controls">
+   <div className="adminops-section-title"><div><div className="eyebrow muted-eyebrow">UPLOAD PIPELINE · GLOBAL SWITCHES</div><h2>Release controls</h2></div><span>Applies to new submissions and resubmissions</span></div>
+   <article className="adminops-control-row"><div><strong>Human moderation</strong><p>{releaseControls.moderation_enabled?'ON · New releases enter the moderation queue.':'OFF · Eligible releases can publish directly after required checks.'}</p></div><span className={'adminops-control-state '+(releaseControls.moderation_enabled?'is-on':'is-off')}>{releaseControls.moderation_enabled?'ON':'OFF'}</span><button className="outline-small" disabled={controlsBusy} onClick={()=>void updateReleaseControl('moderation_enabled',!releaseControls.moderation_enabled)}>{controlsBusy?'Saving…':releaseControls.moderation_enabled?'Turn OFF':'Turn ON'}</button></article>
+   <article className="adminops-control-row"><div><strong>AI audio detection</strong><p>{releaseControls.ai_detection_enabled?'ON · Existing Orphea screening remains in the upload flow.':'OFF · Uploads skip the AI scan; no detector result is required.'}</p></div><span className={'adminops-control-state '+(releaseControls.ai_detection_enabled?'is-on':'is-off')}>{releaseControls.ai_detection_enabled?'ON':'OFF'}</span><button className="outline-small" disabled={controlsBusy} onClick={()=>void updateReleaseControl('ai_detection_enabled',!releaseControls.ai_detection_enabled)}>{controlsBusy?'Saving…':releaseControls.ai_detection_enabled?'Turn OFF':'Turn ON'}</button></article>
+   <p className="adminops-note">These controls affect new uploads and creator resubmissions only. Turning moderation OFF does not auto-publish releases already waiting in the queue. Copyright, file validation, ownership, licensing and database security checks remain active.</p>
+  </section>
   <section className="adminops-announcements">
    <div className="adminops-section-title"><div><div className="eyebrow muted-eyebrow">HOMEPAGE & PLATFORM MESSAGES</div><h2>Announcements manager</h2></div><span>Admin-only · changes are audit logged</span></div>
    <form className="adminops-announcement-form" onSubmit={createAnnouncement}>
