@@ -598,7 +598,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
                      <strong>{aiScreenings[track.id].status === 'clear' ? 'Preliminary scan: no AI flag' : aiScreenings[track.id].status === 'flagged' ? 'Preliminary scan: possible AI detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
                      <span>{aiScreenings[track.id].status === 'clear'
-                       ? 'Orphea did not flag this master, but it can miss AI music (including some Suno tracks). This is not proof of human authorship. Every release still requires human moderation.'
+                       ? 'Orphea did not flag this master, but it can miss AI music (including some Suno tracks). This is not proof of human authorship. '+(releaseControls.moderation_enabled ? 'Human moderation is still required.' : 'Human moderation is currently disabled.')
                        : aiScreenings[track.id].status === 'flagged'
                          ? 'The detector raised a possible AI flag. A human moderator will review it before any publication decision.'
                          : aiScreenings[track.id].status === 'pending'
@@ -613,7 +613,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                  {['draft', 'rejected'].includes(track.status) && (
                    <div className="creator-ai-screening-action">
                      <button type="button" className="outline-small" disabled={scanningTrackId === track.id || !!scanningTrackId} onClick={() => void runAiScan(track.id)}>
-                       {scanningTrackId === track.id ? 'Please wait…' : aiScreenings[track.id]?.status === 'clear' ? 'Submit for review' : !releaseControls.ai_detection_enabled ? (releaseControls.moderation_enabled ? 'Submit release' : 'Publish release') : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan'}
+                       {scanningTrackId === track.id ? 'Please wait…' : aiScreenings[track.id]?.status === 'clear' ? (releaseControls.moderation_enabled ? 'Submit for review' : 'Publish release') : !releaseControls.ai_detection_enabled ? (releaseControls.moderation_enabled ? 'Submit release' : 'Publish release') : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan'}
                      </button>
                    </div>
                  )}
