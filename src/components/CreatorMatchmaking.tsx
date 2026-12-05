@@ -34,6 +34,7 @@ export default function CreatorMatchmaking({ userId, onSignIn }: { userId: strin
   const load = useCallback(async () => {
     if (!supabase) { setLoading(false); return }
     setLoading(true); setError('')
+    try {
     const [{ data: publicCards, error: publicError }, ownResult] = await Promise.all([
       supabase.from('creator_discovery_profiles')
         .select('user_id,headline,about,creator_roles,genres,languages,skills,availability,collaboration_mode,region,is_discoverable,profiles!creator_discovery_profiles_user_id_fkey(display_name,username,avatar_url)')
@@ -48,6 +49,11 @@ export default function CreatorMatchmaking({ userId, onSignIn }: { userId: strin
     if (ownResult.data) setDraft({ ...emptyDraft, ...ownResult.data } as Draft)
     else setDraft({ ...emptyDraft })
     setLoading(false)
+    } catch (cause) {
+      setProfiles([]); setDraft({ ...emptyDraft })
+      setError(cause instanceof Error ? cause.message : 'Network error while loading creator matchmaking.')
+      setLoading(false)
+    }
   }, [userId])
 
   useEffect(() => { void load() }, [load])
