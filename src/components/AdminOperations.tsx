@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Activity, AlertCircle, BadgeCheck, Clock3, Download, LoaderCircle, RefreshCw, ShieldCheck, Users, Music2, Trophy, ClipboardList, Search, ArrowUpRight, Flag, Copyright } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type ProfileRow={id:string;username:string|null;display_name:string|null;role:string;created_at:string}
 type AuditRow={id:number;actor_id:string|null;event_type:string;entity_type:string;entity_id:string|null;summary:string;details:Record<string,unknown>;created_at:string}
+type Announcement={id:string;title:string;body:string;severity:'info'|'success'|'warning';is_active:boolean;starts_at:string;ends_at:string|null;created_at:string}
 type Counts={members:number;creators:number;moderators:number;admins:number;published:number;review:number;contests:number;events:number;copyrightPending:number;copyrightReviewing:number;agreementsPending:number}
 type Props={userId:string;onNavigate:(page:string)=>void}
 const emptyCounts:Counts={members:0,creators:0,moderators:0,admins:0,published:0,review:0,contests:0,events:0,copyrightPending:0,copyrightReviewing:0,agreementsPending:0}
@@ -12,6 +13,13 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const [role,setRole]=useState<string|null>(null)
  const [profiles,setProfiles]=useState<ProfileRow[]>([])
  const [events,setEvents]=useState<AuditRow[]>([])
+ const [announcements,setAnnouncements]=useState<Announcement[]>([])
+ const [announcementTitle,setAnnouncementTitle]=useState('')
+ const [announcementBody,setAnnouncementBody]=useState('')
+ const [announcementSeverity,setAnnouncementSeverity]=useState<'info'|'success'|'warning'>('info')
+ const [announcementStart,setAnnouncementStart]=useState(()=>{const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);return d.toISOString().slice(0,16)})
+ const [announcementEnd,setAnnouncementEnd]=useState('')
+ const [announcementBusy,setAnnouncementBusy]=useState(false)
  const [counts,setCounts]=useState<Counts>(emptyCounts)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
@@ -31,7 +39,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
   const current=(me as {role?:string}|null)?.role??null
   setRole(current)
   if(current!=='admin'){setLoading(false);return}
-  const [people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins]=await Promise.all([
+  const [people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins,announcementRows]=await Promise.all([
    client.from('profiles').select('id,username,display_name,role,created_at').order('created_at',{ascending:false}).limit(100),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','published'),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','under_review'),
@@ -43,16 +51,46 @@ export default function AdminOperations({userId,onNavigate}:Props){
    client.from('profiles').select('id',{count:'exact',head:true}),
    client.from('profiles').select('id',{count:'exact',head:true}).eq('role','creator'),
    client.from('profiles').select('id',{count:'exact',head:true}).eq('role','moderator'),
-   client.from('profiles').select('id',{count:'exact',head:true}).eq('role','admin')
+   client.from('profiles').select('id',{count:'exact',head:true}).eq('role','admin'),
+   client.from('platform_announcements').select('id,title,body,severity,is_active,starts_at,ends_at,created_at').order('created_at',{ascending:false}).limit(20)
   ])
-  const failed=[people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins].filter(x=>x.error)
+  const failed=[people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins,announcementRows].filter(x=>x.error)
   if(failed.length) setError('Some live metrics could not be loaded. Check table permissions and refresh; available sections remain usable.')
   if(!people.error){const rows=(people.data??[]) as ProfileRow[];setProfiles(rows);setRoleDrafts(Object.fromEntries(rows.map(person=>[person.id,person.role])))}
   if(!audit.error)setEvents((audit.data??[]) as AuditRow[])
+  if(!announcementRows.error)setAnnouncements((announcementRows.data??[]) as Announcement[])
   setCounts({members:all.count??0,creators:creators.count??0,moderators:mods.count??0,admins:admins.count??0,published:live.count??0,review:review.count??0,contests:contests.count??0,events:audit.error?0:(audit.data??[]).length,copyrightPending:copyrightPending.count??0,copyrightReviewing:copyrightReviewing.count??0,agreementsPending:agreementsPending.count??0})
   setUpdated(new Date());setLoading(false)
  },[userId])
  useEffect(()=>{void load()},[load])
+ const createAnnouncement=async(event:FormEvent)=>{
+  event.preventDefault()
+  if(!supabase||!userId||announcementBusy)return
+  const start=new Date(announcementStart)
+  const end=announcementEnd?new Date(announcementEnd):null
+  if(!Number.isFinite(start.getTime())||(end&&!Number.isFinite(end.getTime()))){setError('Enter valid announcement dates.');return}
+  if(end&&end<=start){setError('The announcement end time must be after its start time.');return}
+  if(announcementTitle.trim().length<4||announcementBody.trim().length<10){setError('Add a clear title and message before publishing.');return}
+  setAnnouncementBusy(true);setError('');setNotice('')
+  const {error:insertError}=await supabase.from('platform_announcements').insert({
+   title:announcementTitle.trim(),body:announcementBody.trim(),severity:announcementSeverity,
+   is_active:true,starts_at:start.toISOString(),ends_at:end?end.toISOString():null,created_by:userId
+  })
+  setAnnouncementBusy(false)
+  if(insertError){setError('Announcement could not be published: '+insertError.message);return}
+  setAnnouncementTitle('');setAnnouncementBody('');setAnnouncementEnd('')
+  setNotice('Platform announcement published. It will appear to visitors during its active time window.')
+  void load()
+ }
+ const toggleAnnouncement=async(item:Announcement)=>{
+  if(!supabase||announcementBusy)return
+  setAnnouncementBusy(true);setError('');setNotice('')
+  const {error:updateError}=await supabase.from('platform_announcements').update({is_active:!item.is_active}).eq('id',item.id)
+  setAnnouncementBusy(false)
+  if(updateError){setError('Announcement could not be updated: '+updateError.message);return}
+  setNotice(item.is_active?'Announcement deactivated.':'Announcement activated.')
+  void load()
+ }
  const saveMemberRole=async(person:ProfileRow)=>{
   if(!supabase)return
   const nextRole=roleDrafts[person.id]
@@ -93,6 +131,20 @@ export default function AdminOperations({userId,onNavigate}:Props){
    {shortcut('Challenge manager','Create challenges, review entries and manage voting','Challenges',Trophy)}
    {shortcut('Notifications','Review platform activity updates for this account','Notifications',Flag)}
   </div></section>
+  <section className="adminops-announcements">
+   <div className="adminops-section-title"><div><div className="eyebrow muted-eyebrow">HOMEPAGE & PLATFORM MESSAGES</div><h2>Announcements manager</h2></div><span>Admin-only · changes are audit logged</span></div>
+   <form className="adminops-announcement-form" onSubmit={createAnnouncement}>
+    <label>Announcement title<input value={announcementTitle} onChange={e=>setAnnouncementTitle(e.target.value)} minLength={4} maxLength={100} required placeholder="e.g. New creator features are live"/></label>
+    <label>Message<textarea value={announcementBody} onChange={e=>setAnnouncementBody(e.target.value)} minLength={10} maxLength={1200} required rows={3} placeholder="Write a clear notice for SONIQRA visitors…"/></label>
+    <div className="adminops-announcement-fields">
+     <label>Style<select value={announcementSeverity} onChange={e=>setAnnouncementSeverity(e.target.value as 'info'|'success'|'warning')}><option value="info">Information</option><option value="success">Positive update</option><option value="warning">Important notice</option></select></label>
+     <label>Starts at<input type="datetime-local" required value={announcementStart} onChange={e=>setAnnouncementStart(e.target.value)}/></label>
+     <label>Ends at (optional)<input type="datetime-local" value={announcementEnd} onChange={e=>setAnnouncementEnd(e.target.value)}/></label>
+     <button className="primary-btn" disabled={announcementBusy}>{announcementBusy?<LoaderCircle className="spin" size={14}/>: 'Publish announcement'}</button>
+    </div>
+   </form>
+   <div className="adminops-announcement-list">{announcements.length?announcements.map(item=><article className="adminops-announcement-item" key={item.id}><div><span className={'adminops-announcement-tag announcement-'+item.severity}>{item.severity}</span><strong>{item.title}</strong><p>{item.body}</p><small>{item.is_active?'Active switch on':'Deactivated'} · Starts {new Date(item.starts_at).toLocaleString()}{item.ends_at?' · Ends '+new Date(item.ends_at).toLocaleString():' · No end date'}</small></div><button className="outline-small" disabled={announcementBusy} onClick={()=>void toggleAnnouncement(item)}>{item.is_active?'Deactivate':'Activate'}</button></article>):<p className="adminops-empty">No platform announcements have been created yet.</p>}</div>
+  </section>
   <div className="adminops-columns">
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Member management view</h3></div><Users size={17}/></div>
     <div className="adminops-filters"><label><Search size={14}/><input value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} placeholder="Search name, username or user ID"/></label><select value={memberRole} onChange={e=>setMemberRole(e.target.value)}><option value="all">All roles</option><option value="listener">Listeners</option><option value="creator">Creators</option><option value="moderator">Moderators</option><option value="admin">Admins</option></select></div>
