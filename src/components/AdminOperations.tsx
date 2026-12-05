@@ -74,24 +74,31 @@ export default function AdminOperations({userId,onNavigate}:Props){
   if(end&&end<=start){setError('The announcement end time must be after its start time.');return}
   if(announcementTitle.trim().length<4||announcementBody.trim().length<10){setError('Add a clear title and message before publishing.');return}
   setAnnouncementBusy(true);setError('');setNotice('')
-  const payload={title:announcementTitle.trim(),body:announcementBody.trim(),severity:announcementSeverity,starts_at:start.toISOString(),ends_at:end?end.toISOString():null}
-  const saveResult=editingAnnouncementId
-   ? await supabase.from('platform_announcements').update(payload).eq('id',editingAnnouncementId)
-   : await supabase.from('platform_announcements').insert({...payload,is_active:true,created_by:userId})
-  setAnnouncementBusy(false)
-  if(saveResult.error){setError('Announcement could not be saved: '+saveResult.error.message);return}
-  setAnnouncementTitle('');setAnnouncementBody('');setAnnouncementEnd('');setEditingAnnouncementId(null)
-  setNotice(editingAnnouncementId?'Announcement changes saved.':'Platform announcement published. It will appear to visitors during its active time window.')
-  void load()
+  try {
+   const payload={title:announcementTitle.trim(),body:announcementBody.trim(),severity:announcementSeverity,starts_at:start.toISOString(),ends_at:end?end.toISOString():null}
+   const saveResult=editingAnnouncementId
+    ? await supabase.from('platform_announcements').update(payload).eq('id',editingAnnouncementId)
+    : await supabase.from('platform_announcements').insert({...payload,is_active:true,created_by:userId})
+   if(saveResult.error){setError('Announcement could not be saved: '+saveResult.error.message);return}
+   const wasEditing=!!editingAnnouncementId
+   setAnnouncementTitle('');setAnnouncementBody('');setAnnouncementEnd('');setEditingAnnouncementId(null)
+   setNotice(wasEditing?'Announcement changes saved.':'Platform announcement published. It will appear to visitors during its active time window.')
+   void load()
+  } catch(cause) {
+   setError(cause instanceof Error?cause.message:'Network error while saving the announcement.')
+  } finally {setAnnouncementBusy(false)}
  }
  const toggleAnnouncement=async(item:Announcement)=>{
   if(!supabase||announcementBusy)return
   setAnnouncementBusy(true);setError('');setNotice('')
-  const {error:updateError}=await supabase.from('platform_announcements').update({is_active:!item.is_active}).eq('id',item.id)
-  setAnnouncementBusy(false)
-  if(updateError){setError('Announcement could not be updated: '+updateError.message);return}
-  setNotice(item.is_active?'Announcement deactivated.':'Announcement activated.')
-  void load()
+  try {
+   const {error:updateError}=await supabase.from('platform_announcements').update({is_active:!item.is_active}).eq('id',item.id)
+   if(updateError){setError('Announcement could not be updated: '+updateError.message);return}
+   setNotice(item.is_active?'Announcement deactivated.':'Announcement activated.')
+   void load()
+  } catch(cause) {
+   setError(cause instanceof Error?cause.message:'Network error while updating the announcement.')
+  } finally {setAnnouncementBusy(false)}
  }
  const saveMemberRole=async(person:ProfileRow)=>{
   if(!supabase)return
