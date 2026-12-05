@@ -19,6 +19,8 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [search, setSearch] = useState('')
 
   const load = useCallback(async () => {
     if (!supabase) { setLoading(false); return }
@@ -54,6 +56,8 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
     if (!supabase) return
     setBusyId(report.id); setError(''); setNotice('')
     const nextStatus = status[report.id] || report.status
+    const nextNotes = (notes[report.id] ?? '').trim()
+    if (['resolved', 'rejected'].includes(nextStatus) && nextNotes.length < 10) { setBusyId(null); setError('Add at least 10 characters of internal notes before resolving or rejecting a case.'); return }
     const { error: updateError } = await supabase.from('copyright_reports').update({
       status: nextStatus, review_notes: notes[report.id]?.trim() || null,
       reviewed_by: userId, reviewed_at: new Date().toISOString(),
@@ -68,7 +72,8 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
     <div className="copyright-queue-heading"><div><div className="eyebrow muted-eyebrow">TRUST & SAFETY</div><h2><AlertTriangle size={18}/> Copyright reports</h2><p>Review rights claims privately. A report does not automatically remove a release.</p></div><button className="outline-small" onClick={() => void load()}><RefreshCw size={13}/> Refresh</button></div>
     {notice && <div className="creator-notice"><CheckCircle2 size={15}/>{notice}</div>}
     {error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
-    {loading ? <div className="creator-loading"><LoaderCircle className="spin" size={18}/> Loading reports…</div> : reports.length ? <div className="copyright-report-list">{reports.map(report => {
+    <div className="copyright-queue-filters"><label>Search cases<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Track, rights holder or claim type" /></label><label>Case status<ThemedSelect value={filter} onChange={setFilter} options={[{value:'all',label:'All cases'},{value:'pending',label:'Pending'},{value:'reviewing',label:'Reviewing'},{value:'resolved',label:'Resolved'},{value:'rejected',label:'Rejected'}]} /></label><span>{reports.length} cases loaded</span></div>
+    {loading ? <div className="creator-loading"><LoaderCircle className="spin" size={18}/> Loading reports…</div> : reports.length ? <div className="copyright-report-list">{reports.filter(report => (filter === 'all' || (status[report.id] || report.status) === filter) && [report.rights_holder_name, report.claim_type, report.description, Array.isArray(report.tracks) ? report.tracks[0]?.title : report.tracks?.title].some(value => (value || '').toLowerCase().includes(search.trim().toLowerCase()))).map(report => {
       const track = Array.isArray(report.tracks) ? report.tracks[0] : report.tracks
       return <article className="copyright-report-card" key={report.id}>
         <div className="copyright-report-top"><strong>{track?.title || 'Release'} · {report.claim_type.replace(/_/g,' ')}</strong><span>{new Date(report.created_at).toLocaleDateString()}</span></div>
@@ -82,6 +87,6 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
         <label>Internal review notes<textarea rows={2} maxLength={2000} value={notes[report.id] || ''} onChange={event => setNotes(current => ({...current,[report.id]:event.target.value}))} placeholder="Record the review decision and supporting reason…"/></label>
         <button className="primary-btn" disabled={busyId === report.id} onClick={() => void decide(report)}>{busyId === report.id ? <LoaderCircle className="spin" size={14}/> : <CheckCircle2 size={14}/>} Save review</button>
       </article>
-    })}</div> : <div className="creator-empty"><CheckCircle2 size={24}/><strong>No copyright reports.</strong><span>New reports will appear here for authorized review.</span></div>}
+    })}</div> : <div className="creator-empty"><CheckCircle2 size={24}/><strong>{search || filter !== 'all' ? 'No matching copyright cases.' : 'No copyright reports.'}</strong><span>{search || filter !== 'all' ? 'Try a different search or status filter.' : 'New reports will appear here for authorized review.'}</span></div>}
   </section>
 }
