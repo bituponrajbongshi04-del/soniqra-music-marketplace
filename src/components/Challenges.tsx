@@ -67,20 +67,26 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
     if (!userId) { onSignIn(); return }
     if (!supabase || !contestId || !trackId) return
     setBusy(true); setError(''); setNotice('')
-    const { error: saveError } = await supabase.from('challenge_submissions').insert({ contest_id: contestId, track_id: trackId, creator_id: userId, statement: statement.trim(), status: 'pending' })
-    if (saveError) setError(saveError.message.includes('duplicate') ? 'You already submitted an entry to this challenge.' : 'Submission failed. Check that the selected track is yours and published.')
-    else { setNotice('Entry submitted for moderation. It will appear publicly after approval.'); setStatement(''); setTrackId(''); await load() }
-    setBusy(false)
+    try {
+      const { error: saveError } = await supabase.from('challenge_submissions').insert({ contest_id: contestId, track_id: trackId, creator_id: userId, statement: statement.trim(), status: 'pending' })
+      if (saveError) setError(saveError.code === '23505' ? 'You already submitted an entry to this challenge.' : `Submission failed: ${saveError.message}`)
+      else { setNotice('Entry submitted for moderation. It will appear publicly after approval.'); setStatement(''); setTrackId(''); await load() }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while submitting your challenge entry.')
+    } finally { setBusy(false) }
   }
 
   const castVote = async (entry: Entry) => {
     if (!userId) { onSignIn(); return }
     if (!supabase) return
     setBusy(true); setError(''); setNotice('')
-    const { error: voteError } = await supabase.from('challenge_votes').insert({ contest_id: entry.contest_id, submission_id: entry.id, voter_id: userId })
-    if (voteError) setError(voteError.message.includes('duplicate') ? 'You have already voted in this challenge.' : 'Vote could not be recorded. Voting may be closed or this entry may be ineligible.')
-    else { setNotice('Your vote has been securely recorded.'); await load() }
-    setBusy(false)
+    try {
+      const { error: voteError } = await supabase.from('challenge_votes').insert({ contest_id: entry.contest_id, submission_id: entry.id, voter_id: userId })
+      if (voteError) setError(voteError.code === '23505' ? 'You have already voted in this challenge.' : `Vote could not be recorded: ${voteError.message}`)
+      else { setNotice('Your vote has been securely recorded.'); await load() }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while recording your vote.')
+    } finally { setBusy(false) }
   }
 
   const createContest = async (event: FormEvent) => {
