@@ -131,6 +131,12 @@ declare v_screen_status text; v_controls jsonb;
 begin
   v_controls:=app_private.current_release_controls();
   if not coalesce((v_controls->>'ai_detection_enabled')::boolean,true) then return new; end if;
+  if tg_op='INSERT' then
+    if new.status is distinct from 'draft'::public.track_status then
+      raise exception 'New releases must start as private drafts and pass AI screening before submission' using errcode='23514';
+    end if;
+    return new;
+  end if;
   if new.status='under_review'::public.track_status and old.status is distinct from new.status then
     select s.status into v_screen_status from public.track_ai_screenings s where s.track_id=new.id;
     if v_screen_status is distinct from 'clear' then
@@ -147,3 +153,8 @@ begin
   return new;
 end;
 $$;
+
+drop trigger if exists tracks_require_ai_screening on public.tracks;
+create trigger tracks_require_ai_screening
+before insert or update on public.tracks
+for each row execute function public.guard_track_ai_screening();
