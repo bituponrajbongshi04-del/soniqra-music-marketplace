@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 
 type AuditEvent = { id:number; summary:string; created_at:string; actor_id:string|null }
 type Report = {
-  id: string; track_id: string; rights_holder_name: string; contact_email: string | null
+  id: string; track_id: string; reporter_id: string; rights_holder_name: string; contact_email: string | null
   claim_type: string; description: string; evidence_url: string | null; status: string
   created_at: string; review_notes: string | null; tracks?: { title?: string } | Array<{ title?: string }> | null
 }
@@ -26,7 +26,7 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
     if (!supabase) { setLoading(false); return }
     setLoading(true); setError('')
     const { data, error: queryError } = await supabase.from('copyright_reports')
-      .select('id,track_id,rights_holder_name,contact_email,claim_type,description,evidence_url,status,created_at,review_notes,tracks(title)')
+      .select('id,track_id,reporter_id,rights_holder_name,contact_email,claim_type,description,evidence_url,status,created_at,review_notes,tracks(title)')
       .order('created_at', { ascending: false }).limit(100)
     if (queryError) setError(queryError.message)
     else {
@@ -80,12 +80,13 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
         <p><b>Claimant:</b> {report.rights_holder_name}{report.contact_email ? ` · ${report.contact_email}` : ''}</p>
         <p>{report.description}</p>
         {report.evidence_url && <a href={report.evidence_url} target="_blank" rel="noreferrer">Open evidence link</a>}
+        {report.reporter_id === userId && <div className="copyright-self-review-note">You submitted this report. Another authorized staff member must review it, so editing is disabled for your own case.</div>}
         <div className="copyright-case-history"><strong>Case activity</strong>
           {(history[report.id] ?? []).length ? (history[report.id] ?? []).map(event => <div className="copyright-history-event" key={event.id}><span className="copyright-history-dot"/><div><span>{event.summary}</span><small>{new Date(event.created_at).toLocaleString()}</small></div></div>) : <small>No activity history recorded yet.</small>}
         </div>
-        <label>Review status<ThemedSelect value={status[report.id] || report.status} onChange={value => setStatus(current => ({...current,[report.id]:value}))} options={[{value:"pending",label:"Pending"},{value:"reviewing",label:"Reviewing"},{value:"resolved",label:"Resolved"},{value:"rejected",label:"Rejected"}]}/></label>
-        <label>Internal review notes<textarea rows={2} maxLength={2000} value={notes[report.id] || ''} onChange={event => setNotes(current => ({...current,[report.id]:event.target.value}))} placeholder="Record the review decision and supporting reason…"/></label>
-        <button className="primary-btn" disabled={busyId === report.id} onClick={() => void decide(report)}>{busyId === report.id ? <LoaderCircle className="spin" size={14}/> : <CheckCircle2 size={14}/>} Save review</button>
+        <label>Review status<ThemedSelect disabled={report.reporter_id === userId} value={status[report.id] || report.status} onChange={value => setStatus(current => ({...current,[report.id]:value}))} options={[{value:"pending",label:"Pending"},{value:"reviewing",label:"Reviewing"},{value:"resolved",label:"Resolved"},{value:"rejected",label:"Rejected"}]}/></label>
+        <label>Internal review notes<textarea disabled={report.reporter_id === userId} rows={2} maxLength={2000} value={notes[report.id] || ''} onChange={event => setNotes(current => ({...current,[report.id]:event.target.value}))} placeholder="Record the review decision and supporting reason…"/></label>
+        <button className="primary-btn" disabled={report.reporter_id === userId || busyId === report.id} onClick={() => void decide(report)}>{busyId === report.id ? <LoaderCircle className="spin" size={14}/> : <CheckCircle2 size={14}/>} Save review</button>
       </article>
     })}</div> : <div className="creator-empty"><CheckCircle2 size={24}/><strong>{search || filter !== 'all' ? 'No matching copyright cases.' : 'No copyright reports.'}</strong><span>{search || filter !== 'all' ? 'Try a different search or status filter.' : 'New reports will appear here for authorized review.'}</span></div>}
   </section>
