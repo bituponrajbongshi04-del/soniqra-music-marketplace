@@ -124,6 +124,7 @@ function App() {
   const [showFilters, setShowFilters] = useState(false)
   const [sortBy, setSortBy] = useState('newest')
   const [tempoRange, setTempoRange] = useState('any')
+  const [musicalKey, setMusicalKey] = useState('any')
 
   useEffect(() => {
     if (!supabase) return
@@ -261,13 +262,14 @@ function App() {
       const q = search.toLowerCase()
       const matchesSearch = !q || [track.title, track.producer, track.genre].some(value => value.toLowerCase().includes(q))
       const matchesTempo = tempoRange === 'any' || (tempoRange === 'slow' && track.bpm > 0 && track.bpm <= 100) || (tempoRange === 'mid' && track.bpm > 100 && track.bpm <= 130) || (tempoRange === 'fast' && track.bpm > 130)
-      return matchesSaved && matchesGenre && matchesSearch && matchesTempo
+      const matchesKey = musicalKey === 'any' || track.key.trim().toLowerCase() === musicalKey.toLowerCase()
+      return matchesSaved && matchesGenre && matchesSearch && matchesTempo && matchesKey
     })
     if (sortBy === 'price-low') result.sort((a, b) => a.price - b.price)
     if (sortBy === 'price-high') result.sort((a, b) => b.price - a.price)
     if (sortBy === 'tempo') result.sort((a, b) => a.bpm - b.bpm)
     return result
-  }, [marketTracks, genre, search, sortBy, tempoRange, activeNav, saved])
+  }, [marketTracks, genre, search, sortBy, tempoRange, musicalKey, activeNav, saved])
 
   const toggleSaved = (id: string | number) => {
     const removing = saved.includes(id)
@@ -410,7 +412,7 @@ function App() {
               <div className="genre-pills">{genres.map(item => <button key={item} className={genre === item ? 'genre-pill selected' : 'genre-pill'} onClick={() => setGenre(item)}>{item}</button>)}</div>
               <button className={showFilters ? 'filter-button filter-active' : 'filter-button'} onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={15} /> Filters</button>
             </div>
-            {showFilters && <div className="filter-panel"><label>Sort by<ThemedSelect value={sortBy} onChange={setSortBy} options={[{value:"newest",label:"Newest"},{value:"price-low",label:"Price: low to high"},{value:"price-high",label:"Price: high to low"},{value:"tempo",label:"Tempo"}]}/></label><label>Tempo<ThemedSelect value={tempoRange} onChange={setTempoRange} options={[{value:"any",label:"Any BPM"},{value:"slow",label:"Slow · 30–100"},{value:"mid",label:"Mid · 101–130"},{value:"fast",label:"Fast · 131+"}]}/></label></div>}
+            {showFilters && <div className="filter-panel"><label>Sort by<ThemedSelect value={sortBy} onChange={setSortBy} options={[{value:"newest",label:"Newest"},{value:"price-low",label:"Price: low to high"},{value:"price-high",label:"Price: high to low"},{value:"tempo",label:"Tempo"}]}/></label><label>Tempo<ThemedSelect value={tempoRange} onChange={setTempoRange} options={[{value:"any",label:"Any BPM"},{value:"slow",label:"Slow · 30–100"},{value:"mid",label:"Mid · 101–130"},{value:"fast",label:"Fast · 131+"}]}/></label><label>Musical key<ThemedSelect value={musicalKey} onChange={setMusicalKey} options={[{value:"any",label:"Any key"}, ...Array.from(new Set(marketTracks.map(track => track.key.trim()).filter(key => key && key !== '—'))).sort().map(key => ({value:key,label:key}))]}/></label></div>}
             {catalogueMessage && <div className="market-notice" role="status">{catalogueMessage}</div>}
             <div className="track-grid">
               {filtered.map(track => <article className="track-card" key={track.id}>
@@ -425,7 +427,7 @@ function App() {
                   <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses} onClick={() => addToCart(track)}>{!track.hasLicenses ? 'No license' : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button>{isTrackUuid(track.id) && <button className="report-track-btn" onClick={() => userId ? setReportTrack({ id: String(track.id), title: track.title }) : setAuthOpen(true)} title="Report copyright or licensing issue"><Flag size={12}/> Report</button>}</div>
                 </div>
               </article>)}
-              {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds') }}>Clear filters</button></div>}
+              {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest') }}>Clear filters</button></div>}
             </div>
           </section>
         </> : activeNav === 'Notifications' ? <NotificationsCenter userId={userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} license(s) selected. Review the license and price before checkout.` : 'Your cart is waiting for its first sound.'}</p>{cart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{cart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t) return null; const license = t.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t.price; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{t.title} <small>by {t.producer} · {(item.tier || license?.tier || 'License').toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button></div> })}<div className="cart-checkout-note"><strong>Secure checkout is being built.</strong><span>No payment is taken and no download is issued from this preview cart.</span></div></section> : activeNav === 'Storefronts' ? <StorefrontDirectory /> : activeNav === 'Rights Center' ? <RightsCenter userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Challenges' ? <Challenges userId={userId} userRole={userRole} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Growth Studio' ? <CreatorGrowthStudio userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Admin Operations' ? <AdminOperations userId={userId || ''} onNavigate={setActiveNav} /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
