@@ -196,6 +196,8 @@ function App() {
         if (!alive) return
         if (error) { console.error('Could not load platform announcements:', error); return }
         setPlatformAnnouncement(((data ?? []) as PlatformAnnouncement[])[0] ?? null)
+      }).catch(cause => {
+        if (alive) console.error('Could not load platform announcements:', cause)
       })
     return () => { alive = false }
   }, [refreshKey])
