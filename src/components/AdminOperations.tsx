@@ -88,12 +88,12 @@ export default function AdminOperations({userId,onNavigate}:Props){
   <div className="adminops-heading"><div><div className="eyebrow muted-eyebrow">PLATFORM SNAPSHOT</div><h2>Operations overview</h2></div><button className="outline-small" onClick={()=>void load()}><RefreshCw size={13}/> Refresh data</button></div>
   <div className="adminops-metrics">{metric('Registered members',counts.members,Users)}{metric('Creators',counts.creators,Music2)}{metric('Published releases',counts.published,BadgeCheck)}{metric('Awaiting review',counts.review,Clock3)}{metric('Staff admins',counts.admins,ShieldCheck)}{metric('Moderators',counts.moderators,ClipboardList)}{metric('Challenges',counts.contests,Trophy)}{metric('Recent audit events · last 50',counts.events,Activity)}{metric('Copyright reports pending',counts.copyrightPending,AlertCircle)}{metric('Copyright reports reviewing',counts.copyrightReviewing,Clock3)}{metric('Collab agreements awaiting approval',counts.agreementsPending,ClipboardList)}</div>
   <section className="adminops-workspaces"><div className="adminops-section-title"><div><div className="eyebrow muted-eyebrow">WORKSPACES</div><h2>Admin quick actions</h2></div><span>Open the actual management tools</span></div><div className="adminops-shortcut-grid">
-   {shortcut('Release moderation','Approve releases or return them with feedback','Moderation',ShieldCheck)}
-   {shortcut('Copyright cases','Review claims, evidence and case notes','Moderation',Copyright)}
-   {shortcut('Challenge manager','Create drafts, open entries and manage voting','Challenges',Trophy)}
-   {shortcut('Collaboration exchange','Inspect active creator collaboration areas','Collab Exchange',Users)}
-   {shortcut('Creator growth tools','View creator growth workspace','Growth Studio',Music2)}
-   {shortcut('Rights center','Open rights and licensing tools','Rights Center',Flag)}
+   {shortcut('Release moderation','Review creator submissions and artwork','Moderation',ShieldCheck)}
+   {shortcut('Copyright case queue','Review claims, evidence and case history','Moderation',Copyright)}
+   {shortcut('Challenge manager','Create challenges, review entries and manage voting','Challenges',Trophy)}
+   {shortcut('Member access','Manage Listener, Creator and Moderator roles','Admin Operations',Users)}
+   {shortcut('Platform audit trail','Inspect recent security and moderation events','Admin Operations',Activity)}
+   {shortcut('Notifications','Review your own platform activity updates','Notifications',Flag)}
   </div></section>
   <div className="adminops-columns">
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Member management view</h3></div><Users size={17}/></div>
