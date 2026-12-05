@@ -141,7 +141,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const exportAuditEvents=()=>{
   const quote=(value:string)=>'\"'+value.replace(/\"/g,'\"\"')+'\"'
   const rows=[['Time','Summary','Event type','Entity type','Entity ID','Actor ID'],...filteredEvents.map(event=>[event.created_at,event.summary,event.event_type,event.entity_type,event.entity_id??'',event.actor_id??''])]
-  const csv=rows.map(row=>row.map(quote).join(',')).join('\\r\\n')
+  const csv=rows.map(row=>row.map(quote).join(',')).join('\r\n')
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
   const anchor=document.createElement('a');anchor.href=url;anchor.download='soniqra-audit-events.csv';anchor.click();URL.revokeObjectURL(url)
  }
