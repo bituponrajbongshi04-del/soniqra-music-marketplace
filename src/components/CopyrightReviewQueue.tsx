@@ -44,8 +44,8 @@ export default function CopyrightReviewQueue({ userId }: { userId: string }) {
         })
         setHistory(grouped)
       } else setHistory({})
-      setNotes(current => Object.fromEntries(rows.map(row => [row.id, current[row.id] ?? row.review_notes ?? ''])))
-      setStatus(current => Object.fromEntries(rows.map(row => [row.id, current[row.id] ?? row.status])))
+      setNotes(Object.fromEntries(rows.map(row => [row.id, row.review_notes ?? ''])))
+      setStatus(Object.fromEntries(rows.map(row => [row.id, row.status])))
     }
     setLoading(false)
   }, [])
