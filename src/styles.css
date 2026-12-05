@@ -885,3 +885,6 @@ select:focus-visible {
 .platform-announcement>div{display:grid;gap:3px;min-width:0}.platform-announcement strong{font-size:11px}.platform-announcement span{font-size:10px;line-height:1.5;color:#c7bfdc}.platform-announcement button{border:0;background:transparent;color:inherit;font-size:22px;cursor:pointer;flex:0 0 auto}
 .platform-announcement.announcement-warning{border-color:#d69b4a55;background:#2b2117;color:#f1c27c}.platform-announcement.announcement-success{border-color:#55b67a55;background:#17261d;color:#a7dfbd}
 @media(max-width:760px){.adminops-announcements{padding:14px 11px}.adminops-announcement-fields{grid-template-columns:1fr}.adminops-announcement-item{align-items:flex-start;flex-direction:column}.platform-announcement{margin:8px 10px 0;padding:10px 12px}}
+
+.adminops-announcement-actions{display:flex;gap:7px;flex:0 0 auto}
+@media(max-width:760px){.adminops-announcement-actions{width:100%}.adminops-announcement-actions button{flex:1}}
