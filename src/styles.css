@@ -892,3 +892,15 @@ select:focus-visible {
 .adminops-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px;padding:10px 0;border-bottom:1px solid var(--line)}
 .adminops-pagination span{font-size:9px;color:#aaa4ba}
 @media(max-width:520px){.adminops-pagination{flex-wrap:wrap}.adminops-pagination span{order:-1;width:100%;text-align:center}}
+
+
+/* Admin release pipeline controls */
+.adminops-release-controls{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--panel,rgba(255,255,255,.025))}
+.adminops-control-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.adminops-control-row>div{flex:1;min-width:0}
+.adminops-control-row strong{display:block;color:var(--text);font-size:13px}
+.adminops-control-row p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.adminops-control-state{display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:5px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.06em}
+.adminops-control-state.is-on{color:#74d6a0;background:rgba(45,190,112,.12);border:1px solid rgba(45,190,112,.25)}
+.adminops-control-state.is-off{color:#ffb86b;background:rgba(230,145,54,.12);border:1px solid rgba(230,145,54,.25)}
+@media(max-width:600px){.adminops-release-controls{padding:14px}.adminops-control-row{align-items:flex-start;flex-wrap:wrap}.adminops-control-row>div{flex-basis:calc(100% - 70px)}.adminops-control-row>button{margin-left:auto}}
