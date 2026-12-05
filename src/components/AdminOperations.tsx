@@ -8,6 +8,7 @@ type Announcement={id:string;title:string;body:string;severity:'info'|'success'|
 type Counts={members:number;creators:number;moderators:number;admins:number;published:number;review:number;contests:number;events:number;copyrightPending:number;copyrightReviewing:number;agreementsPending:number}
 type Props={userId:string;onNavigate:(page:string)=>void}
 const emptyCounts:Counts={members:0,creators:0,moderators:0,admins:0,published:0,review:0,contests:0,events:0,copyrightPending:0,copyrightReviewing:0,agreementsPending:0}
+function toLocalDateTime(value:Date){return new Date(value.getTime()-value.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 
 export default function AdminOperations({userId,onNavigate}:Props){
  const [role,setRole]=useState<string|null>(null)
@@ -20,6 +21,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const [announcementStart,setAnnouncementStart]=useState(()=>{const d=new Date(Date.now()-new Date().getTimezoneOffset()*60000);return d.toISOString().slice(0,16)})
  const [announcementEnd,setAnnouncementEnd]=useState('')
  const [announcementBusy,setAnnouncementBusy]=useState(false)
+ const [editingAnnouncementId,setEditingAnnouncementId]=useState<string|null>(null)
  const [counts,setCounts]=useState<Counts>(emptyCounts)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
@@ -72,14 +74,14 @@ export default function AdminOperations({userId,onNavigate}:Props){
   if(end&&end<=start){setError('The announcement end time must be after its start time.');return}
   if(announcementTitle.trim().length<4||announcementBody.trim().length<10){setError('Add a clear title and message before publishing.');return}
   setAnnouncementBusy(true);setError('');setNotice('')
-  const {error:insertError}=await supabase.from('platform_announcements').insert({
-   title:announcementTitle.trim(),body:announcementBody.trim(),severity:announcementSeverity,
-   is_active:true,starts_at:start.toISOString(),ends_at:end?end.toISOString():null,created_by:userId
-  })
+  const payload={title:announcementTitle.trim(),body:announcementBody.trim(),severity:announcementSeverity,starts_at:start.toISOString(),ends_at:end?end.toISOString():null}
+  const saveResult=editingAnnouncementId
+   ? await supabase.from('platform_announcements').update(payload).eq('id',editingAnnouncementId)
+   : await supabase.from('platform_announcements').insert({...payload,is_active:true,created_by:userId})
   setAnnouncementBusy(false)
-  if(insertError){setError('Announcement could not be published: '+insertError.message);return}
-  setAnnouncementTitle('');setAnnouncementBody('');setAnnouncementEnd('')
-  setNotice('Platform announcement published. It will appear to visitors during its active time window.')
+  if(saveResult.error){setError('Announcement could not be saved: '+saveResult.error.message);return}
+  setAnnouncementTitle('');setAnnouncementBody('');setAnnouncementEnd('');setEditingAnnouncementId(null)
+  setNotice(editingAnnouncementId?'Announcement changes saved.':'Platform announcement published. It will appear to visitors during its active time window.')
   void load()
  }
  const toggleAnnouncement=async(item:Announcement)=>{
@@ -140,10 +142,10 @@ export default function AdminOperations({userId,onNavigate}:Props){
      <label>Style<select value={announcementSeverity} onChange={e=>setAnnouncementSeverity(e.target.value as 'info'|'success'|'warning')}><option value="info">Information</option><option value="success">Positive update</option><option value="warning">Important notice</option></select></label>
      <label>Starts at<input type="datetime-local" required value={announcementStart} onChange={e=>setAnnouncementStart(e.target.value)}/></label>
      <label>Ends at (optional)<input type="datetime-local" value={announcementEnd} onChange={e=>setAnnouncementEnd(e.target.value)}/></label>
-     <button className="primary-btn" disabled={announcementBusy}>{announcementBusy?<LoaderCircle className="spin" size={14}/>: 'Publish announcement'}</button>
+     <button className="primary-btn" disabled={announcementBusy}>{announcementBusy?<LoaderCircle className="spin" size={14}/>: editingAnnouncementId ? 'Save announcement changes' : 'Publish announcement'}</button>{editingAnnouncementId&&<button type="button" className="outline-small" onClick={()=>{setEditingAnnouncementId(null);setAnnouncementTitle('');setAnnouncementBody('');setAnnouncementEnd('')}}>Cancel edit</button>}
     </div>
    </form>
-   <div className="adminops-announcement-list">{announcements.length?announcements.map(item=><article className="adminops-announcement-item" key={item.id}><div><span className={'adminops-announcement-tag announcement-'+item.severity}>{item.severity}</span><strong>{item.title}</strong><p>{item.body}</p><small>{item.is_active?'Active switch on':'Deactivated'} · Starts {new Date(item.starts_at).toLocaleString()}{item.ends_at?' · Ends '+new Date(item.ends_at).toLocaleString():' · No end date'}</small></div><button className="outline-small" disabled={announcementBusy} onClick={()=>void toggleAnnouncement(item)}>{item.is_active?'Deactivate':'Activate'}</button></article>):<p className="adminops-empty">No platform announcements have been created yet.</p>}</div>
+   <div className="adminops-announcement-list">{announcements.length?announcements.map(item=><article className="adminops-announcement-item" key={item.id}><div><span className={'adminops-announcement-tag announcement-'+item.severity}>{item.severity}</span><strong>{item.title}</strong><p>{item.body}</p><small>{item.is_active?'Active switch on':'Deactivated'} · Starts {new Date(item.starts_at).toLocaleString()}{item.ends_at?' · Ends '+new Date(item.ends_at).toLocaleString():' · No end date'}</small></div><div className="adminops-announcement-actions"><button className="outline-small" disabled={announcementBusy} onClick={()=>{setEditingAnnouncementId(item.id);setAnnouncementTitle(item.title);setAnnouncementBody(item.body);setAnnouncementSeverity(item.severity);setAnnouncementStart(toLocalDateTime(new Date(item.starts_at)));setAnnouncementEnd(item.ends_at?toLocalDateTime(new Date(item.ends_at)):'')}}>Edit</button><button className="outline-small" disabled={announcementBusy} onClick={()=>void toggleAnnouncement(item)}>{item.is_active?'Deactivate':'Activate'}</button></div></article>):<p className="adminops-empty">No platform announcements have been created yet.</p>}</div>
   </section>
   <div className="adminops-columns">
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Member management view</h3></div><Users size={17}/></div>
