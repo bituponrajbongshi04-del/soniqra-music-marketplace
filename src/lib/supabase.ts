@@ -11,6 +11,9 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && publishableKey)
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl!, publishableKey!, {
       auth: {
+        // Keep the session across refreshes in this tab, but do not share it
+        // with newly opened tabs in the same browser profile.
+        storage: window.sessionStorage,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
