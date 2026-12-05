@@ -63,7 +63,8 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
   const signOut = async () => {
     if (!supabase) return
     setBusy(true)
-    const { error: authError } = await supabase.auth.signOut()
+    // Each tab owns its own session, so sign out only this tab's session.
+    const { error: authError } = await supabase.auth.signOut({ scope: 'local' })
     setBusy(false)
     if (authError) setError(authError.message)
     else { onSignedOut(); onClose() }
