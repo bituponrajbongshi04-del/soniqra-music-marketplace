@@ -26,15 +26,18 @@ export default function NotificationsCenter({ userId, onNavigate, onSignIn }: {
   const load = useCallback(async () => {
     if (!supabase || !userId) { setItems([]); setLoading(false); return }
     setLoading(true); setError('')
-    const { data, error: queryError } = await supabase
-      .from('notifications')
-      .select('id,type,title,body,href,created_at,read_at')
-      .eq('recipient_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(50)
-    if (queryError) setError('Notifications could not be loaded. Please refresh.')
-    else setItems((data ?? []) as Notice[])
-    setLoading(false)
+    try {
+      const { data, error: queryError } = await supabase
+        .from('notifications')
+        .select('id,type,title,body,href,created_at,read_at')
+        .eq('recipient_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(50)
+      if (queryError) { setItems([]); setError('Notifications could not be loaded: ' + queryError.message) }
+      else setItems((data ?? []) as Notice[])
+    } catch (cause) {
+      setItems([]); setError(cause instanceof Error ? cause.message : 'Network error while loading notifications.')
+    } finally { setLoading(false) }
   }, [userId])
 
   useEffect(() => { void load() }, [load])
@@ -42,21 +45,29 @@ export default function NotificationsCenter({ userId, onNavigate, onSignIn }: {
   const markRead = async (item: Notice) => {
     if (!supabase || !userId || item.read_at) return
     const readAt = new Date().toISOString()
-    const { error: updateError } = await supabase.from('notifications')
-      .update({ read_at: readAt }).eq('id', item.id).eq('recipient_id', userId).is('read_at', null)
-    if (updateError) { setError('Could not update this notification.'); return }
-    setItems(current => current.map(row => row.id === item.id ? { ...row, read_at: readAt } : row))
+    try {
+      const { error: updateError } = await supabase.from('notifications')
+        .update({ read_at: readAt }).eq('id', item.id).eq('recipient_id', userId).is('read_at', null)
+      if (updateError) { setError(updateError.message); return }
+      setItems(current => current.map(row => row.id === item.id ? { ...row, read_at: readAt } : row))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while updating the notification.')
+    }
   }
 
   const markAllRead = async () => {
     if (!supabase || !userId) return
     setBusy(true); setError(''); setNotice('')
-    const { error: updateError } = await supabase.from('notifications')
-      .update({ read_at: new Date().toISOString() }).eq('recipient_id', userId).is('read_at', null)
-    setBusy(false)
-    if (updateError) { setError('Unread notifications could not be updated.'); return }
-    setItems(current => current.map(item => item.read_at ? item : { ...item, read_at: new Date().toISOString() }))
-    setNotice('All notifications marked as read.')
+    try {
+      const readAt = new Date().toISOString()
+      const { error: updateError } = await supabase.from('notifications')
+        .update({ read_at: readAt }).eq('recipient_id', userId).is('read_at', null)
+      if (updateError) { setError(updateError.message); return }
+      setItems(current => current.map(item => item.read_at ? item : { ...item, read_at: readAt }))
+      setNotice('All notifications marked as read.')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while marking notifications as read.')
+    } finally { setBusy(false) }
   }
 
   const openNotice = async (item: Notice) => {
