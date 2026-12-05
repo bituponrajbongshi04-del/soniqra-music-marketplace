@@ -259,14 +259,17 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (cleanUsername && !/^[a-z0-9_]{3,24}$/.test(cleanUsername)) { setError('Username must be 3–24 characters using lowercase letters, numbers or underscores.'); return }
     if (!displayName.trim()) { setError('Display name is required.'); return }
     setSavingProfile(true); setError(''); setNotice('')
-    const { data, error: updateError } = await supabase.from('profiles').update({
-      display_name: displayName.trim(), username: cleanUsername || null,
-      bio: bio.trim() || null, avatar_url: avatarUrl.trim() || null,
-    }).eq('id', user.id).select('display_name,username,bio,avatar_url,storefront_enabled').single()
-    setSavingProfile(false)
-    if (updateError) { setError(updateError.message); return }
-    setProfile(data as CreatorProfile); setNotice('Creator profile saved.')
-    setProfileOpen(false)
+    try {
+      const { data, error: updateError } = await supabase.from('profiles').update({
+        display_name: displayName.trim(), username: cleanUsername || null,
+        bio: bio.trim() || null, avatar_url: avatarUrl.trim() || null,
+      }).eq('id', user.id).select('display_name,username,bio,avatar_url,storefront_enabled').single()
+      if (updateError) { setError(updateError.message); return }
+      setProfile(data as CreatorProfile); setNotice('Creator profile saved.')
+      setProfileOpen(false)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while saving your creator profile.')
+    } finally { setSavingProfile(false) }
   }
 
   const saveStorefront = async (event: FormEvent) => {
@@ -289,15 +292,18 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       }
     }
     setSavingStorefront(true); setError(''); setNotice('')
-    const { error: saveError } = await supabase.from('creator_storefronts').upsert({
-      creator_id: user.id, tagline: storefront.tagline.trim(), banner_url: banner,
-      accent_color: storefront.accent_color, social_links: socialLinks,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'creator_id' })
-    setSavingStorefront(false)
-    if (saveError) { setError(saveError.message); return }
-    setNotice('Your storefront design has been saved.')
-    setStorefrontOpen(false)
+    try {
+      const { error: saveError } = await supabase.from('creator_storefronts').upsert({
+        creator_id: user.id, tagline: storefront.tagline.trim(), banner_url: banner,
+        accent_color: storefront.accent_color, social_links: socialLinks,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: 'creator_id' })
+      if (saveError) { setError(saveError.message); return }
+      setNotice('Your storefront design has been saved.')
+      setStorefrontOpen(false)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Network error while saving your storefront.')
+    } finally { setSavingStorefront(false) }
   }
 
   const beginReleaseEdit = (track: CreatorTrack) => {
