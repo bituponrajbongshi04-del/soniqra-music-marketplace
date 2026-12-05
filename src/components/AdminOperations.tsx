@@ -1,73 +1,97 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Activity, AlertCircle, BadgeCheck, Clock3, LoaderCircle, RefreshCw, ShieldCheck, Users, Music2, Trophy, ClipboardList } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Activity, AlertCircle, BadgeCheck, Clock3, Download, LoaderCircle, RefreshCw, ShieldCheck, Users, Music2, Trophy, ClipboardList, Search, ArrowUpRight, Flag, Copyright } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type ProfileRow={id:string;username:string|null;display_name:string|null;role:string;created_at:string}
 type AuditRow={id:number;actor_id:string|null;event_type:string;entity_type:string;entity_id:string|null;summary:string;details:Record<string,unknown>;created_at:string}
 type Counts={members:number;creators:number;moderators:number;admins:number;published:number;review:number;contests:number;events:number;copyrightPending:number;copyrightReviewing:number;agreementsPending:number}
+type Props={userId:string;onNavigate:(page:string)=>void}
+const emptyCounts:Counts={members:0,creators:0,moderators:0,admins:0,published:0,review:0,contests:0,events:0,copyrightPending:0,copyrightReviewing:0,agreementsPending:0}
 
-export default function AdminOperations({userId}:{userId:string}){
+export default function AdminOperations({userId,onNavigate}:Props){
  const [role,setRole]=useState<string|null>(null)
  const [profiles,setProfiles]=useState<ProfileRow[]>([])
  const [events,setEvents]=useState<AuditRow[]>([])
- const [counts,setCounts]=useState<Counts>({members:0,creators:0,moderators:0,admins:0,published:0,review:0,contests:0,events:0,copyrightPending:0,copyrightReviewing:0,agreementsPending:0})
+ const [counts,setCounts]=useState<Counts>(emptyCounts)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
  const [updated,setUpdated]=useState<Date|null>(null)
+ const [memberSearch,setMemberSearch]=useState('')
+ const [memberRole,setMemberRole]=useState('all')
+ const [auditType,setAuditType]=useState('all')
  const load=useCallback(async()=>{
   const client=supabase
-  if(!client||!userId){setLoading(false);return}
+  if(!client||!userId){setLoading(false);setError('Your account session is not available. Please sign in again.');return}
   setLoading(true);setError('')
   const {data:me,error:meError}=await client.from('profiles').select('role').eq('id',userId).maybeSingle()
   if(meError){setError('Could not verify administrator access.');setLoading(false);return}
   const current=(me as {role?:string}|null)?.role??null
   setRole(current)
-  if(current!=='admin'&&current!=='moderator'){setLoading(false);return}
-  const [people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending]=await Promise.all([
-   client.from('profiles').select('id,username,display_name,role,created_at').order('created_at',{ascending:false}).limit(12),
+  if(current!=='admin'){setLoading(false);return}
+  const [people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins]=await Promise.all([
+   client.from('profiles').select('id,username,display_name,role,created_at').order('created_at',{ascending:false}).limit(100),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','published'),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','under_review'),
    client.from('challenge_contests').select('id',{count:'exact',head:true}),
-   client.from('platform_audit_events').select('id,actor_id,event_type,entity_type,entity_id,summary,details,created_at').order('created_at',{ascending:false}).limit(25),
+   client.from('platform_audit_events').select('id,actor_id,event_type,entity_type,entity_id,summary,details,created_at').order('created_at',{ascending:false}).limit(50),
    client.from('copyright_reports').select('id',{count:'exact',head:true}).eq('status','pending'),
    client.from('copyright_reports').select('id',{count:'exact',head:true}).eq('status','reviewing'),
-   client.from('collab_agreements').select('id',{count:'exact',head:true}).eq('all_parties_approved',false)
+   client.from('collab_agreements').select('id',{count:'exact',head:true}).eq('all_parties_approved',false),
+   client.from('profiles').select('id',{count:'exact',head:true}),
+   client.from('profiles').select('id',{count:'exact',head:true}).eq('role','creator'),
+   client.from('profiles').select('id',{count:'exact',head:true}).eq('role','moderator'),
+   client.from('profiles').select('id',{count:'exact',head:true}).eq('role','admin')
   ])
-  if(people.error) setError('Member directory is not available to this staff role.')
-  else{
-   const rows=(people.data??[]) as ProfileRow[];setProfiles(rows)
-   const [all,creators,mods,admins]=await Promise.all([
-    client.from('profiles').select('id',{count:'exact',head:true}),
-    client.from('profiles').select('id',{count:'exact',head:true}).eq('role','creator'),
-    client.from('profiles').select('id',{count:'exact',head:true}).eq('role','moderator'),
-    client.from('profiles').select('id',{count:'exact',head:true}).eq('role','admin')
-   ])
-   setCounts(v=>({...v,members:all.count??rows.length,creators:creators.count??0,moderators:mods.count??0,admins:admins.count??0}))
-  }
-  if(audit.error) setError('Audit history is currently unavailable; other permitted summaries may still be shown.')
-  else {const rows=(audit.data??[]) as AuditRow[];setEvents(rows);setCounts(v=>({...v,events:rows.length}))}
-  setCounts(v=>({...v,published:live.count??0,review:review.count??0,contests:contests.count??0,copyrightPending:copyrightPending.count??0,copyrightReviewing:copyrightReviewing.count??0,agreementsPending:agreementsPending.count??0}))
+  const failed=[people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins].filter(x=>x.error)
+  if(failed.length) setError('Some live metrics could not be loaded. Check table permissions and refresh; available sections remain usable.')
+  if(!people.error)setProfiles((people.data??[]) as ProfileRow[])
+  if(!audit.error)setEvents((audit.data??[]) as AuditRow[])
+  setCounts({members:all.count??0,creators:creators.count??0,moderators:mods.count??0,admins:admins.count??0,published:live.count??0,review:review.count??0,contests:contests.count??0,events:audit.error?0:(audit.data??[]).length,copyrightPending:copyrightPending.count??0,copyrightReviewing:copyrightReviewing.count??0,agreementsPending:agreementsPending.count??0})
   setUpdated(new Date());setLoading(false)
  },[userId])
  useEffect(()=>{void load()},[load])
- if(loading)return <section className="adminops-page"><div className="adminops-loading"><LoaderCircle className="spin"/> Verifying staff access…</div></section>
- if(role!=='admin'&&role!=='moderator')return <section className="adminops-page"><div className="adminops-denied"><ShieldCheck size={28}/><h1>Restricted workspace</h1><p>Only authorized administrators and moderators can access platform operations.</p></div></section>
+ const filteredProfiles=useMemo(()=>profiles.filter(person=>{
+  const query=memberSearch.trim().toLowerCase()
+  const matchesQuery=!query||[person.display_name,person.username,person.id].some(value=>(value??'').toLowerCase().includes(query))
+  return matchesQuery&&(memberRole==='all'||person.role===memberRole)
+ }),[profiles,memberSearch,memberRole])
+ const filteredEvents=useMemo(()=>events.filter(event=>auditType==='all'||event.entity_type===auditType),[events,auditType])
+ const exportMembers=()=>{
+  const quote=(value:string)=>'"'+value.replace(/"/g,'""')+'"'
+  const csv=[['Display name','Username','Role','Joined','User ID'],...filteredProfiles.map(p=>[p.display_name||'',p.username||'',p.role,p.created_at,p.id])].map(row=>row.map(quote).join(',')).join('\r\n')
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+  const anchor=document.createElement('a');anchor.href=url;anchor.download='soniqra-member-directory.csv';anchor.click();URL.revokeObjectURL(url)
+ }
+ if(loading)return <section className="adminops-page"><div className="adminops-loading"><LoaderCircle className="spin"/> Verifying administrator access…</div></section>
+ if(role!=='admin')return <section className="adminops-page"><div className="adminops-denied"><ShieldCheck size={28}/><h1>Admin-only workspace</h1><p>Platform-wide operations are restricted to the primary administrator. Moderators should use the dedicated moderation workspace.</p><button className="outline-small" onClick={()=>onNavigate('Moderation')}>Open moderation workspace</button></div></section>
  const metric=(label:string,value:number,icon:typeof Users)=>{const Icon=icon;return <article className="adminops-metric" key={label}><Icon size={17}/><span>{label}</span><strong>{value.toLocaleString('en-IN')}</strong></article>}
+ const shortcut=(label:string,description:string,page:string,icon:typeof Users)=><button type="button" className="adminops-shortcut" onClick={()=>onNavigate(page)}><span className="adminops-shortcut-icon">{(()=>{const Icon=icon;return <Icon size={17}/>})()}</span><span><strong>{label}</strong><small>{description}</small></span><ArrowUpRight size={15}/></button>
  return <section className="adminops-page">
-  <header className="adminops-hero"><div className="eyebrow"><ShieldCheck size={13}/> PLATFORM CONTROL</div><h1>Admin <em>Operations.</em></h1><p>One view for platform health, creator activity, moderation workload and a traceable record of important status changes.</p><div className="adminops-hero-bottom"><span><BadgeCheck size={14}/> Verified staff role: {role}</span><span>{updated?'Updated '+updated.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Live account records'}</span></div></header>
+  <header className="adminops-hero"><div className="eyebrow"><ShieldCheck size={13}/> PRIMARY ADMIN · PLATFORM CONTROL</div><h1>Admin <em>Command Center.</em></h1><p>Monitor SONIQRA, jump directly into operational workspaces, inspect members and review the platform audit trail.</p><div className="adminops-hero-bottom"><span><BadgeCheck size={14}/> Verified role: ADMIN</span><span>{updated?'Updated '+updated.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Live account records'}</span><span>Showing latest 100 member records</span></div></header>
   {error&&<div className="adminops-error"><AlertCircle size={14}/>{error}</div>}
-  <div className="adminops-heading"><div><div className="eyebrow muted-eyebrow">PLATFORM SNAPSHOT</div><h2>Operations overview</h2></div><button className="outline-small" onClick={()=>void load()}><RefreshCw size={13}/> Refresh</button></div>
-  <div className="adminops-metrics">{metric('Registered members',counts.members,Users)}{metric('Creators',counts.creators,Music2)}{metric('Published releases',counts.published,BadgeCheck)}{metric('Awaiting review',counts.review,Clock3)}{metric('Staff admins',counts.admins,ShieldCheck)}{metric('Moderators',counts.moderators,ClipboardList)}{metric('Challenges',counts.contests,Trophy)}{metric('Recent audit events',counts.events,Activity)}{metric('Copyright reports pending',counts.copyrightPending,AlertCircle)}{metric('Copyright reports reviewing',counts.copyrightReviewing,Clock3)}{metric('Collab agreements awaiting approval',counts.agreementsPending,ClipboardList)}</div>
+  <div className="adminops-heading"><div><div className="eyebrow muted-eyebrow">PLATFORM SNAPSHOT</div><h2>Operations overview</h2></div><button className="outline-small" onClick={()=>void load()}><RefreshCw size={13}/> Refresh data</button></div>
+  <div className="adminops-metrics">{metric('Registered members',counts.members,Users)}{metric('Creators',counts.creators,Music2)}{metric('Published releases',counts.published,BadgeCheck)}{metric('Awaiting review',counts.review,Clock3)}{metric('Staff admins',counts.admins,ShieldCheck)}{metric('Moderators',counts.moderators,ClipboardList)}{metric('Challenges',counts.contests,Trophy)}{metric('Recent audit events · last 50',counts.events,Activity)}{metric('Copyright reports pending',counts.copyrightPending,AlertCircle)}{metric('Copyright reports reviewing',counts.copyrightReviewing,Clock3)}{metric('Collab agreements awaiting approval',counts.agreementsPending,ClipboardList)}</div>
+  <section className="adminops-workspaces"><div className="adminops-section-title"><div><div className="eyebrow muted-eyebrow">WORKSPACES</div><h2>Admin quick actions</h2></div><span>Open the actual management tools</span></div><div className="adminops-shortcut-grid">
+   {shortcut('Release moderation','Approve releases or return them with feedback','Moderation',ShieldCheck)}
+   {shortcut('Copyright cases','Review claims, evidence and case notes','Moderation',Copyright)}
+   {shortcut('Challenge manager','Create drafts, open entries and manage voting','Challenges',Trophy)}
+   {shortcut('Collaboration exchange','Inspect active creator collaboration areas','Collab Exchange',Users)}
+   {shortcut('Creator growth tools','View creator growth workspace','Growth Studio',Music2)}
+   {shortcut('Rights center','Open rights and licensing tools','Rights Center',Flag)}
+  </div></section>
   <div className="adminops-columns">
-   <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Recently joined</h3></div><Users size={17}/></div>
-    {profiles.length?profiles.map(person=><div className="adminops-person" key={person.id}><div className="adminops-avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</div><div><strong>{person.display_name||person.username||'SONIQRA member'}</strong><small>@{person.username||'username-not-set'} · {new Date(person.created_at).toLocaleDateString()}</small></div><span className={'adminops-role role-'+person.role}>{person.role}</span></div>):<p className="adminops-empty">No member records available.</p>}
-    <p className="adminops-note">Read-only directory. Email addresses and private account details are not displayed. Role changes and account suspension are deliberately not exposed until a secure server-side identity-management workflow is connected.</p>
+   <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Member management view</h3></div><Users size={17}/></div>
+    <div className="adminops-filters"><label><Search size={14}/><input value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} placeholder="Search name, username or user ID"/></label><select value={memberRole} onChange={e=>setMemberRole(e.target.value)}><option value="all">All roles</option><option value="listener">Listeners</option><option value="creator">Creators</option><option value="moderator">Moderators</option><option value="admin">Admins</option></select></div>
+    <div className="adminops-directory-actions"><span>{filteredProfiles.length} shown · {counts.members} total accounts</span><button className="outline-small" onClick={exportMembers} disabled={!filteredProfiles.length}><Download size={13}/> Export CSV</button></div>
+    {filteredProfiles.length?filteredProfiles.map(person=><div className="adminops-person" key={person.id}><div className="adminops-avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</div><div><strong>{person.display_name||person.username||'SONIQRA member'}</strong><small>@{person.username||'username-not-set'} · {new Date(person.created_at).toLocaleDateString()}</small></div><span className={'adminops-role role-'+person.role}>{person.role}</span></div>):<p className="adminops-empty">No matching members in the latest 100 accounts.</p>}
+    <p className="adminops-note">Search and export operate on the latest 100 profile records. Private emails, passwords and payment details are never exposed here. Account bans and role changes are not enabled until a dedicated server-side identity workflow is deployed.</p>
    </article>
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">AUDIT TRAIL</div><h3>Recent platform events</h3></div><Activity size={17}/></div>
-    {events.length?events.map(event=><div className="adminops-event" key={event.id}><span className="adminops-event-dot"/><div><strong>{event.summary}</strong><small>{event.entity_type.replace(/_/g,' ')} · {new Date(event.created_at).toLocaleString()}</small></div></div>):<p className="adminops-empty">No status-change events recorded yet. Release, challenge and submission decisions will appear here.</p>}
-    <p className="adminops-note">Audit history is read-only for staff. Events are written by database triggers, not by browser forms.</p>
+    <div className="adminops-filters"><label className="adminops-audit-filter">Filter events<select value={auditType} onChange={e=>setAuditType(e.target.value)}><option value="all">All event types</option><option value="track">Releases</option><option value="challenge">Challenges</option><option value="profile">Profiles</option><option value="copyright_report">Copyright reports</option><option value="collaboration">Collaborations</option></select></label></div>
+    {filteredEvents.length?filteredEvents.map(event=><div className="adminops-event" key={event.id}><span className="adminops-event-dot"/><div><strong>{event.summary}</strong><small>{event.entity_type.replace(/_/g,' ')} · {new Date(event.created_at).toLocaleString()}</small></div></div>):<p className="adminops-empty">No events match this filter.</p>}
+    <p className="adminops-note">Read-only, database-recorded events. The list shows the latest 50 events and cannot be edited from the browser.</p>
    </article>
   </div>
-  <div className="adminops-security"><ShieldCheck size={15}/><span>Security boundary: this panel does not grant staff access, change account roles, suspend users, alter balances or mark purchases as paid. Those actions require a separately secured administrative backend.</span></div>
+  <div className="adminops-security"><ShieldCheck size={15}/><span>Protected boundaries: this dashboard never edits payment status, creator earnings, purchase records or subscription entitlements. Staff roles, account suspension, payouts and payment reconciliation need dedicated server-side admin operations with audit logging; they are not simulated here.</span></div>
  </section>
 }
