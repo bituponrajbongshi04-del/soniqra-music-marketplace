@@ -38,6 +38,7 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
     const client = supabase
     if (!client) { setError('Connect the SONIQRA Supabase project to use live challenges.'); setLoading(false); return }
     setLoading(true); setError('')
+    try {
     const { data: contestRows, error: contestError } = await client.from('challenge_contests').select('*').order('created_at', { ascending: false })
     if (contestError) { setContests([]); setEntries([]); setError(`Challenges could not be loaded: ${contestError.message}`); setLoading(false); return }
     const rows = (contestRows ?? []) as Contest[]
@@ -58,6 +59,11 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
       else setTracks((ownTracks ?? []) as TrackOption[])
     } else { setMyVotes([]); setTracks([]) }
     setLoading(false)
+    } catch (cause) {
+      setContests([]); setEntries([]); setMyVotes([]); setTracks([])
+      setError(cause instanceof Error ? cause.message : 'Network error while loading challenges.')
+      setLoading(false)
+    }
   }, [userId])
 
   useEffect(() => { void load() }, [load])
