@@ -203,8 +203,14 @@ function App() {
   useEffect(() => {
     if (!supabase || !userId) { setUserRole(null); return }
     let alive = true
-    void supabase.from('profiles').select('role').eq('id', userId).maybeSingle().then(({ data }) => {
-      if (alive) setUserRole((data as { role?: string } | null)?.role ?? null)
+    void supabase.from('profiles').select('role').eq('id', userId).maybeSingle().then(({ data, error }) => {
+      if (!alive) return
+      if (error) { console.error('Could not verify account workspace role:', error); setUserRole(null); return }
+      setUserRole((data as { role?: string } | null)?.role ?? null)
+    }).catch(cause => {
+      if (!alive) return
+      console.error('Could not verify account workspace role:', cause)
+      setUserRole(null)
     })
     return () => { alive = false }
   }, [userId])
