@@ -3,6 +3,7 @@ import { CheckCircle2, LoaderCircle, Music2, RefreshCw, ShieldCheck, XCircle, Im
 import { supabase } from '../lib/supabase'
 import CopyrightReviewQueue from './CopyrightReviewQueue'
 
+type ReviewScreening = { track_id: string; status: 'pending' | 'clear' | 'flagged' | 'error' | 'legacy_unscanned'; ai_score: number | null; detected_model: string | null; updated_at: string }
 type ReviewTrack = {
   id: string
   title: string
@@ -18,6 +19,7 @@ type ReviewTrack = {
 export default function AdminModeration({ userId }: { userId: string }) {
   const [role, setRole] = useState<string | null>(null)
   const [tracks, setTracks] = useState<ReviewTrack[]>([])
+  const [screenings, setScreenings] = useState<Record<string, ReviewScreening>>({})
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -43,8 +45,23 @@ export default function AdminModeration({ userId }: { userId: string }) {
       .eq('status', 'under_review')
       .order('created_at', { ascending: true })
       .limit(100)
-    if (queryError) setError(queryError.message)
-    else setTracks((data ?? []) as ReviewTrack[])
+    if (queryError) { setError(queryError.message); setTracks([]); setScreenings({}); setLoading(false); return }
+    const rows = (data ?? []) as ReviewTrack[]
+    setTracks(rows)
+    if (rows.length) {
+      const { data: screeningRows, error: screeningError } = await supabase
+        .from('track_ai_screenings')
+        .select('track_id,status,ai_score,detected_model,updated_at')
+        .in('track_id', rows.map(track => track.id))
+      if (screeningError) {
+        setScreenings({})
+        setError('Release queue loaded, but AI screening details could not be loaded: ' + screeningError.message)
+      } else {
+        const map: Record<string, ReviewScreening> = {}
+        for (const screening of (screeningRows ?? []) as ReviewScreening[]) map[screening.track_id] = screening
+        setScreenings(map)
+      }
+    } else setScreenings({})
     setLoading(false)
   }, [userId])
 
@@ -104,6 +121,7 @@ export default function AdminModeration({ userId }: { userId: string }) {
         <div className="moderation-card-top"><strong>{track.title}</strong><span>{new Date(track.created_at).toLocaleDateString()}</span></div>
         <p>{track.description || 'No description supplied.'}</p>
         <div className="moderation-meta"><span>{track.profiles?.display_name || track.profiles?.username || 'Independent creator'}</span><span>{track.genre || 'Other'}</span>{track.bpm ? <span>{track.bpm} BPM</span> : null}{track.musical_key ? <span>Key: {track.musical_key}</span> : null}</div>
+        <div className="moderation-ai-panel"><strong>Preliminary AI screening</strong>{screenings[track.id] ? <><span className={'moderation-ai-status moderation-ai-' + screenings[track.id].status}>{screenings[track.id].status === 'clear' ? 'No AI flag detected' : screenings[track.id].status === 'flagged' ? 'Possible AI signal detected' : screenings[track.id].status === 'pending' ? 'Scan processing' : screenings[track.id].status === 'error' ? 'Scan failed · retry needed' : 'Legacy release · not scanned'}</span>{screenings[track.id].ai_score !== null && <small>Experimental detector estimate: {(screenings[track.id].ai_score! * 100).toFixed(1)}% · not proof</small>}{screenings[track.id].detected_model && <small>Model signal: {screenings[track.id].detected_model}</small>}</> : <span className="moderation-ai-status moderation-ai-legacy_unscanned">No screening result available</span>}<small>AI screening is advisory only. Do not approve or reject a release based on this signal alone.</small></div>
         <button type="button" className="moderation-details-toggle" onClick={() => setExpandedId(current => current === track.id ? null : track.id)}>{expandedId === track.id ? 'Hide submission details' : 'Review submission details'}</button>
         {expandedId === track.id && <div className="moderation-detail-panel"><div><span>GENRE</span><strong>{track.genre || 'Not specified'}</strong></div><div><span>TEMPO</span><strong>{track.bpm ? track.bpm + ' BPM' : 'Not specified'}</strong></div><div><span>MUSICAL KEY</span><strong>{track.musical_key || 'Not specified'}</strong></div><div><span>SUBMITTED</span><strong>{new Date(track.created_at).toLocaleString()}</strong></div>{track.cover_path ? <div className="moderation-artwork-review"><span>FULL-RESOLUTION ARTWORK PREVIEW</span><a href={track.cover_path} target="_blank" rel="noopener noreferrer" aria-label={'Open full artwork for ' + track.title}><img src={track.cover_path} alt={track.title + ' cover artwork full preview'} /></a><a href={track.cover_path} target="_blank" rel="noopener noreferrer"><ImageIcon size={13} /> Open original artwork</a></div> : <span className="moderation-no-art">No cover artwork attached</span>}</div>}
       </div>
