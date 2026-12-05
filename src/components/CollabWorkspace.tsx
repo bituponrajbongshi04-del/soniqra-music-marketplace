@@ -118,21 +118,28 @@ export default function CollabWorkspace({ userId }: { userId: string }) {
     if (!contentType || !allowedTypes.includes(contentType)) { setError('This file type is not supported. Use MP3/WAV/FLAC, M4A/AAC, PDF, JPG/PNG/WebP, TXT or ZIP.'); return }
     const path = selected + '/' + userId + '/' + crypto.randomUUID() + '-' + safeName
     setUploading(true); setError('')
-    const { error: uploadError } = await supabase.storage.from('collab-files').upload(path, file, { contentType, upsert: false })
-    if (uploadError) { setUploading(false); setError(uploadError.message); return }
-    const { error: recordError } = await supabase.from('collab_files').insert({
-      project_id: selected, uploaded_by: userId, object_path: path, file_name: file.name,
-      mime_type: contentType, file_size: file.size,
-      ...(revisionTarget ? { revision_group_id: revisionTarget.revision_group_id } : {}),
-      revision_notes: revisionNotes.trim() || null,
-    })
-    setUploading(false)
-    if (recordError) {
-      await supabase.storage.from('collab-files').remove([path])
-      setError(recordError.message); return
-    }
-    setRevisionTarget(null); setRevisionNotes('')
-    await loadFiles()
+    let uploaded = false
+    try {
+      const { error: uploadError } = await supabase.storage.from('collab-files').upload(path, file, { contentType, upsert: false })
+      if (uploadError) { setError(uploadError.message); return }
+      uploaded = true
+      const { error: recordError } = await supabase.from('collab_files').insert({
+        project_id: selected, uploaded_by: userId, object_path: path, file_name: file.name,
+        mime_type: contentType, file_size: file.size,
+        ...(revisionTarget ? { revision_group_id: revisionTarget.revision_group_id } : {}),
+        revision_notes: revisionNotes.trim() || null,
+      })
+      if (recordError) {
+        await supabase.storage.from('collab-files').remove([path])
+        uploaded = false
+        setError(recordError.message); return
+      }
+      setRevisionTarget(null); setRevisionNotes('')
+      await loadFiles()
+    } catch (cause) {
+      if (uploaded) await supabase.storage.from('collab-files').remove([path]).catch(() => undefined)
+      setError(cause instanceof Error ? cause.message : 'Network error while uploading the project file.')
+    } finally { setUploading(false) }
   }
 
   const downloadFile = async (file: ProjectFile) => {
