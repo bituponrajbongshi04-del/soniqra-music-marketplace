@@ -91,9 +91,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
    {shortcut('Release moderation','Review creator submissions and artwork','Moderation',ShieldCheck)}
    {shortcut('Copyright case queue','Review claims, evidence and case history','Moderation',Copyright)}
    {shortcut('Challenge manager','Create challenges, review entries and manage voting','Challenges',Trophy)}
-   {shortcut('Member access','Manage Listener, Creator and Moderator roles','Admin Operations',Users)}
-   {shortcut('Platform audit trail','Inspect recent security and moderation events','Admin Operations',Activity)}
-   {shortcut('Notifications','Review your own platform activity updates','Notifications',Flag)}
+   {shortcut('Notifications','Review platform activity updates for this account','Notifications',Flag)}
   </div></section>
   <div className="adminops-columns">
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Member management view</h3></div><Users size={17}/></div>
