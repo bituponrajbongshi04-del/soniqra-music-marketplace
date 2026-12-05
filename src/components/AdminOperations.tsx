@@ -6,6 +6,8 @@ type ProfileRow={id:string;username:string|null;display_name:string|null;role:st
 type AuditRow={id:number;actor_id:string|null;event_type:string;entity_type:string;entity_id:string|null;summary:string;details:Record<string,unknown>;created_at:string}
 type Announcement={id:string;title:string;body:string;severity:'info'|'success'|'warning';is_active:boolean;starts_at:string;ends_at:string|null;created_at:string}
 type Counts={members:number;creators:number;moderators:number;admins:number;published:number;review:number;contests:number;events:number;copyrightPending:number;copyrightReviewing:number;agreementsPending:number}
+type EmailJob={id:string;status:'pending'|'sending'|'sent'|'failed';attempts:number;last_error:string|null;created_at:string;sent_at:string|null;title:string|null;type:string|null}
+type EmailOverview={counts:{pending:number;sending:number;sent:number;failed:number;total:number};jobs:EmailJob[]}
 type Props={userId:string;onNavigate:(page:string)=>void}
 const emptyCounts:Counts={members:0,creators:0,moderators:0,admins:0,published:0,review:0,contests:0,events:0,copyrightPending:0,copyrightReviewing:0,agreementsPending:0}
 function toLocalDateTime(value:Date){return new Date(value.getTime()-value.getTimezoneOffset()*60000).toISOString().slice(0,16)}
@@ -39,6 +41,8 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const [auditFrom,setAuditFrom]=useState('')
  const [auditTo,setAuditTo]=useState('')
  const [releaseControls,setReleaseControls]=useState({moderation_enabled:true,ai_detection_enabled:true})
+ const [emailOverview,setEmailOverview]=useState<EmailOverview|null>(null)
+ const [emailOverviewError,setEmailOverviewError]=useState('')
  const [controlsBusy,setControlsBusy]=useState(false)
  const load=useCallback(async()=>{
   try {
@@ -73,6 +77,9 @@ export default function AdminOperations({userId,onNavigate}:Props){
   if(!people.error){const rows=(people.data??[]) as ProfileRow[];setProfiles(rows);setMatchingMembers(people.count??0);setMemberHasMore((memberPage+1)*100<(people.count??0));setRoleDrafts(Object.fromEntries(rows.map(person=>[person.id,person.role])))}
   if(!audit.error)setEvents((audit.data??[]) as AuditRow[])
   if(!announcementRows.error)setAnnouncements((announcementRows.data??[]) as Announcement[])
+  const {data:emailData,error:emailError}=await client.rpc('admin_email_delivery_overview')
+  if(emailError){setEmailOverviewError(emailError.message);setEmailOverview(null)}
+  else {setEmailOverview(emailData as EmailOverview);setEmailOverviewError('')}
   setCounts({members:all.count??0,creators:creators.count??0,moderators:mods.count??0,admins:admins.count??0,published:live.count??0,review:review.count??0,contests:contests.count??0,events:audit.error?0:(audit.data??[]).length,copyrightPending:copyrightPending.count??0,copyrightReviewing:copyrightReviewing.count??0,agreementsPending:agreementsPending.count??0})
   setUpdated(new Date());setLoading(false)
   } catch(cause) {
@@ -205,6 +212,21 @@ export default function AdminOperations({userId,onNavigate}:Props){
     </div>
    </form>
    <div className="adminops-announcement-list">{announcements.length?announcements.map(item=><article className="adminops-announcement-item" key={item.id}><div><span className={'adminops-announcement-tag announcement-'+item.severity}>{item.severity}</span><strong>{item.title}</strong><p>{item.body}</p><small>{item.is_active?'Active switch on':'Deactivated'} · Starts {new Date(item.starts_at).toLocaleString()}{item.ends_at?' · Ends '+new Date(item.ends_at).toLocaleString():' · No end date'}</small></div><div className="adminops-announcement-actions"><button className="outline-small" disabled={announcementBusy} onClick={()=>{setEditingAnnouncementId(item.id);setAnnouncementTitle(item.title);setAnnouncementBody(item.body);setAnnouncementSeverity(item.severity);setAnnouncementStart(toLocalDateTime(new Date(item.starts_at)));setAnnouncementEnd(item.ends_at?toLocalDateTime(new Date(item.ends_at)):'')}}>Edit</button><button className="outline-small" disabled={announcementBusy} onClick={()=>void toggleAnnouncement(item)}>{item.is_active?'Deactivate':'Activate'}</button></div></article>):<p className="adminops-empty">No platform announcements have been created yet.</p>}</div>
+  </section>
+  <section className="adminops-email-monitor">
+   <div className="adminops-section-title"><div><div className="eyebrow muted-eyebrow">TRANSACTIONAL EMAIL · DELIVERY HEALTH</div><h2>Email notification monitor</h2></div><button className="outline-small" onClick={()=>void load()} disabled={loading}><RefreshCw size={13}/> Refresh queue</button></div>
+   {emailOverviewError&&<div className="adminops-error"><AlertCircle size={13}/>Email delivery overview unavailable: {emailOverviewError}</div>}
+   <div className="adminops-email-stats">
+    {(['pending','sending','sent','failed'] as const).map(status=><article key={status}><span>{status}</span><strong>{emailOverview?.counts[status]??'—'}</strong></article>)}
+    <article><span>All jobs</span><strong>{emailOverview?.counts.total??'—'}</strong></article>
+   </div>
+   <div className="adminops-email-list">
+    {emailOverview?.jobs.length?emailOverview.jobs.map(job=><article className="adminops-email-job" key={job.id}>
+     <div className="adminops-email-job-main"><strong>{job.title||'SONIQRA account update'}</strong><small>{job.type||'notification'} · Queued {new Date(job.created_at).toLocaleString()}</small>{job.last_error&&<p title={job.last_error}>{job.last_error}</p>}</div>
+     <span className={'adminops-email-status email-'+job.status}>{job.status}</span><small>{job.status==='sent'&&job.sent_at?'Sent '+new Date(job.sent_at).toLocaleString():job.attempts+' attempt(s)'}</small>
+    </article>):<p className="adminops-empty">{emailOverviewError?'Email delivery data could not be loaded.':'No email jobs yet. New in-app notifications automatically enter this queue.'}</p>}
+   </div>
+   <p className="adminops-note">Private delivery monitor: recipient email addresses and message contents are never exposed here. “Sent” means Resend accepted the message; final inbox delivery is tracked by the email provider.</p>
   </section>
   <div className="adminops-columns">
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Member management view</h3></div><Users size={17}/></div>
