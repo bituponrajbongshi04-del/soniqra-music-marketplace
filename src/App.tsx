@@ -112,7 +112,8 @@ function App() {
   const [selectedLicenses, setSelectedLicenses] = useState<Record<string, string>>({})
   const [mobileMenu, setMobileMenu] = useState(false)
   useEffect(() => {
-    if (userRole === 'moderator' && activeNav === 'My dashboard') setActiveNav('Moderation')
+    if ((userRole === 'admin' && ['My dashboard', 'Growth Studio'].includes(activeNav))) setActiveNav('Admin Operations')
+    else if (userRole === 'moderator' && ['My dashboard', 'Growth Studio'].includes(activeNav)) setActiveNav('Moderation')
   }, [userRole, activeNav])
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
@@ -295,7 +296,7 @@ function App() {
         </a>
         <div className="side-label">WORKSPACE</div>
         <nav className="side-nav">
-          {[...navItems.filter(item => !(userRole === 'moderator' && item.label === 'My dashboard')), ...(userRole === 'admin' || userRole === 'moderator' ? [{ label: 'Moderation', icon: ShieldCheck }] : []), ...(userRole === 'admin' ? [{ label: 'Admin Operations', icon: Settings2 }] : [])].map(item => {
+          {[...navItems.filter(item => !(['admin', 'moderator'].includes(userRole || '') && ['My dashboard', 'Growth Studio'].includes(item.label))), ...(userRole === 'admin' || userRole === 'moderator' ? [{ label: 'Moderation', icon: ShieldCheck }] : []), ...(userRole === 'admin' ? [{ label: 'Admin Operations', icon: Settings2 }] : [])].map(item => {
             const Icon = item.icon
             return <button key={item.label} className={`nav-link ${activeNav === item.label ? 'active' : ''}`} onClick={() => { setActiveNav(item.label); setMobileMenu(false) }}>
               <Icon size={18} /><span>{item.label}</span>{item.label === 'Collab Exchange' && <span className="nav-new">NEW</span>}
@@ -309,7 +310,7 @@ function App() {
           <button className="nav-link" onClick={() => setActiveNav('Storefronts')}><Store size={18} /><span>Storefronts</span></button>
         </nav>
         <div className="sidebar-bottom">
-          {userRole !== 'moderator' && <div className="upgrade-card">
+          {!['admin', 'moderator'].includes(userRole || '') && <div className="upgrade-card">
                       <div className="upgrade-icon"><Sparkles size={17} /></div>
                       <strong>Make it yours.</strong>
                       <p>Launch your own creator storefront and grow your sound.</p>
