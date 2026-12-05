@@ -934,3 +934,11 @@ select:focus-visible {
 .adminops-email-status{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;padding:5px 7px;border-radius:5px;background:#ffffff0b;color:#b8b4c7}
 .email-sent{color:#8ce0b3;background:#65c99518}.email-failed{color:#ff9caa;background:#ff718518}.email-pending{color:#e9c27e;background:#dcae4418}.email-sending{color:#a9baff;background:#7e9aff18}
 @media(max-width:760px){.adminops-email-monitor{padding:15px}.adminops-email-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.adminops-email-job{grid-template-columns:minmax(0,1fr) auto;gap:8px}.adminops-email-job>small{grid-column:1/-1}}
+
+
+/* Admin notification composer targeting and priority controls */
+.adminops-announcement-fields{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));}
+.adminops-announcement-fields .primary-btn{min-height:40px;white-space:normal;align-self:end;}
+.adminops-announcement-item small{line-height:1.6;}
+.adminops-announcement-item .announcement-priority{display:inline-flex;align-items:center;width:max-content;padding:3px 7px;border:1px solid var(--line);border-radius:5px;font-size:8px;text-transform:uppercase;letter-spacing:.05em;}
+@media(max-width:760px){.adminops-announcement-fields{grid-template-columns:1fr;}}
