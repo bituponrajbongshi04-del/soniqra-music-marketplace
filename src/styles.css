@@ -917,3 +917,20 @@ select:focus-visible {
 .creator-schedule-date input{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface,rgba(0,0,0,.12));color:var(--text);font:inherit;color-scheme:dark}
 .status-scheduled{color:#b9a8ff;background:rgba(169,145,255,.13);border:1px solid rgba(169,145,255,.28)}
 @media(max-width:600px){.creator-schedule-box{padding:13px}.creator-schedule-date{max-width:none}}
+
+
+/* Admin email delivery monitor */
+.adminops-email-monitor{margin:22px 0;padding:22px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#151520,#101019)}
+.adminops-email-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:16px 0}
+.adminops-email-stats article{padding:13px;border:1px solid var(--line);border-radius:9px;background:#ffffff05;display:flex;flex-direction:column;gap:8px}
+.adminops-email-stats article span{font-size:9px;color:#9996aa;text-transform:capitalize}
+.adminops-email-stats article strong{font:600 23px 'Space Grotesk';color:#eee}
+.adminops-email-list{display:grid;gap:7px}
+.adminops-email-job{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 13px;border:1px solid var(--line);border-radius:8px;background:#ffffff03}
+.adminops-email-job-main{min-width:0;display:grid;gap:5px}
+.adminops-email-job-main strong{font-size:11px;color:#e9e6f3;overflow-wrap:anywhere}
+.adminops-email-job small{font-size:9px;color:#858297}
+.adminops-email-job-main p{font-size:9px;color:#e3a1a1;margin:0;overflow-wrap:anywhere}
+.adminops-email-status{font-size:8px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;padding:5px 7px;border-radius:5px;background:#ffffff0b;color:#b8b4c7}
+.email-sent{color:#8ce0b3;background:#65c99518}.email-failed{color:#ff9caa;background:#ff718518}.email-pending{color:#e9c27e;background:#dcae4418}.email-sending{color:#a9baff;background:#7e9aff18}
+@media(max-width:760px){.adminops-email-monitor{padding:15px}.adminops-email-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.adminops-email-job{grid-template-columns:minmax(0,1fr) auto;gap:8px}.adminops-email-job>small{grid-column:1/-1}}
