@@ -157,11 +157,31 @@ function App() {
       setMarketTracks(liveTracks)
       setCatalogueMessage(liveTracks.length ? '' : 'No published sounds yet. Be the first creator to upload.')
     }
-    void client.auth.getSession().then(({ data }) => { if (alive) { setUserEmail(data.session?.user.email ?? null); setUserId(data.session?.user.id ?? null) } })
-    const { data: listener } = client.auth.onAuthStateChange((event, session) => { setUserEmail(session?.user.email ?? null); setUserId(session?.user.id ?? null); if (event === 'PASSWORD_RECOVERY') { setPasswordRecovery(true); setAuthOpen(true) } })
     void loadMarketplace()
-    return () => { alive = false; listener.subscription.unsubscribe(); audioRef.current?.pause() }
+    return () => { alive = false; audioRef.current?.pause() }
   }, [refreshKey])
+
+  // Restore the same authenticated session for every account role after reload.
+  // Supabase stores the refreshable session in localStorage and refreshes tokens automatically.
+  useEffect(() => {
+    if (!supabase) return
+    let alive = true
+    const client = supabase
+    const applySession = (session: Awaited<ReturnType<typeof client.auth.getSession>>['data']['session']) => {
+      if (!alive) return
+      setUserEmail(session?.user.email ?? null)
+      setUserId(session?.user.id ?? null)
+    }
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+      applySession(session)
+      if (event === 'PASSWORD_RECOVERY') { setPasswordRecovery(true); setAuthOpen(true) }
+    })
+    void client.auth.getSession().then(({ data, error }) => {
+      if (error) console.error('Could not restore SONIQRA session:', error)
+      applySession(data.session)
+    })
+    return () => { alive = false; listener.subscription.unsubscribe() }
+  }, [])
 
   useEffect(() => {
     if (!supabase || !userId) { setUserRole(null); return }
