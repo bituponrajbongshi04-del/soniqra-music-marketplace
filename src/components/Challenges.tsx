@@ -7,6 +7,10 @@ type Contest = { id: string; title: string; description: string; challenge_type:
 type Entry = { id: string; contest_id: string; creator_id: string; track_id: string; statement: string; status: string; vote_count: number; submitted_at: string; tracks: { title?: string; profiles?: { display_name?: string; username?: string } | null } | null }
 type TrackOption = { id: string; title: string }
 
+function toDateTimeLocal(value: Date) {
+  return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
 export default function Challenges({ userId, userRole, onSignIn }: { userId: string | null; userRole: string | null; onSignIn: () => void }) {
   const [contests, setContests] = useState<Contest[]>([])
   const [entries, setEntries] = useState<Entry[]>([])
@@ -24,9 +28,9 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
   const [rules, setRules] = useState('Submit original work only. Do not use uncleared samples. One vote per account; creators cannot vote for their own entry.')
   const [genre, setGenre] = useState('Any')
   const [kind, setKind] = useState('beat_battle')
-  const [startsAt, setStartsAt] = useState('')
-  const [endsAt, setEndsAt] = useState('')
-  const [votingEndsAt, setVotingEndsAt] = useState('')
+  const [startsAt, setStartsAt] = useState(() => toDateTimeLocal(new Date()))
+  const [endsAt, setEndsAt] = useState(() => toDateTimeLocal(new Date(Date.now() + 7 * 86400000)))
+  const [votingEndsAt, setVotingEndsAt] = useState(() => toDateTimeLocal(new Date(Date.now() + 10 * 86400000)))
   const [busy, setBusy] = useState(false)
   const staff = userRole === 'admin' || userRole === 'moderator'
 
@@ -156,7 +160,7 @@ export default function Challenges({ userId, userRole, onSignIn }: { userId: str
     </div>
     {notice && <div className="challenge-notice"><Check size={15} />{notice}</div>}
     {error && <div className="challenge-error">{error}</div>}
-    <div className="challenge-toolbar"><div><div className="eyebrow muted-eyebrow">COMPETE & COLLABORATE</div><h2>Live challenges</h2><p>Original creations. Clear rules. Fair voting.</p></div>{staff && <button className="primary-btn" onClick={() => setShowCreate(value => !value)}><Plus size={15} /> Create challenge</button>}</div>
+    <div className="challenge-toolbar"><div><div className="eyebrow muted-eyebrow">COMPETE & COLLABORATE</div><h2>Live challenges</h2><p>Original creations. Clear rules. Fair voting.</p></div>{staff && <button className="primary-btn" onClick={() => { if (!showCreate) { const now = new Date(); setStartsAt(toDateTimeLocal(now)); setEndsAt(toDateTimeLocal(new Date(now.getTime() + 7 * 86400000))); setVotingEndsAt(toDateTimeLocal(new Date(now.getTime() + 10 * 86400000))); setError(''); setNotice('') } setShowCreate(value => !value) }}><Plus size={15} /> Create challenge</button>}</div>
     {showCreate && <form className="challenge-create" onSubmit={createContest}>
       <h3>Create a challenge draft</h3><div className="challenge-form-grid">
         <label>Challenge title<input required minLength={4} maxLength={100} value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Midnight Flip — Beat Battle" /></label>
