@@ -21,6 +21,10 @@ update public.platform_announcements
 set notification_sent_at = coalesce(updated_at, created_at, now())
 where notification_sent_at is null;
 
+create index if not exists idx_platform_announcements_due_dispatch
+  on public.platform_announcements(starts_at)
+  where is_active = true and notification_sent_at is null;
+
 create or replace function app_private.dispatch_due_platform_announcements()
 returns integer
 language plpgsql
