@@ -643,7 +643,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    </div>
                  )}
                  <div className="creator-release-actions">
-                   <button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit release</button>
+                   {track.status !== 'scheduled' && <button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit release</button>}
                    <button type="button" className="outline-small creator-history-btn" onClick={() => void toggleReleaseHistory(track.id)}>
                      <Clock3 size={13} /> {historyTrackId === track.id ? 'Hide history' : 'History'}
                    </button>
