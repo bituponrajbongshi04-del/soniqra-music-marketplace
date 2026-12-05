@@ -22,6 +22,7 @@ import {
 
 type LicenseOption = { id: string; tier: string; price: number; terms?: string }
 type CartItem = { trackId: string | number; licenseId?: string; tier?: string; price?: number }
+type PlatformAnnouncement = { id:string; title:string; body:string; severity:'info'|'success'|'warning' }
 
 type Track = {
   id: string | number
@@ -86,6 +87,7 @@ function App() {
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
   const [userRole, setUserRole] = useState<string | null>(null)
+  const [platformAnnouncement, setPlatformAnnouncement] = useState<PlatformAnnouncement | null>(null)
   const [reportTrack, setReportTrack] = useState<{ id: string; title: string } | null>(null)
   const [legalSection, setLegalSection] = useState<LegalSection | null>(null)
   const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
@@ -183,6 +185,18 @@ function App() {
     })
     return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
+
+  useEffect(() => {
+    if (!supabase) { setPlatformAnnouncement(null); return }
+    let alive = true
+    void supabase.from('platform_announcements').select('id,title,body,severity').eq('is_active', true).order('starts_at', { ascending: false }).limit(10)
+      .then(({ data, error }) => {
+        if (!alive) return
+        if (error) { console.error('Could not load platform announcements:', error); return }
+        setPlatformAnnouncement(((data ?? []) as PlatformAnnouncement[])[0] ?? null)
+      })
+    return () => { alive = false }
+  }, [refreshKey])
 
   useEffect(() => {
     if (!supabase || !userId) { setUserRole(null); return }
@@ -332,6 +346,7 @@ function App() {
       {mobileMenu && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setMobileMenu(false)} />}
 
       <main className="main-area">
+        {platformAnnouncement && <aside className={'platform-announcement announcement-' + platformAnnouncement.severity} role="status"><div><strong>{platformAnnouncement.title}</strong><span>{platformAnnouncement.body}</span></div><button type="button" aria-label="Dismiss announcement" onClick={() => setPlatformAnnouncement(null)}>×</button></aside>}
         <header className="topbar">
           <button className="mobile-menu-btn icon-button" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu size={20} /></button>
           <div className="breadcrumb">Marketplace <span>/</span> <strong>{activeNav}</strong></div>
