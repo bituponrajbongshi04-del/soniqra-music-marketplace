@@ -227,6 +227,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       setUser(data.user)
       if (data.user) await Promise.all([loadTracks(data.user.id), loadProfile(data.user.id), loadSales(data.user.id), loadSubscription(data.user.id), loadStorefront(data.user.id)])
       if (alive) setLoading(false)
+    }).catch(cause => {
+      if (!alive) return
+      setError(cause instanceof Error ? cause.message : 'Could not initialize your creator studio.')
+      setLoading(false)
     })
     const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
