@@ -112,8 +112,8 @@ function App() {
   const [selectedLicenses, setSelectedLicenses] = useState<Record<string, string>>({})
   const [mobileMenu, setMobileMenu] = useState(false)
   useEffect(() => {
-    if ((userRole === 'admin' && ['My dashboard', 'Growth Studio'].includes(activeNav))) setActiveNav('Admin Operations')
-    else if (userRole === 'moderator' && ['My dashboard', 'Growth Studio'].includes(activeNav)) setActiveNav('Moderation')
+    if (userRole === 'admin' && !['Admin Operations', 'Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Admin Operations')
+    else if (userRole === 'moderator' && !['Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Moderation')
   }, [userRole, activeNav])
 
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
@@ -296,19 +296,25 @@ function App() {
         </a>
         <div className="side-label">WORKSPACE</div>
         <nav className="side-nav">
-          {[...navItems.filter(item => !(['admin', 'moderator'].includes(userRole || '') && ['My dashboard', 'Growth Studio', 'Saved sounds'].includes(item.label))), ...(userRole === 'admin' || userRole === 'moderator' ? [{ label: 'Moderation', icon: ShieldCheck }] : []), ...(userRole === 'admin' ? [{ label: 'Admin Operations', icon: Settings2 }] : [])].map(item => {
+          {(userRole === 'admin'
+            ? [{ label: 'Challenges', icon: Trophy }, { label: 'Notifications', icon: Bell }, { label: 'Moderation', icon: ShieldCheck }, { label: 'Admin Operations', icon: Settings2 }]
+            : userRole === 'moderator'
+              ? [{ label: 'Challenges', icon: Trophy }, { label: 'Notifications', icon: Bell }, { label: 'Moderation', icon: ShieldCheck }]
+              : navItems).map(item => {
             const Icon = item.icon
             return <button key={item.label} className={`nav-link ${activeNav === item.label ? 'active' : ''}`} onClick={() => { setActiveNav(item.label); setMobileMenu(false) }}>
               <Icon size={18} /><span>{item.label}</span>{item.label === 'Collab Exchange' && <span className="nav-new">NEW</span>}
             </button>
           })}
         </nav>
-        <div className="side-label explore-label">EXPLORE</div>
-        <nav className="side-nav">
-          <button className="nav-link" onClick={() => { setGenre('All sounds'); setActiveNav('Beats') }}><AudioLines size={18} /><span>Browse beats</span></button>
-          <button className="nav-link" onClick={() => setActiveNav('Storefronts')}><Mic2 size={18} /><span>Creators</span></button>
-          <button className="nav-link" onClick={() => setActiveNav('Storefronts')}><Store size={18} /><span>Storefronts</span></button>
-        </nav>
+        {!['admin', 'moderator'].includes(userRole || '') && <>
+          <div className="side-label explore-label">EXPLORE</div>
+          <nav className="side-nav">
+            <button className="nav-link" onClick={() => { setGenre('All sounds'); setActiveNav('Beats') }}><AudioLines size={18} /><span>Browse beats</span></button>
+            <button className="nav-link" onClick={() => setActiveNav('Storefronts')}><Mic2 size={18} /><span>Creators</span></button>
+            <button className="nav-link" onClick={() => setActiveNav('Storefronts')}><Store size={18} /><span>Storefronts</span></button>
+          </nav>
+        </>}
         <div className="sidebar-bottom">
           {!['admin', 'moderator'].includes(userRole || '') && <div className="upgrade-card">
                       <div className="upgrade-icon"><Sparkles size={17} /></div>
@@ -330,7 +336,7 @@ function App() {
           <button className="mobile-menu-btn icon-button" onClick={() => setMobileMenu(true)} aria-label="Open menu"><Menu size={20} /></button>
           <div className="breadcrumb">Marketplace <span>/</span> <strong>{activeNav}</strong></div>
           <div className="top-actions">
-            <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /></label>
+            {!['admin', 'moderator'].includes(userRole || '') && <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /></label>}
             {!['admin', 'moderator'].includes(userRole || '') && <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{cart.length}</b></button>}
             <button className="user-pill" onClick={() => setAuthOpen(true)} aria-label="Account"><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
           </div>
