@@ -35,6 +35,9 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const [busyRoleId,setBusyRoleId]=useState<string|null>(null)
  const [notice,setNotice]=useState('')
  const [auditType,setAuditType]=useState('all')
+ const [auditSearch,setAuditSearch]=useState('')
+ const [auditFrom,setAuditFrom]=useState('')
+ const [auditTo,setAuditTo]=useState('')
  const load=useCallback(async()=>{
   try {
   const client=supabase
@@ -126,7 +129,22 @@ export default function AdminOperations({userId,onNavigate}:Props){
   } finally {setBusyRoleId(null)}
  }
  const filteredProfiles=profiles
- const filteredEvents=useMemo(()=>events.filter(event=>auditType==='all'||(auditType==='challenges'?['challenge_contests','challenge_submissions'].includes(event.entity_type):auditType==='collaboration'?event.entity_type==='collab_agreement':event.entity_type===auditType)),[events,auditType])
+ const filteredEvents=useMemo(()=>events.filter(event=>{
+  const typeMatches=auditType==='all'||(auditType==='challenges'?['challenge_contests','challenge_submissions'].includes(event.entity_type):auditType==='collaboration'?event.entity_type==='collab_agreement':event.entity_type===auditType)
+  const term=auditSearch.trim().toLowerCase()
+  const searchMatches=!term||[event.summary,event.event_type,event.entity_type,event.entity_id??'',event.actor_id??''].some(value=>value.toLowerCase().includes(term))
+  const eventDate=new Date(event.created_at).getTime()
+  const fromMatches=!auditFrom||eventDate>=new Date(auditFrom+'T00:00:00').getTime()
+  const toMatches=!auditTo||eventDate<new Date(auditTo+'T00:00:00').getTime()+86400000
+  return typeMatches&&searchMatches&&fromMatches&&toMatches
+ }),[events,auditType,auditSearch,auditFrom,auditTo])
+ const exportAuditEvents=()=>{
+  const quote=(value:string)=>'\"'+value.replace(/\"/g,'\"\"')+'\"'
+  const rows=[['Time','Summary','Event type','Entity type','Entity ID','Actor ID'],...filteredEvents.map(event=>[event.created_at,event.summary,event.event_type,event.entity_type,event.entity_id??'',event.actor_id??''])]
+  const csv=rows.map(row=>row.map(quote).join(',')).join('\\r\\n')
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+  const anchor=document.createElement('a');anchor.href=url;anchor.download='soniqra-audit-events.csv';anchor.click();URL.revokeObjectURL(url)
+ }
  const exportMembers=()=>{
   const quote=(value:string)=>'"'+value.replace(/"/g,'""')+'"'
   const csv=[['Display name','Username','Role','Joined','User ID'],...filteredProfiles.map(p=>[p.display_name||'',p.username||'',p.role,p.created_at,p.id])].map(row=>row.map(quote).join(',')).join('\r\n')
@@ -172,7 +190,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
     <p className="adminops-note">Search and role filters apply across the full member directory. Export downloads the currently visible filtered page; use page controls to browse matching accounts. Private emails, passwords and payment details are never exposed here. Role changes are available for Listener, Creator and Moderator accounts. Admin accounts are protected. Account suspension and bans still require a separate Auth administration service.</p>
    </article>
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">AUDIT TRAIL</div><h3>Recent platform events</h3></div><Activity size={17}/></div>
-    <div className="adminops-filters"><label className="adminops-audit-filter">Filter events<select value={auditType} onChange={e=>setAuditType(e.target.value)}><option value="all">All event types</option><option value="tracks">Releases</option><option value="challenges">Challenges</option><option value="profile">Profiles</option><option value="copyright_report">Copyright reports</option><option value="platform_announcement">Platform announcements</option><option value="collaboration">Collaborations</option></select></label></div>
+    <div className="adminops-filters"><label><Search size={14}/><input value={auditSearch} onChange={e=>setAuditSearch(e.target.value)} placeholder="Search summary, actor or record ID"/></label><label className="adminops-audit-filter">Type<select value={auditType} onChange={e=>setAuditType(e.target.value)}><option value="all">All event types</option><option value="tracks">Releases</option><option value="challenges">Challenges</option><option value="profile">Profiles</option><option value="copyright_report">Copyright reports</option><option value="platform_announcement">Platform announcements</option><option value="collaboration">Collaborations</option></select></label><label className="adminops-audit-filter">From<input type="date" value={auditFrom} onChange={e=>setAuditFrom(e.target.value)}/></label><label className="adminops-audit-filter">To<input type="date" value={auditTo} min={auditFrom||undefined} onChange={e=>setAuditTo(e.target.value)}/></label><button className="outline-small" onClick={exportAuditEvents} disabled={!filteredEvents.length}><Download size={13}/> Export filtered</button></div>
     {filteredEvents.length?filteredEvents.map(event=><div className="adminops-event" key={event.id}><span className="adminops-event-dot"/><div><strong>{event.summary}</strong><small>{event.entity_type.replace(/_/g,' ')} · {new Date(event.created_at).toLocaleString()}</small></div></div>):<p className="adminops-empty">No events match this filter.</p>}
     <p className="adminops-note">Read-only, database-recorded events. The list shows the latest 50 events and cannot be edited from the browser.</p>
    </article>
