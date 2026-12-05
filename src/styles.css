@@ -888,3 +888,7 @@ select:focus-visible {
 
 .adminops-announcement-actions{display:flex;gap:7px;flex:0 0 auto}
 @media(max-width:760px){.adminops-announcement-actions{width:100%}.adminops-announcement-actions button{flex:1}}
+
+.adminops-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px;padding:10px 0;border-bottom:1px solid var(--line)}
+.adminops-pagination span{font-size:9px;color:#aaa4ba}
+@media(max-width:520px){.adminops-pagination{flex-wrap:wrap}.adminops-pagination span{order:-1;width:100%;text-align:center}}
