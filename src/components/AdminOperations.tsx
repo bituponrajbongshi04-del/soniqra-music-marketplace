@@ -30,6 +30,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const [memberRole,setMemberRole]=useState('all')
  const [memberPage,setMemberPage]=useState(0)
  const [memberHasMore,setMemberHasMore]=useState(false)
+ const [matchingMembers,setMatchingMembers]=useState(0)
  const [roleDrafts,setRoleDrafts]=useState<Record<string,string>>({})
  const [busyRoleId,setBusyRoleId]=useState<string|null>(null)
  const [notice,setNotice]=useState('')
@@ -45,7 +46,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
   setRole(current)
   if(current!=='admin'){setLoading(false);return}
   const [people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins,announcementRows]=await Promise.all([
-   client.from('profiles').select('id,username,display_name,role,created_at').order('created_at',{ascending:false}).range(memberPage*100,memberPage*100+99),
+   (()=>{let query=client.from('profiles').select('id,username,display_name,role,created_at',{count:'exact'});const term=memberSearch.trim().replace(/[,%()]/g,'');if(term){query=query.or('display_name.ilike.%'+term+'%,username.ilike.%'+term+'%,id.eq.'+term)}if(memberRole!=='all')query=query.eq('role',memberRole);return query.order('created_at',{ascending:false}).range(memberPage*100,memberPage*100+99)})(),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','published'),
    client.from('tracks').select('id',{count:'exact',head:true}).eq('status','under_review'),
    client.from('challenge_contests').select('id',{count:'exact',head:true}),
@@ -61,7 +62,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
   ])
   const failed=[people,live,review,contests,audit,copyrightPending,copyrightReviewing,agreementsPending,all,creators,mods,admins,announcementRows].filter(x=>x.error)
   if(failed.length) setError('Some live metrics could not be loaded. Check table permissions and refresh; available sections remain usable.')
-  if(!people.error){const rows=(people.data??[]) as ProfileRow[];setProfiles(rows);setMemberHasMore(rows.length===100);setRoleDrafts(Object.fromEntries(rows.map(person=>[person.id,person.role])))}
+  if(!people.error){const rows=(people.data??[]) as ProfileRow[];setProfiles(rows);setMatchingMembers(people.count??0);setMemberHasMore((memberPage+1)*100<(people.count??0));setRoleDrafts(Object.fromEntries(rows.map(person=>[person.id,person.role])))}
   if(!audit.error)setEvents((audit.data??[]) as AuditRow[])
   if(!announcementRows.error)setAnnouncements((announcementRows.data??[]) as Announcement[])
   setCounts({members:all.count??0,creators:creators.count??0,moderators:mods.count??0,admins:admins.count??0,published:live.count??0,review:review.count??0,contests:contests.count??0,events:audit.error?0:(audit.data??[]).length,copyrightPending:copyrightPending.count??0,copyrightReviewing:copyrightReviewing.count??0,agreementsPending:agreementsPending.count??0})
@@ -70,7 +71,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
    setError(cause instanceof Error?cause.message:'Network error while loading the Admin Command Center.')
    setLoading(false)
   }
- },[userId,memberPage])
+ },[userId,memberPage,memberSearch,memberRole])
  useEffect(()=>{void load()},[load])
  const createAnnouncement=async(event:FormEvent)=>{
   event.preventDefault()
@@ -124,11 +125,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
    setRoleDrafts(current=>({...current,[person.id]:person.role}))
   } finally {setBusyRoleId(null)}
  }
- const filteredProfiles=useMemo(()=>profiles.filter(person=>{
-  const query=memberSearch.trim().toLowerCase()
-  const matchesQuery=!query||[person.display_name,person.username,person.id].some(value=>(value??'').toLowerCase().includes(query))
-  return matchesQuery&&(memberRole==='all'||person.role===memberRole)
- }),[profiles,memberSearch,memberRole])
+ const filteredProfiles=profiles
  const filteredEvents=useMemo(()=>events.filter(event=>auditType==='all'||(auditType==='challenges'?['challenge_contests','challenge_submissions'].includes(event.entity_type):auditType==='collaboration'?event.entity_type==='collab_agreement':event.entity_type===auditType)),[events,auditType])
  const exportMembers=()=>{
   const quote=(value:string)=>'"'+value.replace(/"/g,'""')+'"'
@@ -167,12 +164,12 @@ export default function AdminOperations({userId,onNavigate}:Props){
   </section>
   <div className="adminops-columns">
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">MEMBER DIRECTORY</div><h3>Member management view</h3></div><Users size={17}/></div>
-    <div className="adminops-filters"><label><Search size={14}/><input value={memberSearch} onChange={e=>{setMemberSearch(e.target.value);setMemberPage(0)}} placeholder="Search this page: name, username or user ID"/></label><select value={memberRole} onChange={e=>{setMemberRole(e.target.value);setMemberPage(0)}}><option value="all">All roles</option><option value="listener">Listeners</option><option value="creator">Creators</option><option value="moderator">Moderators</option><option value="admin">Admins</option></select></div>
+    <div className="adminops-filters"><label><Search size={14}/><input value={memberSearch} onChange={e=>{setMemberSearch(e.target.value);setMemberPage(0)}} placeholder="Search all accounts: name, username or exact user ID"/></label><select value={memberRole} onChange={e=>{setMemberRole(e.target.value);setMemberPage(0)}}><option value="all">All roles</option><option value="listener">Listeners</option><option value="creator">Creators</option><option value="moderator">Moderators</option><option value="admin">Admins</option></select></div>
     {notice&&<div className="adminops-success">{notice}</div>}{error&&<div className="adminops-error"><AlertCircle size={13}/>{error}</div>}
-    <div className="adminops-directory-actions"><span>{filteredProfiles.length} shown on page {memberPage+1} · {counts.members} total accounts</span><button className="outline-small" onClick={exportMembers} disabled={!filteredProfiles.length}><Download size={13}/> Export this page</button></div>
-    <div className="adminops-pagination"><button className="outline-small" disabled={memberPage===0||loading} onClick={()=>setMemberPage(page=>Math.max(0,page-1))}>Previous page</button><span>Page {memberPage+1} of {Math.max(1,Math.ceil(counts.members/100))}</span><button className="outline-small" disabled={!memberHasMore||loading} onClick={()=>setMemberPage(page=>page+1)}>Next page</button></div>
-    {filteredProfiles.length?filteredProfiles.map(person=><div className="adminops-person adminops-person-manage" key={person.id}><div className="adminops-avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</div><div><strong>{person.display_name||person.username||'SONIQRA member'}</strong><small>@{person.username||'username-not-set'} · {new Date(person.created_at).toLocaleDateString()}</small></div><span className={'adminops-role role-'+person.role}>{person.role}</span>{person.role==='admin'?<span className="adminops-protected-role">Protected</span>:<div className="adminops-role-editor"><select aria-label={'Role for '+(person.display_name||person.username||'member')} value={roleDrafts[person.id]||person.role} onChange={e=>setRoleDrafts(current=>({...current,[person.id]:e.target.value}))}><option value="listener">Listener</option><option value="creator">Creator</option><option value="moderator">Moderator</option></select><button className="outline-small" disabled={busyRoleId===person.id||(roleDrafts[person.id]||person.role)===person.role} onClick={()=>void saveMemberRole(person)}>{busyRoleId===person.id?<LoaderCircle className="spin" size={12}/>: 'Save'}</button></div>}</div>):<p className="adminops-empty">No matching members in the latest 100 accounts.</p>}
-    <p className="adminops-note">Search and export operate on the current 100-member page. Use page controls to browse older accounts. Private emails, passwords and payment details are never exposed here. Role changes are available for Listener, Creator and Moderator accounts. Admin accounts are protected. Account suspension and bans still require a separate Auth administration service.</p>
+    <div className="adminops-directory-actions"><span>{filteredProfiles.length} shown on page {memberPage+1} · {matchingMembers} matching accounts · {counts.members} total</span><button className="outline-small" onClick={exportMembers} disabled={!filteredProfiles.length}><Download size={13}/> Export this page</button></div>
+    <div className="adminops-pagination"><button className="outline-small" disabled={memberPage===0||loading} onClick={()=>setMemberPage(page=>Math.max(0,page-1))}>Previous page</button><span>Page {memberPage+1} of {Math.max(1,Math.ceil(matchingMembers/100))}</span><button className="outline-small" disabled={!memberHasMore||loading} onClick={()=>setMemberPage(page=>page+1)}>Next page</button></div>
+    {filteredProfiles.length?filteredProfiles.map(person=><div className="adminops-person adminops-person-manage" key={person.id}><div className="adminops-avatar">{(person.display_name||person.username||'M').slice(0,1).toUpperCase()}</div><div><strong>{person.display_name||person.username||'SONIQRA member'}</strong><small>@{person.username||'username-not-set'} · {new Date(person.created_at).toLocaleDateString()}</small></div><span className={'adminops-role role-'+person.role}>{person.role}</span>{person.role==='admin'?<span className="adminops-protected-role">Protected</span>:<div className="adminops-role-editor"><select aria-label={'Role for '+(person.display_name||person.username||'member')} value={roleDrafts[person.id]||person.role} onChange={e=>setRoleDrafts(current=>({...current,[person.id]:e.target.value}))}><option value="listener">Listener</option><option value="creator">Creator</option><option value="moderator">Moderator</option></select><button className="outline-small" disabled={busyRoleId===person.id||(roleDrafts[person.id]||person.role)===person.role} onClick={()=>void saveMemberRole(person)}>{busyRoleId===person.id?<LoaderCircle className="spin" size={12}/>: 'Save'}</button></div>}</div>):<p className="adminops-empty">No accounts match this search and role filter.</p>}
+    <p className="adminops-note">Search and role filters apply across the full member directory. Export downloads the currently visible filtered page; use page controls to browse matching accounts. Private emails, passwords and payment details are never exposed here. Role changes are available for Listener, Creator and Moderator accounts. Admin accounts are protected. Account suspension and bans still require a separate Auth administration service.</p>
    </article>
    <article className="adminops-panel"><div className="adminops-panel-head"><div><div className="eyebrow muted-eyebrow">AUDIT TRAIL</div><h3>Recent platform events</h3></div><Activity size={17}/></div>
     <div className="adminops-filters"><label className="adminops-audit-filter">Filter events<select value={auditType} onChange={e=>setAuditType(e.target.value)}><option value="all">All event types</option><option value="tracks">Releases</option><option value="challenges">Challenges</option><option value="profile">Profiles</option><option value="copyright_report">Copyright reports</option><option value="platform_announcement">Platform announcements</option><option value="collaboration">Collaborations</option></select></label></div>
