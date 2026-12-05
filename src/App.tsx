@@ -191,29 +191,34 @@ function App() {
   useEffect(() => {
     if (!supabase) { setPlatformAnnouncement(null); return }
     let alive = true
-    void supabase.from('platform_announcements').select('id,title,body,severity').eq('is_active', true).order('starts_at', { ascending: false }).limit(10)
-      .then(({ data, error }) => {
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from('platform_announcements').select('id,title,body,severity').eq('is_active', true).order('starts_at', { ascending: false }).limit(10)
         if (!alive) return
         if (error) { console.error('Could not load platform announcements:', error); return }
         setPlatformAnnouncement(((data ?? []) as PlatformAnnouncement[])[0] ?? null)
-      }).catch(cause => {
+      } catch (cause) {
         if (alive) console.error('Could not load platform announcements:', cause)
-      })
+      }
+    })()
     return () => { alive = false }
   }, [refreshKey])
 
   useEffect(() => {
     if (!supabase || !userId) { setUserRole(null); return }
     let alive = true
-    void supabase.from('profiles').select('role').eq('id', userId).maybeSingle().then(({ data, error }) => {
-      if (!alive) return
-      if (error) { console.error('Could not verify account workspace role:', error); setUserRole(null); return }
-      setUserRole((data as { role?: string } | null)?.role ?? null)
-    }).catch(cause => {
-      if (!alive) return
-      console.error('Could not verify account workspace role:', cause)
-      setUserRole(null)
-    })
+    void (async () => {
+      try {
+        const { data, error } = await supabase.from('profiles').select('role').eq('id', userId).maybeSingle()
+        if (!alive) return
+        if (error) { console.error('Could not verify account workspace role:', error); setUserRole(null); return }
+        setUserRole((data as { role?: string } | null)?.role ?? null)
+      } catch (cause) {
+        if (!alive) return
+        console.error('Could not verify account workspace role:', cause)
+        setUserRole(null)
+      }
+    })()
     return () => { alive = false }
   }, [userId])
 
