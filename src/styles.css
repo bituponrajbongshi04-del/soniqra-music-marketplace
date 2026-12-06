@@ -1039,3 +1039,12 @@ select:focus-visible {
 .creator-release-open-link{display:inline-flex;align-items:center;gap:6px;width:max-content;color:#c3b8ff;text-decoration:none;font-size:11px}
 .creator-release-open-link:hover{text-decoration:underline}
 @media(max-width:700px){.creator-release-share-heading{align-items:flex-start;flex-direction:column}.creator-release-share-row{grid-template-columns:1fr auto}.creator-release-share-row>span{grid-column:1/-1}.creator-release-share-row code{font-size:9px}.public-release-player-controls{gap:10px}}
+
+
+/* Creator release management refinements */
+.creator-release-delete-btn{border-color:rgba(245,112,132,.22);color:#e7a1ad}
+.creator-release-delete-btn:hover{border-color:rgba(245,112,132,.55);background:rgba(245,112,132,.08)}
+.creator-release-actions{display:flex;gap:8px;flex-wrap:wrap}
+.release-license-list>div{align-items:start}
+.release-license-list>div>span{line-height:1.6}
+@media(max-width:720px){.creator-release-actions{display:grid;grid-template-columns:1fr 1fr}.creator-release-actions button{justify-content:center}}
