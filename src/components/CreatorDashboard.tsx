@@ -50,7 +50,8 @@ const tiers: Array<{ id: Tier; label: string; defaultPrice: string; hint: string
   { id: 'premium', label: 'Premium License', defaultPrice: '1499', hint: 'Expanded usage rights as defined in the written license terms' },
   { id: 'trackout', label: 'Trackout License', defaultPrice: '1999', hint: 'WAV stems / individual trackouts' },
   { id: 'exclusive', label: 'Exclusive License', defaultPrice: '9999', hint: 'Exclusive purchase subject to the explicit written agreement and rights stated by the creator' },
-  { id: 'custom', label: 'Custom License', defaultPrice: '0', hint: 'Custom license terms to be agreed in writing before purchase' },\n  { id: 'free_nonprofit', label: 'Free for Non-Profit', defaultPrice: '0', hint: 'Free use for non-commercial, non-profit projects only. Commercial use, monetization, paid advertising and resale are not permitted.' },
+  { id: 'custom', label: 'Custom License', defaultPrice: '0', hint: 'Custom license terms to be agreed in writing before purchase' },
+  { id: 'free_nonprofit', label: 'Free for Non-Profit', defaultPrice: '0', hint: 'Free use for non-commercial, non-profit projects only. Commercial use, monetization, paid advertising and resale are not permitted.' },
 ]
 
 export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded: () => void; onSignIn: () => void }) {
@@ -98,7 +99,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [prices, setPrices] = useState<Record<Tier, string>>({ mp3: '499', wav: '999', premium: '1499', trackout: '1999', exclusive: '9999', custom: '0' })
   const [selectedTiers, setSelectedTiers] = useState<Tier[]>(['mp3', 'wav', 'trackout'])
   const [notice, setNotice] = useState('')
-  const [copiedReleaseLink,setCopiedReleaseLink] = useState<string|null>(null)\n  const [deletingTrackId,setDeletingTrackId] = useState<string|null>(null)
+  const [copiedReleaseLink,setCopiedReleaseLink] = useState<string|null>(null)
+  const [deletingTrackId,setDeletingTrackId] = useState<string|null>(null)
   const [error, setError] = useState('')
   const [releaseSearch, setReleaseSearch] = useState('')
   const [releaseStatus, setReleaseStatus] = useState('all')
