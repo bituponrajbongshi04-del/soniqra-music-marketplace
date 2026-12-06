@@ -17,7 +17,7 @@ import PublicTrackPage from './components/PublicTrackPage'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell, ChartNoAxesCombined,
-  ChevronDown, CircleHelp, Heart, LayoutDashboard, Trophy,
+  ChevronDown, CircleHelp, Heart, LayoutDashboard, Music2, Trophy,
   Menu, Mic2, Play, Search, ShoppingBag, Settings2, Volume2,
   SlidersHorizontal, Sparkles, Store, Users, ShieldCheck, Flag
 } from 'lucide-react'
