@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { ArrowLeft, AudioLines, BadgeCheck, Copy, Music2, Pause, Play, Share2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { trackIdToShortCode } from '../lib/shareLinks'
@@ -31,7 +31,7 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
     return()=>{alive=false;audioRef.current?.pause();audioRef.current=null}
   },[trackId])
 
-  const toggleAudio=async(event:React.MouseEvent<HTMLButtonElement>)=>{
+  const toggleAudio=async(event:MouseEvent<HTMLButtonElement>)=>{
     event.preventDefault();event.stopPropagation()
     const audio=audioRef.current
     if(!audio)return
