@@ -98,6 +98,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   }, [cover])
   const [prices, setPrices] = useState<Record<Tier, string>>({ mp3: '499', wav: '999', premium: '1499', trackout: '1999', exclusive: '9999', custom: '0' })
   const [selectedTiers, setSelectedTiers] = useState<Tier[]>(['mp3', 'wav', 'trackout'])
+  const [creatorSharePercent, setCreatorSharePercent] = useState('100')
+  const [collaboratorSharePercent, setCollaboratorSharePercent] = useState('0')
+  const [nonProfitMaxStreams, setNonProfitMaxStreams] = useState('10000')
+  const [nonProfitMaxVideos, setNonProfitMaxVideos] = useState('1')
   const [notice, setNotice] = useState('')
   const [copiedReleaseLink,setCopiedReleaseLink] = useState<string|null>(null)
   const [deletingTrackId,setDeletingTrackId] = useState<string|null>(null)
@@ -505,6 +509,9 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     }
     if (releaseType === 'beat' && !selectedTiers.length) { setError('Select at least one license tier for your beat.'); return }
     for (const tier of selectedTiers) if (!['custom','free_nonprofit'].includes(tier) && (!Number.isFinite(Number(prices[tier])) || Number(prices[tier]) < 1)) { setError('Enter a valid price for every selected license.'); return }
+    const creatorShare = Number(creatorSharePercent), collaboratorShare = Number(collaboratorSharePercent)
+    if (!Number.isInteger(creatorShare) || !Number.isInteger(collaboratorShare) || creatorShare < 0 || collaboratorShare < 0 || creatorShare + collaboratorShare !== 100) { setError('Creator and collaborator percentages must add up to exactly 100%.'); return }
+    if (selectedTiers.includes('free_nonprofit') && (!Number.isInteger(Number(nonProfitMaxStreams)) || Number(nonProfitMaxStreams) < 1 || !Number.isInteger(Number(nonProfitMaxVideos)) || Number(nonProfitMaxVideos) < 0)) { setError('Enter valid non-profit usage limits.'); return }
 
     const {data:liveControls,error:controlsError}=await supabase.rpc('get_release_controls')
     if(controlsError||!liveControls){setError(controlsError?.message||'Release controls are unavailable. Please retry.');return}
@@ -542,8 +549,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         track_id: track.id, tier, price_cents: ['custom','free_nonprofit'].includes(tier) ? 0 : Math.round(Number(prices[tier]) * 100),
         license_name: tiers.find(item => item.id === tier)?.label ?? tier,
         is_free_nonprofit: tier === 'free_nonprofit',
-        usage_limits: tier === 'free_nonprofit' ? { non_profit_only: true, monetization_allowed: false, paid_advertising_allowed: false, resale_allowed: false } : {},
-        revenue_split: { creator_percent: 100, collaborator_percent: 0 },
+        usage_limits: tier === 'free_nonprofit' ? { non_profit_only: true, monetization_allowed: false, paid_advertising_allowed: false, resale_allowed: false, max_streams: Number(nonProfitMaxStreams), max_music_videos: Number(nonProfitMaxVideos) } : {},
+        revenue_split: { creator_percent: Number(creatorSharePercent), collaborator_percent: Number(collaboratorSharePercent) },
         terms: tiers.find(item => item.id === tier)?.hint ?? 'License terms supplied by creator.',
       }))
       if (licenseRows.length) {
