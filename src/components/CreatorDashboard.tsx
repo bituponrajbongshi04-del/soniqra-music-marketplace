@@ -612,7 +612,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    <strong>{track.title}</strong>
                    <span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span>
                  </div>
-                 <span className={'status-pill status-' + track.status}>{track.status.replace('_', ' ')}</span>
+                 <span className={'status-pill status-' + track.status}>{track.release_type === 'song' ? 'SONG · ' : 'BEAT · '}{track.status.replace('_', ' ')}</span>
                  <div className={'creator-release-status-note release-note-' + track.status} role="status">
                    {track.status === 'draft' && 'Private draft · Only you can see this release. Edit it when it is ready for submission.'}
                    {track.status === 'scheduled' && 'Scheduled · This release stays private until its scheduled time.'}
