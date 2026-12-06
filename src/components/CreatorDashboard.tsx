@@ -6,11 +6,11 @@ import ThemedSelect from './ThemedSelect'
 
 type TrackMetadata = { title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; cover_path: string | null; status: string }
 type TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }
-type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; status: string; created_at: string; cover_path: string | null; scheduled_at: string | null }
+type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; release_type?: 'beat' | 'song'; status: string; created_at: string; cover_path: string | null; scheduled_at: string | null }
 type TrackReviewDecision = { track_id: string; decision: 'published' | 'rejected'; reason: string | null; created_at: string }
 type TrackAiScreening = { track_id: string; status: 'pending' | 'clear' | 'flagged' | 'error' | 'legacy_unscanned'; is_ai: boolean | null; ai_score: number | null; detected_model: string | null; error_code: string | null; updated_at: string }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
-type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean }
+type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean; creator_type?: 'artist' | 'producer' | null }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
 type StorefrontSettings = { tagline: string; banner_url: string | null; accent_color: string; social_links: Record<string, string> }
 type ArtworkDimensions = { width: number; height: number }
@@ -75,6 +75,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [uploading, setUploading] = useState(false)
   const [uploadStep, setUploadStep] = useState(0)
   const [showForm, setShowForm] = useState(false)
+  const [releaseType, setReleaseType] = useState<'beat' | 'song'>('beat')
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [genre, setGenre] = useState('Trap')
@@ -114,7 +115,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
 
   const loadProfile = useCallback(async (creatorId: string) => {
     if (!supabase) return
-    const { data, error: queryError } = await supabase.from('profiles').select('display_name,username,bio,avatar_url,storefront_enabled').eq('id', creatorId).single()
+    const { data, error: queryError } = await supabase.from('profiles').select('display_name,username,bio,avatar_url,storefront_enabled,creator_type').eq('id', creatorId).single()
     if (queryError) { setError(queryError.message); return }
     const value = data as CreatorProfile
     setProfile(value); setDisplayName(value.display_name || ''); setUsername(value.username || ''); setBio(value.bio || ''); setAvatarUrl(value.avatar_url || '')
@@ -139,7 +140,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
 
   const loadTracks = useCallback(async (creatorId: string) => {
     if (!supabase) return
-    const { data, error: queryError } = await supabase.from('tracks').select('id,title,description,genre,bpm,musical_key,status,created_at,cover_path,scheduled_at').eq('creator_id', creatorId).order('created_at', { ascending: false })
+    const { data, error: queryError } = await supabase.from('tracks').select('id,title,description,genre,bpm,musical_key,release_type,status,created_at,cover_path,scheduled_at').eq('creator_id', creatorId).order('created_at', { ascending: false })
     if (queryError) { setError(queryError.message); return }
     const tracks = (data ?? []) as CreatorTrack[]
     setMyTracks(tracks)
@@ -436,7 +437,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       if (!scheduledPublishAt || Number.isNaN(publishAt.getTime()) || publishAt.getTime() < Date.now() + 5 * 60 * 1000) { setError('Choose a release time at least 5 minutes in the future.'); return }
       if (publishAt.getTime() > Date.now() + 365 * 24 * 60 * 60 * 1000) { setError('Scheduled releases can be set up to 365 days ahead.'); return }
     }
-    if (!selectedTiers.length) { setError('Select at least one license tier.'); return }
+    if (releaseType === 'beat' && !selectedTiers.length) { setError('Select at least one license tier for your beat.'); return }
     for (const tier of selectedTiers) if (tier !== 'custom' && (!Number.isFinite(Number(prices[tier])) || Number(prices[tier]) < 1)) { setError('Enter a valid price for every selected license.'); return }
 
     const {data:liveControls,error:controlsError}=await supabase.rpc('get_release_controls')
@@ -466,7 +467,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       const { data: track, error: insertError } = await supabase.from('tracks').insert({
         creator_id: user.id, title: title.trim(), description: description.trim() || null,
         genre, bpm: bpm ? Number(bpm) : null, musical_key: musicalKey.trim() || null,
-        status: 'draft', preview_path: previewUrl, original_path: originalPath, cover_path: coverUrl,
+        status: 'draft', release_type: releaseType, preview_path: previewUrl, original_path: originalPath, cover_path: coverUrl,
       }).select('id').single()
       if (insertError) throw insertError
       createdTrackId = track.id
@@ -475,8 +476,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         track_id: track.id, tier, price_cents: tier === 'custom' ? 0 : Math.round(Number(prices[tier]) * 100),
         terms: tier === 'custom' ? 'Custom license terms to be agreed in writing before purchase.' : tiers.find(item => item.id === tier)?.hint ?? 'License terms supplied by creator.',
       }))
-      const { error: licenseError } = await supabase.from('track_licenses').insert(licenseRows)
-      if (licenseError) throw licenseError
+      if (licenseRows.length) {
+        const { error: licenseError } = await supabase.from('track_licenses').insert(licenseRows)
+        if (licenseError) throw licenseError
+      }
       if (uploadControls.ai_detection_enabled) {
         setUploadStep(6); setNotice('Screening the original audio for AI-generated music…')
         const { data: screening, error: screeningError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: track.id } })
@@ -503,7 +506,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
           ? 'Upload complete. Your beat is now published in the Beat Store.'
           : 'Upload received. Your track is now waiting for human moderation.')
       }
-      setTitle(''); setDescription(''); setPreview(null); setOriginal(null); setCover(null)
+      setTitle(''); setDescription(''); setPreview(null); setOriginal(null); setCover(null); setReleaseType('beat'); setSelectedTiers(['mp3','wav','trackout'])
       setScheduleRelease(false)
       setShowForm(false)
       await loadTracks(user.id)
@@ -520,7 +523,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   if (!user) return <section className="creator-page"><div className="creator-header"><div className="eyebrow">SONIQRA CREATOR STUDIO</div><h1>Your sound.<br /><em>Your business.</em></h1><p>Sign in to upload tracks, manage licenses and follow every release from one workspace.</p><button className="primary-btn" onClick={onSignIn}>Sign in to creator studio <AudioLines size={16} /></button></div></section>
 
   return <section className="creator-page">
-    <div className="creator-heading-row"><div><div className="eyebrow"><span className="pulse-dot" /> CREATOR WORKSPACE</div><h1>Your creator <em>studio.</em></h1><p>Manage releases, submit new sounds and keep your catalogue moving.</p></div><button className="primary-btn" onClick={() => { setShowForm(value => !value); setError(''); setNotice('') }}><Plus size={16} /> Upload a sound</button></div>
+    <div className="creator-heading-row"><div><div className="eyebrow"><span className="pulse-dot" /> CREATOR WORKSPACE</div><h1>Your {profile?.creator_type === 'artist' ? 'artist' : 'creator'} <em>studio.</em></h1><p>{profile?.creator_type === 'artist' ? 'Release your music, build your artist identity and grow your listeners.' : 'Manage beats, licenses, releases and grow your producer catalogue.'}</p></div><button className="primary-btn" onClick={() => { setShowForm(value => !value); setError(''); setNotice('') }}><Plus size={16} /> Upload a sound</button></div>
     <div className="creator-profile-bar"><div className="creator-profile-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="Creator avatar" /> : (profile?.display_name || user.email || 'C').slice(0,1).toUpperCase()}</div><div className="creator-profile-info"><strong>{profile?.display_name || 'Creator profile'}</strong><span>{profile?.username ? '@' + profile.username : 'Choose a username for your creator identity'}</span></div><span className={storefrontAccess ? 'storefront-state active' : 'storefront-state'}>{storefrontAccess ? 'STOREFRONT ACTIVE' : 'STOREFRONT · PRO PLAN'}</span><button className="outline-small" onClick={() => setProfileOpen(value => !value)}>{profileOpen ? 'Close profile' : 'Edit profile'}</button></div>
     {profileOpen && <form className="creator-profile-form" onSubmit={saveProfile}><div className="eyebrow">CREATOR IDENTITY</div><div className="creator-form-grid"><label>Display name<input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={60} required /></label><label>Username<input value={username} onChange={event => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} maxLength={24} placeholder="yourname" /></label><label className="wide-field">Avatar image URL<input type="url" value={avatarUrl} onChange={event => setAvatarUrl(event.target.value)} placeholder="https://…" /></label><label className="wide-field">Creator bio<textarea rows={3} maxLength={500} value={bio} onChange={event => setBio(event.target.value)} placeholder="Tell listeners about your sound…" /></label></div><div className="creator-form-actions"><span>Public creator profiles can be discovered by listeners. Paid storefront controls remain locked until subscription verification.</span><button className="primary-btn" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button></div></form>}
     <div className="creator-plan-card">
@@ -580,9 +583,9 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="creator-form-actions"><span>Original audio and license pricing stay unchanged.</span><button className="primary-btn" type="submit" disabled={savingRelease}>{savingRelease ? 'Saving changes…' : 'Save & submit for review'}</button></div>
     </form>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
-      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>Upload your sound</h2><p>Original files stay private. Upload square artwork at least 3000 × 3000px. {releaseControls.moderation_enabled ? 'New releases wait for human moderation.' : 'Eligible releases can publish directly.'}</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
+      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>{releaseType === 'song' ? 'Release a song' : 'Upload a beat'}</h2><p>Original files stay private. Upload square artwork at least 3000 × 3000px. {releaseControls.moderation_enabled ? 'New releases wait for human moderation.' : 'Eligible releases can publish directly.'}</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
       {releaseControls.ai_detection_enabled && <div className="creator-ai-screening-note ai-screening-pending" role="note"><strong>Important: AI detection is not definitive</strong><span>Orphea can miss AI-generated music, including some Suno outputs. A “human-made” score is not proof.</span></div>}
-      <div className="creator-form-grid"><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key<input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
+      <div className="creator-form-grid"><label className="wide-field">Release type<ThemedSelect value={releaseType} onChange={value => { const next=value as 'beat'|'song'; setReleaseType(next); setSelectedTiers(next==='beat'?['mp3','wav','trackout']:[]) }} options={[{value:'beat',label:'Beat / Instrumental'},{value:'song',label:'Song / Vocal release'}]}/></label><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM <small>{releaseType === 'song' ? 'Optional' : 'Tempo'}</small><input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key <small>{releaseType === 'song' ? 'Optional' : 'Key'}</small><input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
       <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'Square JPG / PNG / WEBP · minimum 3000 × 3000px · max 10 MB'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
       <p className="creator-artwork-guidance">Artwork standard: 1:1 square · minimum 3000 × 3000 pixels · JPG, PNG or WEBP · maximum 10 MB. Larger square images are accepted.</p>
       {coverPreviewUrl && <div className="creator-artwork-preview"><img src={coverPreviewUrl} alt="Selected release cover preview" /><div><strong>Artwork preview</strong><span>{cover?.name} · {cover ? (cover.size / (1024 * 1024)).toFixed(2) + ' MB' : ''}</span><button type="button" className="outline-small" onClick={() => setCover(null)}>Remove artwork</button></div></div>}
@@ -591,7 +594,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         <label className="creator-schedule-toggle"><input type="checkbox" checked={scheduleRelease} onChange={event => setScheduleRelease(event.target.checked)} /><span><strong>Schedule this release</strong><small>Choose a future date and time. Your beat stays private until then.</small></span></label>
         {scheduleRelease && <label className="creator-schedule-date">Publish date & time<input type="datetime-local" min={toLocalDateTimeInput(new Date(Date.now() + 5 * 60 * 1000))} max={toLocalDateTimeInput(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000))} value={scheduledPublishAt} onChange={event => setScheduledPublishAt(event.target.value)} required /><small>{releaseControls.moderation_enabled ? 'At the scheduled time, it will enter human moderation.' : 'At the scheduled time, it will publish to the Beat Store after enabled checks.'}</small></label>}
       </div>
-      <div className="license-builder"><div className="eyebrow">LICENSE OPTIONS · PRICES IN INR</div><div className="license-options">{tiers.map(tier => <label key={tier.id} className="license-option"><input type="checkbox" checked={selectedTiers.includes(tier.id)} onChange={event => setSelectedTiers(current => event.target.checked ? [...current, tier.id] : current.filter(item => item !== tier.id))} /><span>{tier.label}</span>{tier.id === 'custom' ? <small>Custom quote</small> : <input aria-label={tier.label + ' price in rupees'} type="number" min="1" value={prices[tier.id]} onChange={event => setPrices(current => ({ ...current, [tier.id]: event.target.value }))} />}</label>)}</div></div>
+      <div className="license-builder"><div className="eyebrow">{releaseType === 'song' ? 'OPTIONAL LICENSING · PRICES IN INR' : 'LICENSE OPTIONS · PRICES IN INR'}</div>{releaseType === 'song' && <p className="profile-muted">Songs can be released for listening without a license. Add licensing options only if you want to offer commercial rights.</p>}<div className="license-options">{tiers.map(tier => <label key={tier.id} className="license-option"><input type="checkbox" checked={selectedTiers.includes(tier.id)} onChange={event => setSelectedTiers(current => event.target.checked ? [...current, tier.id] : current.filter(item => item !== tier.id))} /><span>{tier.label}</span>{tier.id === 'custom' ? <small>Custom quote</small> : <input aria-label={tier.label + ' price in rupees'} type="number" min="1" value={prices[tier.id]} onChange={event => setPrices(current => ({ ...current, [tier.id]: event.target.value }))} />}</label>)}</div></div>
       <div className="creator-form-actions"><span>{releaseControls.moderation_enabled ? 'Uploads enter human review first.' : 'Eligible uploads publish directly after enabled checks.'}</span><button className="primary-btn" type="submit" disabled={uploading}>{uploading ? <><LoaderCircle className="spin" size={16} /> Uploading…</> : <><UploadCloud size={16} /> {releaseControls.moderation_enabled ? 'Submit for review' : 'Publish release'}</>}</button></div>
     </form>}
     <div className="creator-list-heading"><div><h2>Your releases</h2><p>Search your catalogue and filter by moderation status.</p></div><Activity size={19} /></div>
