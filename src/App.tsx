@@ -14,6 +14,7 @@ import CreatorGrowthStudio from './components/CreatorGrowthStudio'
 import AdminOperations from './components/AdminOperations'
 import PublicProfile from './components/PublicProfile'
 import PublicTrackPage from './components/PublicTrackPage'
+import { shortCodeToTrackId } from './lib/shareLinks'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell, ChartNoAxesCombined,
@@ -88,11 +89,13 @@ function waveformBars(seed: string | number) {
 }
 
 function App() {
-  const [activeNav, setActiveNav] = useState(() => (new URLSearchParams(window.location.search).has('profile') || new URLSearchParams(window.location.search).has('track')) ? 'Public Profile' : window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
+  const initialParams = new URLSearchParams(window.location.search)
+  const initialTrackId = initialParams.get('track') || shortCodeToTrackId(initialParams.get('s'))
+  const [activeNav, setActiveNav] = useState(() => (initialParams.has('profile') || initialTrackId) ? 'Public Profile' : window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [profileUsername, setProfileUsername] = useState<string | null>(() => new URLSearchParams(window.location.search).get('profile'))
-  const [publicTrackId, setPublicTrackId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('track'))
+  const [publicTrackId, setPublicTrackId] = useState<string | null>(() => initialTrackId)
   const [userId, setUserId] = useState<string | null>(null)
   const [userRole, setUserRole] = useState<string | null>(null)
   const [platformAnnouncement, setPlatformAnnouncement] = useState<PlatformAnnouncement | null>(null)
@@ -300,6 +303,7 @@ function App() {
       })
     }
   }
+  const addPublicTrackToCart = (trackId: string, license: { id: string; tier: string; price: number }) => { setCart(current => current.some(item => item.trackId === trackId && item.licenseId === license.id) ? current : [...current, { trackId, licenseId: license.id, tier: license.tier, price: license.price }]); setCatalogueMessage('License added to your cart.') }
   const addToCart = (track: Track) => {
     const licenseId = selectedLicenses[String(track.id)] || track.licenses?.[0]?.id
     const license = track.licenses?.find(item => item.id === licenseId)
@@ -313,7 +317,7 @@ function App() {
 
   const openPublicProfile = (username: string) => { setPublicTrackId(null); const clean = username.trim().toLowerCase(); if (!clean) return; setProfileUsername(clean); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?profile=${encodeURIComponent(clean)}`); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
-  useEffect(() => { const onPopState = () => { const params=new URLSearchParams(window.location.search); const name=params.get('profile'); const track=params.get('track'); setProfileUsername(name); setPublicTrackId(track); if (name||track) setActiveNav('Public Profile'); else setActiveNav('Discover') }; window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState) }, [])
+  useEffect(() => { const onPopState = () => { const params=new URLSearchParams(window.location.search); const name=params.get('profile'); const track=params.get('track') || shortCodeToTrackId(params.get('s')); setProfileUsername(name); setPublicTrackId(track); if (name||track) setActiveNav('Public Profile'); else setActiveNav('Discover') }; window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState) }, [])
 
   const togglePreview = (track: Track) => {
     if (!track.previewUrl) { setCatalogueMessage('A preview is not available for this sound yet.'); return }
@@ -390,7 +394,7 @@ function App() {
           </div>
         </header>
 
-        {activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Songs' || activeNav === 'Saved sounds' ? <>
+        {activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} onAddToCart={addPublicTrackToCart} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Songs' || activeNav === 'Saved sounds' ? <>
           <section className="hero-panel">
             <div className="hero-copy">
               <div className="eyebrow"><span className="pulse-dot" /> THE SOUND OF WHAT'S NEXT</div>
