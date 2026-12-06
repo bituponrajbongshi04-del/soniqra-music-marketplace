@@ -3,6 +3,7 @@ import { Activity, AudioLines, CheckCircle2, Clock3, Copy, ExternalLink, FileAud
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import ThemedSelect from './ThemedSelect'
+import ImageCropper from './ImageCropper'
 import { trackIdToShortCode } from '../lib/shareLinks'
 
 type TrackMetadata = { title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; cover_path: string | null; status: string }
@@ -34,13 +35,9 @@ function toLocalDateTimeInput(date: Date) { return new Date(date.getTime() - dat
 
 async function validateArtwork(file: File): Promise<string | null> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return 'Cover artwork must be JPG, PNG or WEBP.'
-  if (file.size > 10 * 1024 * 1024) return 'Cover artwork must be no larger than 10 MB.'
-  try {
-    const dimensions = await getArtworkDimensions(file)
-    if (dimensions.width !== dimensions.height) return 'Artwork must be square. Your image is ' + dimensions.width + ' × ' + dimensions.height + 'px.'
-    if (dimensions.width < 3000 || dimensions.height < 3000) return 'Artwork must be at least 3000 × 3000px. Your image is ' + dimensions.width + ' × ' + dimensions.height + 'px.'
-    return null
-  } catch (error) { return error instanceof Error ? error.message : 'Artwork could not be checked.' }
+  if (file.size > 10 * 1024 * 1024) return 'Cover artwork must be no larger than 10 MB before cropping.'
+  try { await getArtworkDimensions(file); return null }
+  catch (error) { return error instanceof Error ? error.message : 'Artwork could not be checked.' }
 }
 
 type Tier = 'mp3' | 'wav' | 'premium' | 'trackout' | 'exclusive' | 'custom' | 'free_nonprofit'
@@ -88,6 +85,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [preview, setPreview] = useState<File | null>(null)
   const [original, setOriginal] = useState<File | null>(null)
   const [cover, setCover] = useState<File | null>(null)
+  const [cropRequest, setCropRequest] = useState<{ file: File; target: 'cover' | 'editCover' } | null>(null)
   const [coverPreviewUrl, setCoverPreviewUrl] = useState('')
 
   useEffect(() => {
@@ -619,16 +617,16 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         <label>BPM<input type="number" min="30" max="300" value={editBpm} onChange={event => setEditBpm(event.target.value)} placeholder="Optional" /></label>
         <label>Musical key<input value={editKey} onChange={event => setEditKey(event.target.value)} placeholder="e.g. C min" /></label>
         <label className="wide-field">Description<textarea rows={3} maxLength={1000} value={editDescription} onChange={event => setEditDescription(event.target.value)} /></label>
-        <label className="wide-field">Replace cover artwork (optional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setEditCover(event.target.files?.[0] ?? null)} /><small>{editCover ? editCover.name + ' · ' + (editCover.size / (1024 * 1024)).toFixed(2) + ' MB' : 'JPG / PNG / WEBP · max 10 MB'}</small></label>
+        <label className="wide-field">Replace cover artwork (optional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { const file = event.target.files?.[0]; if (file) setCropRequest({ file, target: 'editCover' }); event.currentTarget.value = '' }} /><small>{editCover ? editCover.name + ' · ' + (editCover.size / (1024 * 1024)).toFixed(2) + ' MB' : 'JPG / PNG / WEBP · max 10 MB'}</small></label>
       </div>
       <div className="creator-form-actions"><span>Original audio and license pricing stay unchanged.</span><button className="primary-btn" type="submit" disabled={savingRelease}>{savingRelease ? 'Saving changes…' : moderationEnabled ? 'Save & submit for review' : 'Save changes'}</button></div>
     </form>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
-      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>{releaseType === 'song' ? 'Release a song' : 'Upload a beat'}</h2><p>Original files stay private. Upload square artwork at least 3000 × 3000px. {moderationEnabled ? 'New releases wait for human moderation.' : 'Eligible releases can publish directly.'}</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
+      <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>{releaseType === 'song' ? 'Release a song' : 'Upload a beat'}</h2><p>Original files stay private. Choose any JPG, PNG or WEBP image; you can crop it to the required square size before upload. {moderationEnabled ? 'New releases wait for human moderation.' : 'Eligible releases can publish directly.'}</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
       {releaseControls.ai_detection_enabled && <div className="creator-ai-screening-note ai-screening-pending" role="note"><strong>Important: AI detection is not definitive</strong><span>Orphea can miss AI-generated music, including some Suno outputs. A “human-made” score is not proof.</span></div>}
       <div className="creator-form-grid"><label className="wide-field">Release type<ThemedSelect value={releaseType} onChange={value => { const next=value as 'beat'|'song'; setReleaseType(next); setSelectedTiers(next==='beat'?['mp3','wav','trackout']:[]) }} options={[{value:'beat',label:'Beat / Instrumental'},{value:'song',label:'Song / Vocal release'}]}/></label><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM <small>{releaseType === 'song' ? 'Optional' : 'Tempo'}</small><input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key <small>{releaseType === 'song' ? 'Optional' : 'Key'}</small><input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
-      <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'Square JPG / PNG / WEBP · minimum 3000 × 3000px · max 10 MB'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setCover(event.target.files?.[0] ?? null)} /></label></div>
-      <p className="creator-artwork-guidance">Artwork standard: 1:1 square · minimum 3000 × 3000 pixels · JPG, PNG or WEBP · maximum 10 MB. Larger square images are accepted.</p>
+      <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP · max 10 MB · crop editor included'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { const file = event.target.files?.[0]; if (file) setCropRequest({ file, target: 'cover' }); event.currentTarget.value = '' }} /></label></div>
+      <p className="creator-artwork-guidance">Artwork standard: 1:1 square · automatically exported at 3000 × 3000 pixels. Choose, drag and zoom your image in the crop editor.</p>
       {coverPreviewUrl && <div className="creator-artwork-preview"><img src={coverPreviewUrl} alt="Selected release cover preview" /><div><strong>Artwork preview</strong><span>{cover?.name} · {cover ? (cover.size / (1024 * 1024)).toFixed(2) + ' MB' : ''}</span><button type="button" className="outline-small" onClick={() => setCover(null)}>Remove artwork</button></div></div>}
       {uploading && <div className="creator-upload-progress" role="status" aria-live="polite"><div className="creator-upload-progress-top"><strong>{notice}</strong><span>STEP {uploadStep} / 6</span></div><div className="creator-upload-progress-track"><i style={{ width: (uploadStep / 6 * 100) + '%' }} /></div><div className="creator-upload-progress-steps"><span className={uploadStep >= 1 ? 'done' : ''}>Preview</span><span className={uploadStep >= 2 ? 'done' : ''}>Original</span><span className={uploadStep >= 3 ? 'done' : ''}>Artwork</span><span className={uploadStep >= 4 ? 'done' : ''}>Details</span><span className={uploadStep >= 5 ? 'done' : ''}>Licenses</span><span className={uploadStep >= 6 ? 'done' : ''}>AI scan</span></div><small>Keep this page open while your files are being securely uploaded. This shows upload stages, not a byte-level percentage.</small></div>}
       <div className="creator-schedule-box">
@@ -771,5 +769,6 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
          <button type="button" onClick={() => setShowForm(true)}>Upload first sound <Plus size={14} /></button>
        </div>
      )}
+    {cropRequest && <ImageCropper file={cropRequest.file} aspect={1} outputWidth={3000} outputHeight={3000} title={cropRequest.target === 'cover' ? 'Crop release artwork' : 'Crop replacement artwork'} onCancel={() => setCropRequest(null)} onComplete={file => { if (cropRequest.target === 'cover') setCover(file); else setEditCover(file); setCropRequest(null); setError(''); setNotice('Artwork cropped and ready to upload.') }} />}
   </section>
 }
