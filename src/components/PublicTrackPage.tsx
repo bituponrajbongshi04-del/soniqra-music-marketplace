@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { trackIdToShortCode } from '../lib/shareLinks'
 
 type License = { id:string; tier:string; price_cents:number; terms:string; is_available?:boolean }
-type Props = { trackId:string; onBack:()=>void; onCreator:(username:string)=>void; onAddToCart:(trackId:string,license:{id:string;tier:string;price:number})=>void }
+type Props = { trackId:string; onBack:()=>void; onCreator:(username:string)=>void; onAddToCart:(trackId:string,license:{id:string;tier:string;price:number},meta:{title:string;producer:string})=>void }
 type Release = { id:string; title:string; release_type:'beat'|'song'; description:string|null; genre:string|null; bpm:number|null; musical_key:string|null; cover_path:string|null; preview_path:string|null; created_at:string; profiles:{username:string|null;display_name:string;avatar_url:string|null;role?:string;creator_type?:string|null;is_verified?:boolean}|null; track_licenses:License[] }
 
 export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:Props) {
@@ -74,7 +74,7 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
       <div className="profile-section-title"><div><span>LICENSE & PURCHASE</span><h2>{track.track_licenses.length?'Choose a beat license':'Beat details'}</h2></div></div>
       {track.track_licenses.length?<div className="release-license-list">{track.track_licenses.map(item=><div key={item.id}>
         <b>{item.tier.toUpperCase()}</b><span>{item.terms||'License terms provided by the producer'}</span><strong>₹{(item.price_cents/100).toLocaleString('en-IN')}</strong>
-        <button type="button" className="primary-btn public-license-add" onClick={()=>onAddToCart(track.id,{id:item.id,tier:item.tier,price:item.price_cents/100})}>Add to cart</button>
+        <button type="button" className="primary-btn public-license-add" onClick={()=>onAddToCart(track.id,{id:item.id,tier:item.tier,price:item.price_cents/100},{title:track.title,producer:track.profiles?.display_name||'Independent creator'})}>Add to cart</button>
       </div>)}</div>:<p className="profile-muted">The producer has not added purchase licenses yet. Contact the creator for details.</p>}
     </section>}
   </section>
