@@ -1048,3 +1048,23 @@ select:focus-visible {
 .release-license-list>div{align-items:start}
 .release-license-list>div>span{line-height:1.6}
 @media(max-width:720px){.creator-release-actions{display:grid;grid-template-columns:1fr 1fr}.creator-release-actions button{justify-content:center}}
+
+
+/* Cleaner creator release rows and storefront release navigation */
+.creator-release-status-note { max-width: 100%; line-height: 1.5; }
+.creator-track-group { min-width: 0; }
+.creator-release-actions { flex-wrap: wrap; align-items: center; }
+.creator-release-share { min-width: 0; }
+.creator-release-share-row code { max-width: 100%; overflow-wrap: anywhere; }
+.storefront-track-open { border: 0; background: transparent; color: inherit; cursor: pointer; text-align: right; font: inherit; }
+.storefront-track-open small { display: block; color: var(--muted, #a5a1b5); font-size: 11px; margin-top: 4px; }
+.storefront-track-title { display: block; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.storefront-track-title:hover, .storefront-track-open:hover { color: #b79aff; }
+@media (max-width: 700px) {
+  .creator-track-row { grid-template-columns: 44px minmax(0,1fr); }
+  .creator-release-status-note, .creator-ai-screening-note, .creator-release-actions, .creator-release-share { grid-column: 1 / -1; }
+  .creator-release-share-row { grid-template-columns: 1fr auto; }
+  .creator-release-share-row code { grid-column: 1 / -1; }
+  .storefront-track-row { gap: 10px; }
+  .storefront-track-price { font-size: 12px; }
+}

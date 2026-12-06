@@ -6,7 +6,7 @@ type StorefrontView = { tagline: string; banner_url: string | null; accent_color
 type Creator = { id: string; username: string | null; display_name: string; bio: string | null; avatar_url: string | null; storefront_enabled: boolean; creator_storefronts?: StorefrontView[] | null }
 type StoreTrack = { id: string; title: string; genre: string | null; bpm: number | null; musical_key: string | null; preview_path: string | null; cover_path: string | null; track_licenses: Array<{ id: string; tier: string; price_cents: number; is_available: boolean }> }
 
-export default function StorefrontDirectory() {
+export default function StorefrontDirectory({ onOpenTrack }: { onOpenTrack: (trackId: string) => void }) {
   const [creators, setCreators] = useState<Creator[]>([])
   const [selected, setSelected] = useState<Creator | null>(null)
   const [tracks, setTracks] = useState<StoreTrack[]>([])
@@ -97,9 +97,11 @@ export default function StorefrontDirectory() {
       <div className="collab-section-heading"><div><div className="eyebrow muted-eyebrow">PUBLISHED RELEASES</div><h2>Sounds by {selected.display_name}</h2><p>Only approved, published uploads appear here.</p></div><span className="collab-count">{tracks.length} RELEASES</span></div>
       {error && <div className="market-notice">{error}</div>}
       {detailLoading ? <div className="creator-loading"><LoaderCircle className="spin" size={20} /> Loading releases…</div> : tracks.length ? <div className="storefront-track-list">{tracks.map(track => {
-        const licenses = track.track_licenses.filter(license => license.is_available && license.tier !== 'custom' && license.price_cents > 0)
-        const minPrice = licenses.length ? Math.min(...licenses.map(license => license.price_cents)) / 100 : null
-        return <article className="storefront-track-row" key={track.id}><div className="storefront-track-art">{track.cover_path ? <img src={track.cover_path} alt="" /> : <AudioLines size={20} />}</div><div className="storefront-track-copy"><strong>{track.title}</strong><span>{track.genre || 'Other'} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.musical_key || 'Key —'}</span>{previewing === track.id && <div className="storefront-track-progress" role="progressbar" aria-label={'Preview progress for ' + track.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(previewProgress)}><span style={{ width: previewProgress + '%' }} /></div>}</div><div className="storefront-track-price">{minPrice === null ? 'Ask creator' : 'From ₹' + minPrice.toLocaleString('en-IN')}<small>{licenses.length} license options</small></div>{track.preview_path && /^https:\/\//i.test(track.preview_path) && <button className={previewing === track.id ? 'storefront-preview is-playing' : 'storefront-preview'} onClick={() => {
+        const licenses = track.track_licenses.filter(license => license.is_available && license.tier !== 'custom')
+        const paidPrices = licenses.filter(license => license.price_cents > 0).map(license => license.price_cents)
+        const minPrice = paidPrices.length ? Math.min(...paidPrices) / 100 : null
+        const hasFreeNonProfit = licenses.some(license => license.tier === 'free_nonprofit' || license.price_cents === 0)
+        return <article className="storefront-track-row" key={track.id}><div className="storefront-track-art">{track.cover_path ? <img src={track.cover_path} alt="" /> : <AudioLines size={20} />}</div><div className="storefront-track-copy"><button type="button" className="storefront-track-title" onClick={() => onOpenTrack(track.id)}>{track.title}</button><span>{track.genre || 'Other'} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.musical_key || 'Key —'}</span>{previewing === track.id && <div className="storefront-track-progress" role="progressbar" aria-label={'Preview progress for ' + track.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(previewProgress)}><span style={{ width: previewProgress + '%' }} /></div>}</div><button type="button" className="storefront-track-price storefront-track-open" onClick={() => onOpenTrack(track.id)}>{minPrice === null ? (hasFreeNonProfit ? 'Free option' : 'View details') : 'From ₹' + minPrice.toLocaleString('en-IN')}<small>{licenses.length} license options · View release</small></button>{track.preview_path && /^https:\/\//i.test(track.preview_path) && <button className={previewing === track.id ? 'storefront-preview is-playing' : 'storefront-preview'} onClick={() => {
           if (previewing === track.id) { previewAudio.current?.pause(); previewAudio.current = null; setPreviewing(null); return }
           previewAudio.current?.pause()
           const audio = new Audio(track.preview_path!)

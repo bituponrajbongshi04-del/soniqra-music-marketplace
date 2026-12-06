@@ -7,7 +7,7 @@ import { trackIdToShortCode } from '../lib/shareLinks'
 
 type TrackMetadata = { title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; cover_path: string | null; status: string }
 type TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }
-type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; release_type?: 'beat' | 'song'; status: string; created_at: string; cover_path: string | null; scheduled_at: string | null }
+type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; release_type?: 'beat' | 'song'; status: string; created_at: string; cover_path: string | null; scheduled_at: string | null; archived_at?: string | null }
 type TrackReviewDecision = { track_id: string; decision: 'published' | 'rejected'; reason: string | null; created_at: string }
 type TrackAiScreening = { track_id: string; status: 'pending' | 'clear' | 'flagged' | 'error' | 'legacy_unscanned'; is_ai: boolean | null; ai_score: number | null; detected_model: string | null; error_code: string | null; updated_at: string }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
@@ -158,7 +158,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
 
   const loadTracks = useCallback(async (creatorId: string) => {
     if (!supabase) return
-    const { data, error: queryError } = await supabase.from('tracks').select('id,title,description,genre,bpm,musical_key,release_type,status,created_at,cover_path,scheduled_at').eq('creator_id', creatorId).order('created_at', { ascending: false })
+    const { data, error: queryError } = await supabase.from('tracks').select('id,title,description,genre,bpm,musical_key,release_type,status,created_at,cover_path,scheduled_at,archived_at').eq('creator_id', creatorId).is('archived_at', null).order('created_at', { ascending: false })
     if (queryError) { setError(queryError.message); return }
     const tracks = (data ?? []) as CreatorTrack[]
     setMyTracks(tracks)
@@ -409,26 +409,23 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
 
   const deleteRelease = async (track: CreatorTrack) => {
     if (!supabase || !user || deletingTrackId) return
-    const confirmed = window.confirm('Remove "' + track.title + '" from your catalogue? This cannot be undone for releases with no purchases.')
+    const confirmed = window.confirm('Remove "' + track.title + '" from your catalogue? Any existing buyer records and license history will be preserved.')
     if (!confirmed) return
     setDeletingTrackId(track.id); setError(''); setNotice('')
     try {
-      const { count, error: purchaseError } = await supabase
-        .from('purchases')
-        .select('id,track_licenses!inner(track_id)', { count: 'exact', head: true })
-        .eq('track_licenses.track_id', track.id)
-      if (purchaseError) throw purchaseError
-      if ((count ?? 0) > 0) {
-        const { error: licenseError } = await supabase.from('track_licenses').update({ is_available: false }).eq('track_id', track.id)
-        if (licenseError) throw licenseError
-        const { error: hideError } = await supabase.from('tracks').update({ status: 'draft' }).eq('id', track.id).eq('creator_id', user.id)
-        if (hideError) throw hideError
-        setNotice('This release has purchase history, so it was safely removed from public sale instead of deleting its records.')
-      } else {
-        const { error: deleteError } = await supabase.from('tracks').delete().eq('id', track.id).eq('creator_id', user.id)
-        if (deleteError) throw deleteError
-        setNotice('Release removed from your catalogue.')
-      }
+      // Archive instead of hard-delete: purchases, challenge entries and issued rights must remain auditable.
+      const { error: archiveError } = await supabase.from('tracks')
+        .update({ archived_at: new Date().toISOString(), status: 'draft' })
+        .eq('id', track.id)
+        .eq('creator_id', user.id)
+        .is('archived_at', null)
+      if (archiveError) throw archiveError
+      const { error: licenseError } = await supabase.from('track_licenses')
+        .update({ is_available: false })
+        .eq('track_id', track.id)
+      if (licenseError) throw licenseError
+      setMyTracks(current => current.filter(item => item.id !== track.id))
+      setNotice('Release removed from your catalogue. Existing buyer and rights records have been preserved.')
       await loadTracks(user.id)
       onUploaded()
     } catch (cause) {
@@ -675,8 +672,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    {track.status === 'scheduled' && 'Scheduled · This release stays private until its scheduled time.'}
                    {track.status === 'scheduled' && track.scheduled_at && ' Publishes ' + new Date(track.scheduled_at).toLocaleString() + (moderationEnabled ? ', then enters human review.' : ', then goes live after enabled checks.')}
                    {moderationEnabled && track.status === 'under_review' && 'In review · Your release has been submitted. We’ll show the decision here when moderation is complete.'}
-                   {track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
-                   {track.status === 'published' && 'Published · Your release is approved and visible in the marketplace.'}
+                   {moderationEnabled && track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
+                   {track.status === 'published' && 'Live on SONIQRA · Your release is visible in the marketplace.'}
                  </div>
                  {moderationEnabled && aiScreenings[track.id] && (
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
