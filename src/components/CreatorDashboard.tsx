@@ -216,7 +216,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       }
       const {data:submittedStatus,error:submitError}=await supabase.rpc('submit_track_release',{p_track_id:trackId})
       if(submitError)throw submitError
-      setNotice(submittedStatus==='published'?'Your release is now published on SONIQRA.':controls.ai_detection_enabled?'AI screening passed. Your release is now with a human moderator.':'AI detection is OFF. Your release is now with a human moderator.')
+      setNotice(submittedStatus==='published'?'Your release is now published on SONIQRA.':controls.moderation_enabled?'Your release has been submitted for review.':'Your release has been saved.')
       await loadTracks(user.id)
       onUploaded()
     } catch (cause) {
@@ -367,11 +367,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       if (artworkError) { setError(artworkError); return }
     }
     const screeningStatus = aiScreenings[editingTrack.id]?.status
-    const nextStatus = screeningStatus === 'clear'
-      ? 'under_review'
-      : editingTrack.status === 'published'
-        ? 'draft'
-        : editingTrack.status
+    const nextStatus = moderationEnabled ? (screeningStatus === 'clear' ? 'under_review' : editingTrack.status === 'published' ? 'draft' : editingTrack.status) : (editingTrack.status === 'published' ? 'published' : 'draft')
     setSavingRelease(true); setError(''); setNotice('')
     let newCoverPath: string | null = null
     try {
@@ -393,9 +389,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         status: nextStatus,
       }).eq('id', editingTrack.id).eq('creator_id', user.id)
       if (updateError) throw updateError
-      setNotice(nextStatus === 'under_review'
-        ? 'Release changes saved and sent to moderation. Existing license options and original master were not changed.'
-        : 'Release changes saved privately. Complete the AI audio check before submitting it for moderation. Existing license options and original master were not changed.')
+      setNotice(moderationEnabled && nextStatus === 'under_review' ? 'Release changes saved and sent for review.' : 'Release changes saved.')
       setEditingTrack(null)
       setEditCover(null)
       await loadTracks(user.id)
@@ -424,6 +418,33 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         const { error: hideError } = await supabase.from('tracks').update({ status: 'draft' }).eq('id', track.id).eq('creator_id', user.id)
         if (hideError) throw hideError
         setNotice('This release has purchase history, so it was safely removed from public sale instead of deleting its records.')
+      } else {
+        const { error: deleteError } = await supabase.from('tracks').delete().eq('id', track.id).eq('creator_id', user.id)
+        if (deleteError) throw deleteError
+        setNotice('Release removed from your catalogue.')
+      }
+      await loadTracks(user.id)
+      onUploaded()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'This release could not be removed. Please retry.')
+    } finally { setDeletingTrackId(null) }
+  }
+
+  const deleteRelease = async (track: CreatorTrack) => {
+    if (!supabase || !user || deletingTrackId) return
+    if (!window.confirm('Remove "' + track.title + '" from your catalogue?')) return
+    setDeletingTrackId(track.id); setError(''); setNotice('')
+    try {
+      const { count, error: purchaseError } = await supabase.from('purchases')
+        .select('id,track_licenses!inner(track_id)', { count: 'exact', head: true })
+        .eq('track_licenses.track_id', track.id)
+      if (purchaseError) throw purchaseError
+      if ((count ?? 0) > 0) {
+        const { error: licenseError } = await supabase.from('track_licenses').update({ is_available: false }).eq('track_id', track.id)
+        if (licenseError) throw licenseError
+        const { error: hideError } = await supabase.from('tracks').update({ status: 'draft' }).eq('id', track.id).eq('creator_id', user.id)
+        if (hideError) throw hideError
+        setNotice('This release has purchase history, so it was removed from public sale while its records were preserved.')
       } else {
         const { error: deleteError } = await supabase.from('tracks').delete().eq('id', track.id).eq('creator_id', user.id)
         if (deleteError) throw deleteError
@@ -516,8 +537,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       createdTrackId = track.id
       setUploadStep(5); setNotice('Creating your license options…')
       const licenseRows = selectedTiers.map(tier => ({
-        track_id: track.id, tier, price_cents: tier === 'custom' ? 0 : Math.round(Number(prices[tier]) * 100),
-        terms: tier === 'custom' ? 'Custom license terms to be agreed in writing before purchase.' : tiers.find(item => item.id === tier)?.hint ?? 'License terms supplied by creator.',
+        track_id: track.id, tier, price_cents: ['custom','free_nonprofit'].includes(tier) ? 0 : Math.round(Number(prices[tier]) * 100),
+        license_name: tiers.find(item => item.id === tier)?.label ?? tier,
+        is_free_nonprofit: tier === 'free_nonprofit',
+        usage_limits: tier === 'free_nonprofit' ? { non_profit_only: true, monetization_allowed: false, paid_advertising_allowed: false, resale_allowed: false } : {},
+        revenue_split: { creator_percent: 100, collaborator_percent: 0 },
+        terms: tiers.find(item => item.id === tier)?.hint ?? 'License terms supplied by creator.',
       }))
       if (licenseRows.length) {
         const { error: licenseError } = await supabase.from('track_licenses').insert(licenseRows)
@@ -599,7 +624,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       </div>
       <div className="creator-form-actions"><span>Only you can edit this storefront. Visitors can view it only while your subscription is active.</span><button className="primary-btn" type="submit" disabled={savingStorefront}>{savingStorefront ? 'Saving…' : 'Save storefront'}</button></div>
     </form>}
-    <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div>{moderationEnabled && <div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div>}<div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
+    <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div>{moderationEnabled && {moderationEnabled && <div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div>}}<div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
     <section className="creator-catalogue-insights" aria-label="Catalogue insights">
       <div className="creator-list-heading"><div><h2>Catalogue insights</h2><p>Live breakdown from your uploaded releases. No estimated streams or invented performance numbers.</p></div><Activity size={19} /></div>
       <div className="creator-insights-grid">
