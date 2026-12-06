@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, AudioLines, BadgeCheck, Copy, Heart, Headphones, Music2, Share2, UserRoundPlus, Check, Pencil, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import ImageCropper from './ImageCropper'
 
 type Profile = { id:string; username:string|null; display_name:string; avatar_url:string|null; bio:string|null; role:string; creator_type:'artist'|'producer'|null; banner_url:string|null; social_links:Record<string,string>|null; is_verified:boolean; show_liked_tracks?:boolean; show_listening_stats?:boolean }
 type Track = { id:string; title:string; genre:string|null; bpm:number|null; cover_path:string|null; created_at:string; release_type:'beat'|'song' }
@@ -23,6 +24,12 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
   const [editing,setEditing]=useState(false)
   const [saving,setSaving]=useState(false)
   const [editBio,setEditBio]=useState('')
+  const [editUsername,setEditUsername]=useState('')
+  const [usernameState,setUsernameState]=useState<'idle'|'checking'|'available'|'taken'|'invalid'>('idle')
+  const [cropRequest,setCropRequest]=useState<{file:File;kind:'avatar'|'banner'}|null>(null)
+  const [avatarFile,setAvatarFile]=useState<File|null>(null)
+  const [bannerFile,setBannerFile]=useState<File|null>(null)
+  const [mediaError,setMediaError]=useState('')
   const [editBanner,setEditBanner]=useState('')
   const [editAvatar,setEditAvatar]=useState('')
   const [editInstagram,setEditInstagram]=useState('')
@@ -46,7 +53,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
       if(pe||!p){setError('This profile could not be found. Check the username or profile link.');setLoading(false);return}
       const person=p as Profile
       setProfile(person)
-      setEditBio(person.bio||'');setEditBanner(person.banner_url||'');setEditAvatar(person.avatar_url||'');setEditCreatorType(person.creator_type==='artist'?'artist':'producer')
+      setEditBio(person.bio||'');setEditUsername(person.username||'');setEditBanner(person.banner_url||'');setEditAvatar(person.avatar_url||'');setEditCreatorType(person.creator_type==='artist'?'artist':'producer')
       const links=person.social_links||{}
       setEditInstagram(links.instagram||'');setEditYoutube(links.youtube||'');setEditSpotify(links.spotify||'');setEditWebsite(links.website||'')
       const [{data:t},{data:st},{data:f},{data:ownFollow}] = await Promise.all([
@@ -74,19 +81,44 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
     const url=window.location.origin+window.location.pathname+'?profile='+encodeURIComponent(username)
     try{if(navigator.share)await navigator.share({title:(profile?.display_name||username)+' on SONIQRA',url});else{await navigator.clipboard.writeText(url);setCopied(true);window.setTimeout(()=>setCopied(false),1800)}}catch{}
   }
+  useEffect(()=>{
+    if(!editing||!profile||editUsername.trim().toLowerCase()===(profile.username||'')){setUsernameState('idle');return}
+    const value=editUsername.trim().toLowerCase()
+    if(!/^[a-z0-9_]{3,24}$/.test(value)){setUsernameState('invalid');return}
+    setUsernameState('checking')
+    const timer=window.setTimeout(async()=>{
+      if(!supabase)return
+      const {data,error:e}=await supabase.from('profiles').select('id').eq('username',value).neq('id',profile.id).maybeSingle()
+      setUsernameState(e?'idle':data?'taken':'available')
+    },350)
+    return()=>window.clearTimeout(timer)
+  },[editUsername,editing,profile])
   const saveProfile=async(event:FormEvent)=>{
     event.preventDefault()
     if(!supabase||!profile||!isOwn)return
     const banner=safeUrl(editBanner),avatar=safeUrl(editAvatar)
+    const nextUsername=editUsername.trim().toLowerCase()
+    if(!/^[a-z0-9_]{3,24}$/.test(nextUsername)){setEditError('Username must be 3–24 characters using letters, numbers or underscores.');return}
+    if(nextUsername!==(profile.username||'')&&usernameState!=='available'){setEditError(usernameState==='taken'?'That username is already taken.':'Check username availability before saving.');return}
     if(editBanner.trim()&&!banner){setEditError('Enter a valid banner image URL beginning with https://');return}
     if(editAvatar.trim()&&!avatar){setEditError('Enter a valid avatar image URL beginning with https://');return}
     const links={instagram:safeUrl(editInstagram),youtube:safeUrl(editYoutube),spotify:safeUrl(editSpotify),website:safeUrl(editWebsite)}
-    setSaving(true);setEditError('')
-    const {error:e}=await supabase.from('profiles').update({bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}).eq('id',profile.id)
+    setSaving(true);setEditError('');setMediaError('')
+    let uploadedAvatar=avatar, uploadedBanner=banner
+    const uploadMedia=async(file:File,kind:'avatar'|'banner')=>{
+      const path=profile.id+'/'+kind+'-'+Date.now()+'.jpg'
+      const {error:uploadError}=await supabase!.storage.from('profile-media').upload(path,file,{contentType:'image/jpeg',upsert:true,cacheControl:'31536000'})
+      if(uploadError)throw uploadError
+      return supabase!.storage.from('profile-media').getPublicUrl(path).data.publicUrl
+    }
+    try { if(avatarFile)uploadedAvatar=await uploadMedia(avatarFile,'avatar'); if(bannerFile)uploadedBanner=await uploadMedia(bannerFile,'banner') }
+    catch(uploadError){setSaving(false);setMediaError(uploadError instanceof Error?uploadError.message:'Could not upload profile image.');return}
+    const {error:e}=await supabase.from('profiles').update({username:nextUsername,bio:editBio.trim()||null,banner_url:uploadedBanner||null,avatar_url:uploadedAvatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}).eq('id',profile.id)
     setSaving(false)
     if(e){setEditError(e.message);return}
-    setProfile(v=>v?({...v,bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}):v)
-    setEditing(false)
+    setProfile(v=>v?({...v,username:nextUsername,bio:editBio.trim()||null,banner_url:uploadedBanner||null,avatar_url:uploadedAvatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}):v)
+    setAvatarFile(null);setBannerFile(null);setEditing(false)
+    if(nextUsername!==(username||''))window.history.replaceState({},'',window.location.pathname+'?profile='+encodeURIComponent(nextUsername))
   }
   const togglePrivacy=async(field:'show_liked_tracks'|'show_listening_stats')=>{
     if(!supabase||!profile||!isOwn)return
@@ -140,11 +172,18 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
       <div className="profile-section-title"><div><span>YOUR PUBLIC IDENTITY</span><h2>Customize profile</h2></div><Pencil size={18}/></div>
       {creator&&<label>Creator profile type<select value={editCreatorType} onChange={e=>setEditCreatorType(e.target.value as 'artist'|'producer')}><option value="artist">Recording Artist</option><option value="producer">Beat Producer</option></select></label>}
       <label>Bio<textarea rows={3} maxLength={500} value={editBio} onChange={e=>setEditBio(e.target.value)} placeholder="Tell listeners who you are and what you make…"/></label>
-      <label>Banner image URL<input value={editBanner} onChange={e=>setEditBanner(e.target.value)} placeholder="https://…"/></label>
-      <label>Avatar image URL<input value={editAvatar} onChange={e=>setEditAvatar(e.target.value)} placeholder="https://…"/></label>
+      <label>Public username
+        <input value={editUsername} onChange={e=>setEditUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,''))} maxLength={24} placeholder="your_unique_name"/>
+        <small>{usernameState==='checking'?'Checking availability…':usernameState==='available'?'✓ Username available':usernameState==='taken'?'This username is already taken':usernameState==='invalid'?'Use 3–24 letters, numbers or underscores':'Your unique public profile URL'}</small>
+      </label>
+      <div className="profile-image-pickers">
+        <div><strong>Profile photo</strong><small>Square · 1024 × 1024px</small><label className="profile-image-pick"><input type="file" accept="image/jpeg,image/png,image/webp,image/*" onChange={e=>{const f=e.target.files?.[0];if(f)setCropRequest({file:f,kind:'avatar'});e.currentTarget.value=''}}/>Choose from Gallery / Files</label>{avatarFile&&<small>New photo ready to save</small>}</div>
+        <div><strong>Profile banner</strong><small>Wide · 2400 × 800px (3:1)</small><label className="profile-image-pick"><input type="file" accept="image/jpeg,image/png,image/webp,image/*" onChange={e=>{const f=e.target.files?.[0];if(f)setCropRequest({file:f,kind:'banner'});e.currentTarget.value=''}}/>Choose banner image</label>{bannerFile&&<small>New banner ready to save</small>}</div>
+      </div>
       <div className="profile-social-edit-grid"><label>Instagram URL<input value={editInstagram} onChange={e=>setEditInstagram(e.target.value)} placeholder="https://instagram.com/…"/></label><label>YouTube URL<input value={editYoutube} onChange={e=>setEditYoutube(e.target.value)} placeholder="https://youtube.com/@…"/></label><label>Spotify URL<input value={editSpotify} onChange={e=>setEditSpotify(e.target.value)} placeholder="https://open.spotify.com/artist/…"/></label><label>Website URL<input value={editWebsite} onChange={e=>setEditWebsite(e.target.value)} placeholder="https://yourwebsite.com"/></label></div>
-      {editError&&<p className="auth-message auth-error">{editError}</p>}
+      {editError&&<p className="auth-message auth-error">{editError}</p>}{mediaError&&<p className="auth-message auth-error">{mediaError}</p>}
       <div className="creator-form-actions"><span>Public links are shown on your profile.</span><button className="primary-btn" type="submit" disabled={saving}>{saving?'Saving…':'Save profile'}</button></div>
+      {cropRequest&&<ImageCropper file={cropRequest.file} aspect={cropRequest.kind==='avatar'?1:3} outputWidth={cropRequest.kind==='avatar'?1024:2400} outputHeight={cropRequest.kind==='avatar'?1024:800} title={cropRequest.kind==='avatar'?'Crop profile photo':'Crop profile banner'} onCancel={()=>setCropRequest(null)} onComplete={file=>{if(cropRequest.kind==='avatar')setAvatarFile(file);else setBannerFile(file);setCropRequest(null);setMediaError('')}}/>}
     </form>}
     {isOwn&&(creator||listener)&&<div className="profile-privacy-controls"><span>PROFILE VISIBILITY</span>{listener&&<button onClick={()=>void togglePrivacy('show_liked_tracks')}>{profile.show_liked_tracks?'Hide liked sounds from visitors':'Show liked sounds on my profile'}</button>}<button onClick={()=>void togglePrivacy('show_listening_stats')}>{profile.show_listening_stats===false?'Show my statistics':'Hide my statistics'}</button></div>}
     {creator?<><section className="public-profile-section"><div className="profile-section-title"><div><span>{artist?'ARTIST DISCOGRAPHY':'VOCAL RELEASES'}</span><h2>{artist?'Songs':'Songs & collaborations'}</h2></div><small>{songs.length} published</small></div>{songs.length?renderTrackGrid(songs):<p className="profile-muted">No songs released yet. Published songs will appear here.</p>}</section><section className="public-profile-section"><div className="profile-section-title"><div><span>INSTRUMENTAL CATALOGUE</span><h2>Beats & instrumentals</h2></div><small>{beats.length} published</small></div>{beats.length?renderTrackGrid(beats):<p className="profile-muted">No beats released yet.</p>}</section></>:listener?<><section className="public-profile-section"><div className="profile-section-title"><div><span>LISTENING JOURNEY</span><h2>Music activity</h2></div><Headphones size={20}/></div><p className="profile-muted">Your full listening history stays private. Only your public statistics are shown here.</p></section>{(profile.show_liked_tracks||isOwn)&&<section className="public-profile-section"><div className="profile-section-title"><div><span>PERSONAL COLLECTION</span><h2>Liked sounds</h2></div><Heart size={20}/></div>{liked.length?renderTrackGrid(liked):<p className="profile-muted">No liked sounds to show yet.</p>}</section>}</>:<section className="public-profile-section"><div className="profile-section-title"><div><span>PLATFORM ROLE</span><h2>{profile.role==='admin'?'Administrator':'Moderator'}</h2></div></div><p className="profile-muted">This is an official SONIQRA staff account.</p></section>}
