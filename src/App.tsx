@@ -327,7 +327,6 @@ function App() {
     setPlaybackTime(0)
     setPlaybackDuration(0)
     setPlaying(track.id)
-    if (supabase && userId && isTrackUuid(track.id)) void supabase.from('track_plays').insert({ user_id: userId, track_id: track.id, listened_seconds: 0 })
     void audio.play().then(() => { if (supabase && userId && isTrackUuid(track.id)) void supabase.from('track_plays').insert({ user_id: userId, track_id: track.id, listened_seconds: 0 }) }).catch(() => { setPlaying(null); setCatalogueMessage('This preview could not be played. Please try again later.') })
   }
 
