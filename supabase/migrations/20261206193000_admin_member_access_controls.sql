@@ -37,7 +37,7 @@ begin
  update public.profiles set account_status=p_status,account_status_reason=case when p_status='active' then null else nullif(left(coalesce(p_reason,''),500),'') end,account_status_updated_at=pg_catalog.now(),updated_at=pg_catalog.now() where id=p_user_id;
  update auth.users set banned_until=case when p_status='active' then null else pg_catalog.now()+interval '100 years' end,updated_at=pg_catalog.now() where id=p_user_id;
  insert into public.platform_audit_events(actor_id,event_type,entity_type,entity_id,summary,details)
- values(v_actor,'member_access.'||p_status,'profile',p_user_id::text,case p_status when 'active' then 'Member account access restored' when 'held' then 'Member account placed on hold' else 'Member account access terminated' end,jsonb_build_object('previous_status',v_old_status,'new_status',p_status,'reason',nullif(left(coalesce(p_reason,''),500),'')));
+ values(v_actor,'member_access.'||p_status,'profile',p_user_id,case p_status when 'active' then 'Member account access restored' when 'held' then 'Member account placed on hold' else 'Member account access terminated' end,jsonb_build_object('previous_status',v_old_status,'new_status',p_status,'reason',nullif(left(coalesce(p_reason,''),500),'')));
  select jsonb_build_object('user_id',p_user_id,'account_status',account_status,'account_status_reason',account_status_reason,'account_status_updated_at',account_status_updated_at) into v_result from public.profiles where id=p_user_id;
  return v_result;
 end; $function$;
