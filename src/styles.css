@@ -1084,3 +1084,21 @@ select:focus-visible {
 .discovery-free-tag { display:inline-flex; padding:3px 6px; border-radius:5px; background:rgba(66,190,139,.12); color:#7be0b1; font-size:8px; font-weight:800; letter-spacing:.05em; }
 .filter-panel { grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); }
 @media(max-width:560px){.discovery-license-option{grid-template-columns:minmax(0,1fr) auto}.discovery-license-option > button{grid-column:2;grid-row:1}.discovery-license-option > b{grid-column:1;grid-row:2}.discovery-license-option small{max-width:100%;}}
+
+
+/* Guided image crop editor */
+.image-crop-backdrop{position:fixed;inset:0;z-index:1200;background:rgba(3,5,12,.82);backdrop-filter:blur(12px);display:grid;place-items:center;padding:18px}
+.image-crop-dialog{width:min(100%,620px);max-height:92vh;overflow:auto;background:#111522;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px;box-shadow:0 24px 90px rgba(0,0,0,.55);color:#f7f7fb}
+.image-crop-dialog header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.image-crop-dialog header span{font-size:10px;letter-spacing:.16em;color:#a99aff;font-weight:800}
+.image-crop-dialog header h2{font-size:21px;margin:5px 0}
+.image-crop-dialog header p{margin:0;color:#a5a9b8;font-size:13px}
+.image-crop-dialog header>button{border:0;background:rgba(255,255,255,.08);color:#fff;border-radius:10px;width:36px;height:36px;font-size:24px;cursor:pointer}
+.image-crop-canvas{display:block;width:100%;max-height:58vh;object-fit:contain;background:#080a10;border-radius:12px;touch-action:none;cursor:grab}
+.image-crop-canvas:active{cursor:grabbing}
+.image-crop-zoom{display:flex;align-items:center;gap:14px;margin:18px 0 10px;color:#d8d9e2;font-size:13px}
+.image-crop-zoom input{flex:1;accent-color:#a991ff}
+.image-crop-zoom span{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.image-crop-meta{font-size:12px;color:#9da3b4}
+.image-crop-dialog footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+@media(max-width:560px){.image-crop-backdrop{padding:10px}.image-crop-dialog{padding:15px;border-radius:17px}.image-crop-canvas{max-height:52vh}.image-crop-dialog footer{position:sticky;bottom:0;background:#111522;padding-top:12px}}
