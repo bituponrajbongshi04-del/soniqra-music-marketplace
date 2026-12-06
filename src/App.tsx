@@ -59,6 +59,7 @@ const genres = ['All sounds', 'Trap', 'R&B', 'Drill', 'Afro', 'Pop', 'Lo-fi', 'H
 const navItems = [
   { label: 'Discover', icon: Sparkles },
   { label: 'Beats', icon: AudioLines },
+  { label: 'Songs', icon: Music2 },
   { label: 'Collab Exchange', icon: Users },
   { label: 'My dashboard', icon: LayoutDashboard },
   { label: 'Saved sounds', icon: Heart },
@@ -265,12 +266,13 @@ function App() {
   const filtered = useMemo(() => {
     const result = marketTracks.filter(track => {
       const matchesSaved = activeNav !== 'Saved sounds' || saved.includes(track.id)
+      const matchesReleaseType = activeNav === 'Songs' ? track.releaseType === 'song' : activeNav === 'Beats' ? track.releaseType !== 'song' : true
       const matchesGenre = genre === 'All sounds' || track.genre === genre
       const q = search.toLowerCase()
       const matchesSearch = !q || [track.title, track.producer, track.genre].some(value => value.toLowerCase().includes(q))
       const matchesTempo = tempoRange === 'any' || (tempoRange === 'slow' && track.bpm > 0 && track.bpm <= 100) || (tempoRange === 'mid' && track.bpm > 100 && track.bpm <= 130) || (tempoRange === 'fast' && track.bpm > 130)
       const matchesKey = musicalKey === 'any' || track.key.trim().toLowerCase() === musicalKey.toLowerCase()
-      return matchesSaved && matchesGenre && matchesSearch && matchesTempo && matchesKey
+      return matchesSaved && matchesReleaseType && matchesGenre && matchesSearch && matchesTempo && matchesKey
     })
     if (sortBy === 'price-low') result.sort((a, b) => a.price - b.price)
     if (sortBy === 'price-high') result.sort((a, b) => b.price - a.price)
@@ -388,7 +390,7 @@ function App() {
           </div>
         </header>
 
-        {activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Saved sounds' ? <>
+        {activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Songs' || activeNav === 'Saved sounds' ? <>
           <section className="hero-panel">
             <div className="hero-copy">
               <div className="eyebrow"><span className="pulse-dot" /> THE SOUND OF WHAT'S NEXT</div>
@@ -441,7 +443,7 @@ function App() {
                   <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses && track.releaseType !== 'song'} onClick={() => track.hasLicenses ? addToCart(track) : openPublicTrack(track.id)}>{!track.hasLicenses ? (track.releaseType === 'song' ? 'View song' : 'No license') : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button>{isTrackUuid(track.id) && <button className="report-track-btn" onClick={() => userId ? setReportTrack({ id: String(track.id), title: track.title }) : setAuthOpen(true)} title="Report copyright or licensing issue"><Flag size={12}/> Report</button>}</div>
                 </div>
               </article>)}
-              {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest') }}>Clear filters</button></div>}
+              {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : activeNav === 'Songs' ? 'No songs released yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest') }}>Clear filters</button></div>}
             </div>
           </section>
         </> : activeNav === 'Notifications' ? <NotificationsCenter userId={userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} license(s) selected. Review the license and price before checkout.` : 'Your cart is waiting for its first sound.'}</p>{cart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{cart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t) return null; const license = t.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t.price; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{t.title} <small>by {t.producer} · {(item.tier || license?.tier || 'License').toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button></div> })}<div className="cart-checkout-note"><strong>Secure checkout is being built.</strong><span>No payment is taken and no download is issued from this preview cart.</span></div></section> : activeNav === 'Storefronts' ? <StorefrontDirectory /> : activeNav === 'Rights Center' ? <RightsCenter userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Challenges' ? <Challenges userId={userId} userRole={userRole} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Growth Studio' ? <CreatorGrowthStudio userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Admin Operations' ? <AdminOperations userId={userId || ''} onNavigate={setActiveNav} /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
