@@ -31,6 +31,7 @@ type Track = {
   title: string
   producer: string
   producerUsername?: string
+  producerVerified?: boolean
   releaseType?: 'beat' | 'song'
   genre: string
   bpm: number
@@ -139,7 +140,7 @@ function App() {
     const loadMarketplace = async () => {
       const { data, error } = await client
         .from('tracks')
-        .select('id,title,genre,bpm,musical_key,release_type,preview_path,cover_path,profiles(display_name,username),track_licenses(id,price_cents,tier,terms,is_available)')
+        .select('id,title,genre,bpm,musical_key,release_type,preview_path,cover_path,profiles(display_name,username,is_verified),track_licenses(id,price_cents,tier,terms,is_available)')
         .eq('status', 'published')
         .order('created_at', { ascending: false })
         .limit(24)
@@ -147,7 +148,7 @@ function App() {
       if (error) { setMarketTracks([]); setCatalogueMessage('Could not load the live catalogue. Please refresh in a moment.'); return }
       const rows = (data ?? []) as Array<Record<string, unknown>>
       const liveTracks: Track[] = rows.map((row, index) => {
-        const profileValue = row.profiles as { display_name?: string; username?: string } | null
+        const profileValue = row.profiles as { display_name?: string; username?: string; is_verified?: boolean } | null
         const licenses = (row.track_licenses ?? []) as Array<{ id?: string; price_cents?: number; is_available?: boolean; tier?: string; terms?: string }>
         const availableLicenses: LicenseOption[] = licenses
           .filter(license => license.is_available !== false && license.tier !== 'custom' && typeof license.price_cents === 'number' && license.price_cents > 0)
@@ -157,7 +158,7 @@ function App() {
         const previewPath = typeof row.preview_path === 'string' ? row.preview_path : ''
         return {
           id: String(row.id), title: String(row.title ?? 'Untitled sound'),
-          producer: profileValue?.display_name || profileValue?.username || 'Independent creator', producerUsername: profileValue?.username || undefined, releaseType: row.release_type === 'song' ? 'song' : 'beat',
+          producer: profileValue?.display_name || profileValue?.username || 'Independent creator', producerUsername: profileValue?.username || undefined, producerVerified: profileValue?.is_verified === true, releaseType: row.release_type === 'song' ? 'song' : 'beat',
           genre: String(row.genre ?? 'Other'), bpm: Number(row.bpm ?? 0),
           key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices) : 0,
           hasLicenses: availableLicenses.length > 0, licenses: availableLicenses,
@@ -435,7 +436,7 @@ function App() {
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={() => toggleSaved(track.id)} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
                   <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : track.previewUrl ? 'AUDIO PREVIEW' : 'PREVIEW PENDING'}</span>
                 </div>
-                <div className="track-info"><div className="track-title-line"><div><h3><button type="button" className="track-title-open" onClick={() => openPublicTrack(track.id)}>{track.title}</button></h3><p><button type="button" className="creator-name-link" onClick={() => { const producerName = track.producerUsername || track.producer.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, ''); openPublicProfile(producerName) }}>{track.producer}</button> <BadgeCheck size={12} /></p></div><strong>{track.hasLicenses ? `₹${track.price}` : track.releaseType === 'song' ? 'LISTEN' : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
+                <div className="track-info"><div className="track-title-line"><div><h3><button type="button" className="track-title-open" onClick={() => openPublicTrack(track.id)}>{track.title}</button></h3><p><button type="button" className="creator-name-link" onClick={() => { const producerName = track.producerUsername || track.producer.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, ''); openPublicProfile(producerName) }}>{track.producer}</button> {track.producerVerified&&<BadgeCheck size={12} />}</p></div><strong>{track.hasLicenses ? `₹${track.price}` : track.releaseType === 'song' ? 'LISTEN' : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
                   {track.hasLicenses ? <div className="license-select-row"><label htmlFor={`license-${track.id}`}>LICENSE</label><ThemedSelect value={selectedLicenses[String(track.id)] || track.licenses?.[0]?.id || ''} onChange={value => setSelectedLicenses(current => ({ ...current, [String(track.id)]: value }))} disabled={!track.licenses?.length} options={(track.licenses ?? []).map(license => ({value:license.id,label:license.tier.toUpperCase() + ' · ₹' + license.price.toLocaleString('en-IN')}))}/></div> : <div className="license-select-row"><label>{track.releaseType === 'song' ? 'MUSIC' : 'LICENSING'}</label><span className="profile-muted">{track.releaseType === 'song' ? 'Preview available · no license listed' : 'No license listed'}</span></div>}
                   <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses && track.releaseType !== 'song'} onClick={() => track.hasLicenses ? addToCart(track) : openPublicTrack(track.id)}>{!track.hasLicenses ? (track.releaseType === 'song' ? 'View song' : 'No license') : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button>{isTrackUuid(track.id) && <button className="report-track-btn" onClick={() => userId ? setReportTrack({ id: String(track.id), title: track.title }) : setAuthOpen(true)} title="Report copyright or licensing issue"><Flag size={12}/> Report</button>}</div>
                 </div>
