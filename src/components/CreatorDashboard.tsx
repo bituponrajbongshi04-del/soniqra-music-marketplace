@@ -436,33 +436,6 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     } finally { setDeletingTrackId(null) }
   }
 
-  const deleteRelease = async (track: CreatorTrack) => {
-    if (!supabase || !user || deletingTrackId) return
-    if (!window.confirm('Remove "' + track.title + '" from your catalogue?')) return
-    setDeletingTrackId(track.id); setError(''); setNotice('')
-    try {
-      const { count, error: purchaseError } = await supabase.from('purchases')
-        .select('id,track_licenses!inner(track_id)', { count: 'exact', head: true })
-        .eq('track_licenses.track_id', track.id)
-      if (purchaseError) throw purchaseError
-      if ((count ?? 0) > 0) {
-        const { error: licenseError } = await supabase.from('track_licenses').update({ is_available: false }).eq('track_id', track.id)
-        if (licenseError) throw licenseError
-        const { error: hideError } = await supabase.from('tracks').update({ status: 'draft' }).eq('id', track.id).eq('creator_id', user.id)
-        if (hideError) throw hideError
-        setNotice('This release has purchase history, so it was removed from public sale while its records were preserved.')
-      } else {
-        const { error: deleteError } = await supabase.from('tracks').delete().eq('id', track.id).eq('creator_id', user.id)
-        if (deleteError) throw deleteError
-        setNotice('Release removed from your catalogue.')
-      }
-      await loadTracks(user.id)
-      onUploaded()
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'This release could not be removed. Please retry.')
-    } finally { setDeletingTrackId(null) }
-  }
-
   const toggleReleaseHistory = async (trackId: string) => {
     if (!supabase || !user) return
     if (historyTrackId === trackId) { setHistoryTrackId(null); return }
