@@ -8,6 +8,7 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot' | 'reset'>('signin')
   const [displayName, setDisplayName] = useState('')
   const [accountType, setAccountType] = useState<'listener' | 'creator'>('listener')
+  const [creatorType, setCreatorType] = useState<'producer' | 'artist'>('producer')
   const [address, setAddress] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -42,7 +43,7 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
         const { data, error: authError } = await supabase.auth.signUp({
           email: address.trim(), password,
           options: {
-            data: { display_name: displayName.trim() || address.split('@')[0], requested_role: accountType },
+            data: { display_name: displayName.trim() || address.split('@')[0], requested_role: accountType, requested_creator_type: creatorType },
             // Always return to the exact app origin/path that initiated signup.
             // This prevents Supabase falling back to its default localhost:3000 Site URL.
             emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
@@ -87,7 +88,8 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
         <form onSubmit={submit} className="auth-form">
           {mode === 'signup' && <>
             <label>Your name<input autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="Display name" maxLength={60} /></label>
-            <label>Account type<select className="auth-account-type" value={accountType} onChange={event => setAccountType(event.target.value as 'listener' | 'creator')}><option value="listener">Listener / Buyer</option><option value="creator">Creator / Producer</option></select></label>
+            <label>Account type<select className="auth-account-type" value={accountType} onChange={event => setAccountType(event.target.value as 'listener' | 'creator')}><option value="listener">Listener / Buyer</option><option value="creator">Creator / Artist / Producer</option></select></label>
+            {accountType === 'creator' && <label>Creator profile type<select className="auth-account-type" value={creatorType} onChange={event => setCreatorType(event.target.value as 'producer' | 'artist')}><option value="producer">Beat Producer</option><option value="artist">Recording Artist / Singer</option></select><small>Your public profile and upload studio will be tailored to this role.</small></label>}
           </>}
           <label>Email address<input type="email" autoComplete="email" required value={address} onChange={event => setAddress(event.target.value)} placeholder="you@example.com" /></label>
           {mode !== 'forgot' && <label>Password<span className="password-wrap"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required minLength={mode === 'signup' ? 8 : 6} value={password} onChange={event => setPassword(event.target.value)} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></span></label>}
