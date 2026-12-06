@@ -1068,3 +1068,19 @@ select:focus-visible {
   .storefront-track-row { gap: 10px; }
   .storefront-track-price { font-size: 12px; }
 }
+
+
+/* Discovery: show every available license and make free/non-profit discovery explicit */
+.discovery-license-options { margin-top: 12px; padding: 11px; border: 1px solid var(--line,rgba(255,255,255,.09)); border-radius: 13px; background: rgba(255,255,255,.018); }
+.discovery-license-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.discovery-license-heading label { font-size:9px; letter-spacing:.12em; font-weight:800; color:var(--muted,#a7a2b5); }
+.discovery-license-heading small { font-size:10px; color:var(--muted,#a7a2b5); }
+.discovery-license-option { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:10px; align-items:center; padding:9px 0; border-top:1px solid var(--line,rgba(255,255,255,.07)); }
+.discovery-license-option > div { min-width:0; display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; }
+.discovery-license-option strong { font-size:11px; letter-spacing:.04em; }
+.discovery-license-option small { flex-basis:100%; color:var(--muted,#a7a2b5); font-size:10px; line-height:1.4; }
+.discovery-license-option > b { white-space:nowrap; font-size:12px; }
+.discovery-license-option > button { border:1px solid rgba(169,145,255,.35); border-radius:8px; padding:7px 10px; background:rgba(169,145,255,.12); color:#d9ccff; font-size:10px; font-weight:700; cursor:pointer; }
+.discovery-free-tag { display:inline-flex; padding:3px 6px; border-radius:5px; background:rgba(66,190,139,.12); color:#7be0b1; font-size:8px; font-weight:800; letter-spacing:.05em; }
+.filter-panel { grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); }
+@media(max-width:560px){.discovery-license-option{grid-template-columns:minmax(0,1fr) auto}.discovery-license-option > button{grid-column:2;grid-row:1}.discovery-license-option > b{grid-column:1;grid-row:2}.discovery-license-option small{max-width:100%;}}
