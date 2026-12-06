@@ -3,7 +3,7 @@ import { ArrowLeft, AudioLines, BadgeCheck, Copy, Music2, Pause, Play, Share2 } 
 import { supabase } from '../lib/supabase'
 import { trackIdToShortCode } from '../lib/shareLinks'
 
-type License = { id:string; tier:string; price_cents:number; terms:string; is_available?:boolean }
+type License = { id:string; tier:string; price_cents:number; terms:string; is_available?:boolean; license_name?:string|null; is_free_nonprofit?:boolean; usage_limits?:Record<string,unknown>; revenue_split?:{creator_percent?:number;collaborator_percent?:number} }
 type Props = { trackId:string; onBack:()=>void; onCreator:(username:string)=>void; onAddToCart:(trackId:string,license:{id:string;tier:string;price:number},meta:{title:string;producer:string})=>void }
 type Release = { id:string; title:string; release_type:'beat'|'song'; description:string|null; genre:string|null; bpm:number|null; musical_key:string|null; cover_path:string|null; preview_path:string|null; created_at:string; profiles:{username:string|null;display_name:string;avatar_url:string|null;role?:string;creator_type?:string|null;is_verified?:boolean}|null; track_licenses:License[] }
 
@@ -20,7 +20,7 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
     let alive=true
     const load=async()=>{
       if(!supabase){setError('The music database is not connected.');setLoading(false);return}
-      const {data,error:e}=await supabase.from('tracks').select('id,title,release_type,description,genre,bpm,musical_key,cover_path,preview_path,created_at,profiles(username,display_name,avatar_url,role,creator_type,is_verified),track_licenses(id,tier,price_cents,terms,is_available)').eq('id',trackId).eq('status','published').maybeSingle()
+      const {data,error:e}=await supabase.from('tracks').select('id,title,release_type,description,genre,bpm,musical_key,cover_path,preview_path,created_at,profiles(username,display_name,avatar_url,role,creator_type,is_verified),track_licenses(id,tier,price_cents,terms,is_available,license_name,is_free_nonprofit,usage_limits,revenue_split)').eq('id',trackId).eq('status','published').maybeSingle()
       if(!alive)return
       if(e||!data){setError('This release is unavailable or has been removed.');setLoading(false);return}
       const release=data as unknown as Release
@@ -97,8 +97,8 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
     {isBeat&&<section className="public-profile-section">
       <div className="profile-section-title"><div><span>LICENSE & PURCHASE</span><h2>{track.track_licenses.length?'Choose a beat license':'Beat details'}</h2></div></div>
       {track.track_licenses.length?<div className="release-license-list">{track.track_licenses.map(item=><div key={item.id}>
-        <b>{item.tier.toUpperCase()}</b><span>{item.terms||'License terms provided by the producer'}</span><strong>₹{(item.price_cents/100).toLocaleString('en-IN')}</strong>
-        <button type="button" className="primary-btn public-license-add" onClick={()=>onAddToCart(track.id,{id:item.id,tier:item.tier,price:item.price_cents/100},{title:track.title,producer:track.profiles?.display_name||'Independent creator'})}>Add to cart</button>
+        <b>{item.license_name||item.tier.replace(/_/g,' ').toUpperCase()}</b><span>{item.terms||'License terms provided by the creator'}{item.revenue_split&&` · Creator ${item.revenue_split.creator_percent??100}% / collaborators ${item.revenue_split.collaborator_percent??0}%`}{item.is_free_nonprofit?' · Non-commercial use only; monetization and resale prohibited.':''}</span><strong>{item.is_free_nonprofit||item.tier==='free_nonprofit'?'FREE':'₹'+(item.price_cents/100).toLocaleString('en-IN')}</strong>
+        <button type="button" className="primary-btn public-license-add" onClick={()=>onAddToCart(track.id,{id:item.id,tier:item.tier,price:item.price_cents/100},{title:track.title,producer:track.profiles?.display_name||'Independent creator'})}>{item.is_free_nonprofit||item.tier==='free_nonprofit'?'Select free license':'Add to cart'}</button>
       </div>)}</div>:<p className="profile-muted">The producer has not added purchase licenses yet. Contact the creator for details.</p>}
     </section>}
   </section>
