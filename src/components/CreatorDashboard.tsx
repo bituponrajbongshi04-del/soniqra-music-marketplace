@@ -204,7 +204,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       }
       const {data:submittedStatus,error:submitError}=await supabase.rpc('submit_track_release',{p_track_id:trackId})
       if(submitError)throw submitError
-      setNotice(submittedStatus==='published'?'Your release is now published in the Beat Store.':controls.ai_detection_enabled?'AI screening passed. Your release is now with a human moderator.':'AI detection is OFF. Your release is now with a human moderator.')
+      setNotice(submittedStatus==='published'?'Your release is now published on SONIQRA.':controls.ai_detection_enabled?'AI screening passed. Your release is now with a human moderator.':'AI detection is OFF. Your release is now with a human moderator.')
       await loadTracks(user.id)
       onUploaded()
     } catch (cause) {
@@ -503,8 +503,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         const { data:submittedStatus, error:submitError } = await supabase.rpc('submit_track_release',{p_track_id:track.id})
         if (submitError) throw submitError
         setNotice(submittedStatus === 'published'
-          ? 'Upload complete. Your beat is now published in the Beat Store.'
-          : 'Upload received. Your track is now waiting for human moderation.')
+          ? `Upload complete. Your ${releaseType === 'song' ? 'song' : 'beat'} is now published on SONIQRA.`
+          : `Upload received. Your ${releaseType === 'song' ? 'song' : 'beat'} is now waiting for human moderation.`)
       }
       setTitle(''); setDescription(''); setPreview(null); setOriginal(null); setCover(null); setReleaseType('beat'); setSelectedTiers(['mp3','wav','trackout'])
       setScheduleRelease(false)
