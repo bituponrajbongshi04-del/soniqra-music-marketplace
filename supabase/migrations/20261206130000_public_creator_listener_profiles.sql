@@ -38,27 +38,89 @@ create policy "Users can read their own play history" on public.track_plays for 
 grant insert, select on public.track_plays to authenticated;
 revoke all on public.track_plays from anon;
 
--- Aggregate-only public stats; never expose another listener's play history.
-create or replace function public.get_public_profile_stats(target_user uuid)
-returns table(total_plays bigint, songs_listened bigint, liked_count bigint)
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select
-    (select count(*) from public.track_plays p join public.tracks t on t.id = p.track_id where t.creator_id = target_user),
-    (select count(*) from public.track_plays p where p.user_id = target_user),
-    (select count(*) from public.saved_tracks s where s.user_id = target_user);
-$$;
-revoke all on function public.get_public_profile_stats(uuid) from public;
-grant execute on function public.get_public_profile_stats(uuid) to anon, authenticated;
+-- Public aggregate counters are stored separately so raw listening history stays private.
+create table if not exists public.profile_public_stats (
+  profile_id uuid primary key references public.profiles(id) on delete cascade,
+  creator_plays bigint not null default 0,
+  listener_plays bigint not null default 0,
+  liked_count bigint not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table public.profile_public_stats enable row level security;
+drop policy if exists "Public profile aggregate stats are readable" on public.profile_public_stats;
+create policy "Public profile aggregate stats are readable"
+  on public.profile_public_stats for select to anon, authenticated using (true);
+grant select on public.profile_public_stats to anon, authenticated;
+revoke insert, update, delete on public.profile_public_stats from anon, authenticated;
 
--- A listener's saved tracks are visible to others only when the profile opts in.
-drop policy if exists "Users can view their saved tracks" on public.saved_tracks;
-create policy "Users can view their saved tracks"
-  on public.saved_tracks for select to anon, authenticated
-  using (
-    (select auth.uid()) = user_id
-    or exists (select 1 from public.profiles p where p.id = user_id and p.show_liked_tracks = true)
-  );
+create or replace function public.initialize_profile_public_stats()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  insert into public.profile_public_stats(profile_id) values (new.id)
+  on conflict (profile_id) do nothing;
+  return new;
+end;
+$$;
+create or replace function public.record_public_profile_play()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare creator uuid;
+begin
+  select t.creator_id into creator from public.tracks t where t.id = new.track_id;
+  if creator is not null then
+    insert into public.profile_public_stats(profile_id, creator_plays)
+    values (creator, 1)
+    on conflict (profile_id) do update
+      set creator_plays = public.profile_public_stats.creator_plays + 1,
+          updated_at = now();
+  end if;
+  if new.user_id is not null then
+    insert into public.profile_public_stats(profile_id, listener_plays)
+    values (new.user_id, 1)
+    on conflict (profile_id) do update
+      set listener_plays = public.profile_public_stats.listener_plays + 1,
+          updated_at = now();
+  end if;
+  return new;
+end;
+$$;
+create or replace function public.refresh_public_profile_likes()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+declare target uuid;
+begin
+  target := coalesce(new.user_id, old.user_id);
+  insert into public.profile_public_stats(profile_id, liked_count)
+  values (target, (select count(*) from public.saved_tracks s where s.user_id = target))
+  on conflict (profile_id) do update
+    set liked_count = excluded.liked_count, updated_at = now();
+  return coalesce(new, old);
+end;
+$$;
+
+drop trigger if exists profiles_initialize_public_stats on public.profiles;
+create trigger profiles_initialize_public_stats after insert on public.profiles
+for each row execute function public.initialize_profile_public_stats();
+drop trigger if exists track_plays_update_public_stats on public.track_plays;
+create trigger track_plays_update_public_stats after insert on public.track_plays
+for each row execute function public.record_public_profile_play();
+drop trigger if exists saved_tracks_update_public_stats on public.saved_tracks;
+create trigger saved_tracks_update_public_stats after insert or delete on public.saved_tracks
+for each row execute function public.refresh_public_profile_likes();
+
+insert into public.profile_public_stats(profile_id, creator_plays, listener_plays, liked_count)
+select p.id,
+  (select count(*) from public.track_plays tp join public.tracks t on t.id = tp.track_id where t.creator_id = p.id),
+  (select count(*) from public.track_plays tp where tp.user_id = p.id),
+  (select count(*) from public.saved_tracks st where st.user_id = p.id)
+from public.profiles p
+on conflict (profile_id) do update set
+  creator_plays = excluded.creator_plays,
+  listener_plays = excluded.listener_plays,
+  liked_count = excluded.liked_count,
+  updated_at = now();
+
+revoke all on function public.initialize_profile_public_stats() from public, anon, authenticated;
+revoke all on function public.record_public_profile_play() from public, anon, authenticated;
+revoke all on function public.refresh_public_profile_likes() from public, anon, authenticated;
