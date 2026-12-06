@@ -97,3 +97,28 @@ revoke all on function app_private.submit_track_release(uuid) from public,anon;
 grant select on public.profiles to anon, authenticated;
 grant update on public.profiles to authenticated;
 revoke insert, delete on public.profiles from anon, authenticated;
+
+-- Respect profile visibility preferences at the database layer, not only in the UI.
+drop policy if exists "Users can view their saved tracks" on public.saved_tracks;
+create policy "Owners and opted-in profiles can show liked tracks"
+  on public.saved_tracks for select to anon, authenticated
+  using (
+    user_id = (select auth.uid())
+    or exists (
+      select 1 from public.profiles p
+      where p.id = saved_tracks.user_id and p.show_liked_tracks = true
+    )
+  );
+
+drop policy if exists "Public profile aggregate stats are readable" on public.profile_public_stats;
+create policy "Visible profile aggregate stats are readable"
+  on public.profile_public_stats for select to anon, authenticated
+  using (
+    profile_id = (select auth.uid())
+    or exists (
+      select 1 from public.profiles p
+      where p.id = profile_public_stats.profile_id and p.show_listening_stats = true
+    )
+  );
+grant select on public.saved_tracks to anon, authenticated;
+grant select on public.profile_public_stats to anon, authenticated;
