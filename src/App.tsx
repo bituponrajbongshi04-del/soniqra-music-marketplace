@@ -12,6 +12,7 @@ import RightsCenter from './components/RightsCenter'
 import Challenges from './components/Challenges'
 import CreatorGrowthStudio from './components/CreatorGrowthStudio'
 import AdminOperations from './components/AdminOperations'
+import PublicProfile from './components/PublicProfile'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell, ChartNoAxesCombined,
@@ -85,6 +86,7 @@ function App() {
   const [activeNav, setActiveNav] = useState(() => window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [profileUsername, setProfileUsername] = useState<string | null>(() => new URLSearchParams(window.location.search).get('profile'))
   const [userId, setUserId] = useState<string | null>(null)
   const [userRole, setUserRole] = useState<string | null>(null)
   const [platformAnnouncement, setPlatformAnnouncement] = useState<PlatformAnnouncement | null>(null)
@@ -299,6 +301,10 @@ function App() {
       ? current
       : [...current, { trackId: track.id, licenseId: license.id, tier: license.tier, price: license.price }])
   }
+  const openPublicProfile = (username: string) => { const clean = username.trim().toLowerCase(); if (!clean) return; setProfileUsername(clean); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?profile=${encodeURIComponent(clean)}`); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+
+  useEffect(() => { const onPopState = () => { const name = new URLSearchParams(window.location.search).get('profile'); setProfileUsername(name); if (name) setActiveNav('Public Profile'); else setActiveNav('Discover') }; window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState) }, [])
+
   const togglePreview = (track: Track) => {
     if (!track.previewUrl) { setCatalogueMessage('A preview is not available for this sound yet.'); return }
     if (playing === track.id) { audioRef.current?.pause(); setPlaying(null); return }
@@ -315,6 +321,7 @@ function App() {
     setPlaybackTime(0)
     setPlaybackDuration(0)
     setPlaying(track.id)
+    if (supabase && userId && isTrackUuid(track.id)) void supabase.from('track_plays').insert({ user_id: userId, track_id: track.id, listened_seconds: 0 })
     void audio.play().catch(() => { setPlaying(null); setCatalogueMessage('This preview could not be played. Please try again later.') })
   }
 
@@ -370,11 +377,11 @@ function App() {
           <div className="top-actions">
             {!['admin', 'moderator'].includes(userRole || '') && <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /></label>}
             {!['admin', 'moderator'].includes(userRole || '') && <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{cart.length}</b></button>}
-            <button className="user-pill" onClick={() => setAuthOpen(true)} aria-label="Account"><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
+            <button className="user-pill" onClick={() => userId ? openPublicProfile((userEmail || '').split('@')[0]) : setAuthOpen(true)} aria-label={userId ? 'Open public profile' : 'Account'}><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
           </div>
         </header>
 
-        {activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Saved sounds' ? <>
+        {activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => { setActiveNav('Discover'); setSearch(String(trackId)) }} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Saved sounds' ? <>
           <section className="hero-panel">
             <div className="hero-copy">
               <div className="eyebrow"><span className="pulse-dot" /> THE SOUND OF WHAT'S NEXT</div>
@@ -422,7 +429,7 @@ function App() {
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={() => toggleSaved(track.id)} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
                   <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : track.previewUrl ? 'AUDIO PREVIEW' : 'PREVIEW PENDING'}</span>
                 </div>
-                <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p>{track.producer} <BadgeCheck size={12} /></p></div><strong>{track.hasLicenses ? `₹${track.price}` : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
+                <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p><button type="button" className="creator-name-link" onClick={() => { const producerName = track.producer.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, ''); openPublicProfile(producerName) }}>{track.producer}</button> <BadgeCheck size={12} /></p></div><strong>{track.hasLicenses ? `₹${track.price}` : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
                   <div className="license-select-row"><label htmlFor={`license-${track.id}`}>LICENSE</label><ThemedSelect value={selectedLicenses[String(track.id)] || track.licenses?.[0]?.id || ''} onChange={value => setSelectedLicenses(current => ({ ...current, [String(track.id)]: value }))} disabled={!track.licenses?.length} options={(track.licenses ?? []).map(license => ({value:license.id,label:license.tier.toUpperCase() + ' · ₹' + license.price.toLocaleString('en-IN')}))}/></div>
                   <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses} onClick={() => addToCart(track)}>{!track.hasLicenses ? 'No license' : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button>{isTrackUuid(track.id) && <button className="report-track-btn" onClick={() => userId ? setReportTrack({ id: String(track.id), title: track.title }) : setAuthOpen(true)} title="Report copyright or licensing issue"><Flag size={12}/> Report</button>}</div>
                 </div>
