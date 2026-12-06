@@ -90,12 +90,12 @@ returns trigger language plpgsql security definer set search_path = ''
 as $$
 declare target uuid;
 begin
-  target := coalesce(new.user_id, old.user_id);
+  if tg_op = 'DELETE' then target := old.user_id; else target := new.user_id; end if;
   insert into public.profile_public_stats(profile_id, liked_count)
   values (target, (select count(*) from public.saved_tracks s where s.user_id = target))
   on conflict (profile_id) do update
     set liked_count = excluded.liked_count, updated_at = now();
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then return old; else return new; end if;
 end;
 $$;
 
