@@ -10,7 +10,7 @@ export default function PublicProfile({ username, currentUserId, onBack }:Props)
   const [profile,setProfile]=useState<Profile|null>(null)
   const [tracks,setTracks]=useState<Track[]>([])
   const [liked,setLiked]=useState<Track[]>([])
-  const [stats,setStats]=useState({plays:0,liked:0,followers:0})
+  const [stats,setStats]=useState({plays:0,listened:0,liked:0,followers:0})
   const [following,setFollowing]=useState(false)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
@@ -33,8 +33,8 @@ export default function PublicProfile({ username, currentUserId, onBack }:Props)
       ])
       if(!alive)return
       setTracks((t??[]) as Track[])
-      const stat=Array.isArray(st)?st[0] as {total_plays?:number;liked_count?:number}|undefined:st as {total_plays?:number;liked_count?:number}|null
-      setStats({plays:Number(stat?.total_plays??0),liked:Number(stat?.liked_count??0),followers:Number(f?.length??0)})
+      const stat=Array.isArray(st)?st[0] as {total_plays?:number;songs_listened?:number;liked_count?:number}|undefined:st as {total_plays?:number;songs_listened?:number;liked_count?:number}|null
+      setStats({plays:Number(stat?.total_plays??0),listened:Number(stat?.songs_listened??0),liked:Number(stat?.liked_count??0),followers:Number(f?.length??0)})
       setFollowing(!!ownFollow)
       if(person.show_liked_tracks || currentUserId===person.id){
         const {data:l}=await supabase.from('saved_tracks').select('tracks(id,title,genre,bpm,cover_path,created_at)').eq('user_id',person.id).order('created_at',{ascending:false}).limit(30)
@@ -70,7 +70,7 @@ export default function PublicProfile({ username, currentUserId, onBack }:Props)
       </div>
       {profile.bio&&<p className="public-profile-bio">{profile.bio}</p>}
       {showStats&&<div className="public-profile-stats">
-        {creator?<><div><strong>{tracks.length}</strong><span>Published releases</span></div><div><strong>{stats.plays.toLocaleString()}</strong><span>Total plays</span></div></>:<><div><strong>{stats.plays.toLocaleString()}</strong><span>Songs played</span></div><div><strong>{stats.liked.toLocaleString()}</strong><span>Liked sounds</span></div></>}
+        {creator?<><div><strong>{tracks.length}</strong><span>Published releases</span></div><div><strong>{stats.plays.toLocaleString()}</strong><span>Total plays</span></div></>:<><div><strong>{stats.listened.toLocaleString()}</strong><span>Songs played</span></div><div><strong>{stats.liked.toLocaleString()}</strong><span>Liked sounds</span></div></>}
         <div><strong>{stats.followers.toLocaleString()}</strong><span>Followers</span></div>
       </div>}
     </div>
