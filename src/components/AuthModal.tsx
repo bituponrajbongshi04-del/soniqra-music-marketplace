@@ -7,6 +7,8 @@ type Props = { onClose: () => void; email?: string | null; onSignedOut: () => vo
 export default function AuthModal({ onClose, email, onSignedOut, passwordRecovery = false, onPasswordUpdated }: Props) {
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot' | 'reset'>('signin')
   const [displayName, setDisplayName] = useState('')
+  const [username, setUsername] = useState('')
+  const [usernameAvailability, setUsernameAvailability] = useState<'idle'|'checking'|'available'|'taken'|'invalid'>('idle')
   const [accountType, setAccountType] = useState<'listener' | 'creator'>('listener')
   const [creatorType, setCreatorType] = useState<'producer' | 'artist'>('producer')
   const [address, setAddress] = useState('')
@@ -21,6 +23,18 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
 
+  useEffect(() => {
+    if (mode !== 'signup') { setUsernameAvailability('idle'); return }
+    const value=username.trim().toLowerCase()
+    if (!/^[a-z0-9_]{3,24}$/.test(value)) { setUsernameAvailability(value ? 'invalid' : 'idle'); return }
+    setUsernameAvailability('checking')
+    const timer=window.setTimeout(async()=>{
+      if(!supabase)return
+      const {data,error:e}=await supabase.from('profiles').select('id').eq('username',value).maybeSingle()
+      setUsernameAvailability(e?'idle':data?'taken':'available')
+    },350)
+    return()=>window.clearTimeout(timer)
+  },[username,mode])
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) { setError('Supabase is not configured yet. Add the project URL and publishable key to the deployment environment.'); return }
@@ -40,10 +54,13 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
         onPasswordUpdated?.()
         onClose()
       } else if (mode === 'signup') {
+        const cleanUsername=username.trim().toLowerCase()
+        if(!/^[a-z0-9_]{3,24}$/.test(cleanUsername))throw new Error('Username must be 3–24 characters using letters, numbers or underscores.')
+        if(usernameAvailability!=='available')throw new Error(usernameAvailability==='taken'?'That username is already taken.':'Check username availability before creating your account.')
         const { data, error: authError } = await supabase.auth.signUp({
           email: address.trim(), password,
           options: {
-            data: { display_name: displayName.trim() || address.split('@')[0], requested_role: accountType, requested_creator_type: creatorType },
+            data: { username: cleanUsername, display_name: displayName.trim() || address.split('@')[0], requested_role: accountType, requested_creator_type: creatorType },
             // Always return to the exact app origin/path that initiated signup.
             // This prevents Supabase falling back to its default localhost:3000 Site URL.
             emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
@@ -87,6 +104,7 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
         <div className="eyebrow">THE CREATOR MUSIC ECONOMY</div><h2 id="auth-title">{mode === 'signup' ? 'Create your account.' : mode === 'forgot' ? 'Reset your password.' : 'Welcome back.'}</h2><p className="auth-subtitle">{mode === 'signup' ? 'Join independent creators building on SONIQRA.' : mode === 'forgot' ? 'We’ll email you a secure link to choose a new password.' : 'Sign in and get back to your sound.'}</p>
         <form onSubmit={submit} className="auth-form">
           {mode === 'signup' && <>
+            <label>Choose a unique username<input autoComplete="username" required minLength={3} maxLength={24} value={username} onChange={event=>setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g,''))} placeholder="your_unique_name"/><small>{usernameAvailability==='checking'?'Checking availability…':usernameAvailability==='available'?'✓ Username available':usernameAvailability==='taken'?'Username already taken':usernameAvailability==='invalid'?'3–24 letters, numbers or underscores':'This becomes your permanent public profile URL.'}</small></label>
             <label>Your name<input autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="Display name" maxLength={60} /></label>
             <label>Account type<select className="auth-account-type" value={accountType} onChange={event => setAccountType(event.target.value as 'listener' | 'creator')}><option value="listener">Listener / Buyer</option><option value="creator">Creator / Artist / Producer</option></select></label>
             {accountType === 'creator' && <label>Creator profile type<select className="auth-account-type" value={creatorType} onChange={event => setCreatorType(event.target.value as 'producer' | 'artist')}><option value="producer">Beat Producer</option><option value="artist">Recording Artist / Singer</option></select><small>Your public profile and upload studio will be tailored to this role.</small></label>}
