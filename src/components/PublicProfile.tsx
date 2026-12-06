@@ -29,6 +29,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
   const [editYoutube,setEditYoutube]=useState('')
   const [editSpotify,setEditSpotify]=useState('')
   const [editWebsite,setEditWebsite]=useState('')
+  const [editCreatorType,setEditCreatorType]=useState<'artist'|'producer'>('producer')
   const [editError,setEditError]=useState('')
   const [upgradeType,setUpgradeType]=useState<'artist'|'producer'>('artist')
   const [upgrading,setUpgrading]=useState(false)
@@ -45,7 +46,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
       if(pe||!p){setError('This profile could not be found. Check the username or profile link.');setLoading(false);return}
       const person=p as Profile
       setProfile(person)
-      setEditBio(person.bio||'');setEditBanner(person.banner_url||'');setEditAvatar(person.avatar_url||'')
+      setEditBio(person.bio||'');setEditBanner(person.banner_url||'');setEditAvatar(person.avatar_url||'');setEditCreatorType(person.creator_type==='artist'?'artist':'producer')
       const links=person.social_links||{}
       setEditInstagram(links.instagram||'');setEditYoutube(links.youtube||'');setEditSpotify(links.spotify||'');setEditWebsite(links.website||'')
       const [{data:t},{data:st},{data:f},{data:ownFollow}] = await Promise.all([
@@ -81,10 +82,10 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
     if(editAvatar.trim()&&!avatar){setEditError('Enter a valid avatar image URL beginning with https://');return}
     const links={instagram:safeUrl(editInstagram),youtube:safeUrl(editYoutube),spotify:safeUrl(editSpotify),website:safeUrl(editWebsite)}
     setSaving(true);setEditError('')
-    const {error:e}=await supabase.from('profiles').update({bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links}).eq('id',profile.id)
+    const {error:e}=await supabase.from('profiles').update({bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}).eq('id',profile.id)
     setSaving(false)
     if(e){setEditError(e.message);return}
-    setProfile(v=>v?({...v,bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links}):v)
+    setProfile(v=>v?({...v,bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}):v)
     setEditing(false)
   }
   const togglePrivacy=async(field:'show_liked_tracks'|'show_listening_stats')=>{
@@ -137,6 +138,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
     {listener&&isOwn&&<div className="profile-upgrade-panel"><div><span>READY TO CREATE?</span><strong>Turn your profile into a creator studio.</strong><small>Publish music, build a catalogue and share your artist or producer page.</small></div><select value={upgradeType} onChange={e=>setUpgradeType(e.target.value as 'artist'|'producer')}><option value="artist">Recording Artist</option><option value="producer">Beat Producer</option></select><button className="primary-btn" type="button" onClick={()=>void becomeCreator()} disabled={upgrading}>{upgrading?'Setting up…':'Become a creator'}</button>{upgradeError&&<p className="auth-message auth-error">{upgradeError}</p>}</div>}
     {editing&&isOwn&&<form className="profile-customize-panel" onSubmit={saveProfile}>
       <div className="profile-section-title"><div><span>YOUR PUBLIC IDENTITY</span><h2>Customize profile</h2></div><Pencil size={18}/></div>
+      {creator&&<label>Creator profile type<select value={editCreatorType} onChange={e=>setEditCreatorType(e.target.value as 'artist'|'producer')}><option value="artist">Recording Artist</option><option value="producer">Beat Producer</option></select></label>}
       <label>Bio<textarea rows={3} maxLength={500} value={editBio} onChange={e=>setEditBio(e.target.value)} placeholder="Tell listeners who you are and what you make…"/></label>
       <label>Banner image URL<input value={editBanner} onChange={e=>setEditBanner(e.target.value)} placeholder="https://…"/></label>
       <label>Avatar image URL<input value={editAvatar} onChange={e=>setEditAvatar(e.target.value)} placeholder="https://…"/></label>
