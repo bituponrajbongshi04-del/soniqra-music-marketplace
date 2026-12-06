@@ -54,6 +54,9 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
         onPasswordUpdated?.()
         onClose()
       } else if (mode === 'signup') {
+        const cleanUsername=username.trim().toLowerCase()
+        if(!/^[a-z0-9_]{3,24}$/.test(cleanUsername))throw new Error('Username must be 3–24 characters using letters, numbers or underscores.')
+        if(usernameAvailability!=='available')throw new Error(usernameAvailability==='taken'?'That username is already taken.':'Check username availability before creating your account.')
         const { data, error: authError } = await supabase.auth.signUp({
           email: address.trim(), password,
           options: {
