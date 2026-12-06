@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 
 type Props = {
   file: File
@@ -74,7 +74,7 @@ export default function ImageCropper({ file, aspect = 1, outputWidth = 3000, out
     }
   }
 
-  const pointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
+  const pointerDown = (event: PointerEvent<HTMLCanvasElement>) => {
     dragRef.current = { x: event.clientX, y: event.clientY, cx: offset.x, cy: offset.y }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
