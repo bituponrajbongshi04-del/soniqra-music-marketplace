@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Activity, AudioLines, CheckCircle2, Clock3, FileAudio, ImagePlus, LoaderCircle, Music2, Plus, UploadCloud } from 'lucide-react'
+import { Activity, AudioLines, CheckCircle2, Clock3, Copy, ExternalLink, FileAudio, ImagePlus, LoaderCircle, Music2, Plus, UploadCloud } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import ThemedSelect from './ThemedSelect'
+import { trackIdToShortCode } from '../lib/shareLinks'
 
 type TrackMetadata = { title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; cover_path: string | null; status: string }
 type TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }
@@ -97,6 +98,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [prices, setPrices] = useState<Record<Tier, string>>({ mp3: '499', wav: '999', premium: '1499', trackout: '1999', exclusive: '9999', custom: '0' })
   const [selectedTiers, setSelectedTiers] = useState<Tier[]>(['mp3', 'wav', 'trackout'])
   const [notice, setNotice] = useState('')
+  const [copiedReleaseLink,setCopiedReleaseLink] = useState<string|null>(null)
   const [error, setError] = useState('')
   const [releaseSearch, setReleaseSearch] = useState('')
   const [releaseStatus, setReleaseStatus] = useState('all')
@@ -113,6 +115,16 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [reviewHistory, setReviewHistory] = useState<TrackReviewDecision[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
 
+  const releaseShareUrl = (trackId:string, compact:boolean) => window.location.origin + window.location.pathname + (compact ? '?s=' + trackIdToShortCode(trackId) : '?track=' + encodeURIComponent(trackId))
+  const copyReleaseShareUrl = async (track:CreatorTrack, compact:boolean) => {
+    const key=track.id+(compact?'-short':'-normal')
+    try {
+      await navigator.clipboard.writeText(releaseShareUrl(track.id,compact))
+      setCopiedReleaseLink(key)
+      setNotice((compact?'Short':'Normal')+' share link copied for '+track.title+'.')
+      window.setTimeout(()=>setCopiedReleaseLink(current=>current===key?null:current),1800)
+    } catch { setError('Could not copy the share link. Open the public release and copy its URL instead.') }
+  }
   const loadProfile = useCallback(async (creatorId: string) => {
     if (!supabase) return
     const { data, error: queryError } = await supabase.from('profiles').select('display_name,username,bio,avatar_url,storefront_enabled,creator_type').eq('id', creatorId).single()
@@ -650,7 +662,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    <button type="button" className="outline-small creator-history-btn" onClick={() => void toggleReleaseHistory(track.id)}>
                      <Clock3 size={13} /> {historyTrackId === track.id ? 'Hide history' : 'History'}
                    </button>
-                 </div>
+                 </div>                 {track.status === 'published' && <div className="creator-release-share">
+                   <div className="creator-release-share-heading"><strong>PUBLIC SHARE LINKS</strong><span>Anyone with a link can open this release</span></div>
+                   <div className="creator-release-share-row"><span>Normal link</span><code>{releaseShareUrl(track.id,false)}</code><button type="button" className="outline-small" onClick={()=>void copyReleaseShareUrl(track,false)}><Copy size={13}/>{copiedReleaseLink===track.id+'-normal'?'Copied':'Copy'}</button></div>
+                   <div className="creator-release-share-row"><span>Short link</span><code>{releaseShareUrl(track.id,true)}</code><button type="button" className="outline-small" onClick={()=>void copyReleaseShareUrl(track,true)}><Copy size={13}/>{copiedReleaseLink===track.id+'-short'?'Copied':'Copy'}</button></div>
+                   <a className="creator-release-open-link" href={releaseShareUrl(track.id,false)} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/> Open public {track.release_type==='song'?'song':'beat'} page</a>
+                 </div>}
                </article>
                {track.status === 'rejected' && rejectionReasons[track.id] && (
                  <div className="creator-rejection-feedback">

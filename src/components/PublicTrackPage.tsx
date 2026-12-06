@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ArrowLeft, AudioLines, BadgeCheck, Copy, Music2, Share2 } from 'lucide-react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { ArrowLeft, AudioLines, BadgeCheck, Copy, Music2, Pause, Play, Share2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { trackIdToShortCode } from '../lib/shareLinks'
 
@@ -12,6 +12,10 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [copied,setCopied]=useState('')
+  const audioRef=useRef<HTMLAudioElement|null>(null)
+  const [isPlaying,setIsPlaying]=useState(false)
+  const [audioTime,setAudioTime]=useState(0)
+  const [audioDuration,setAudioDuration]=useState(0)
   useEffect(()=>{
     let alive=true
     const load=async()=>{
@@ -24,8 +28,17 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
       setLoading(false)
     }
     void load()
-    return()=>{alive=false}
+    return()=>{alive=false;audioRef.current?.pause();audioRef.current=null}
   },[trackId])
+
+  const toggleAudio=async(event:MouseEvent<HTMLButtonElement>)=>{
+    event.preventDefault();event.stopPropagation()
+    const audio=audioRef.current
+    if(!audio)return
+    if(audio.paused){try{await audio.play();setIsPlaying(true)}catch{setError('Audio could not start. Please try again.') }}
+    else{audio.pause();setIsPlaying(false)}
+  }
+  const formatTime=(seconds:number)=>{if(!Number.isFinite(seconds))return '0:00';const mins=Math.floor(seconds/60);const secs=Math.floor(seconds%60).toString().padStart(2,'0');return mins+':'+secs}
 
   const normalUrl=()=>window.location.origin+window.location.pathname+'?track='+encodeURIComponent(trackId)
   const shortUrl=()=>window.location.origin+window.location.pathname+'?s='+trackIdToShortCode(trackId)
@@ -61,7 +74,18 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
           {track.profiles?.is_verified&&<BadgeCheck size={15}/>}
         </button>
         <p>{track.description||'An original release from the SONIQRA creator community.'}</p>
-        {track.preview_path&&<div className="public-release-player"><span>{isBeat?'BEAT PREVIEW':'LISTEN TO THE SONG'}</span><audio className="public-release-audio" controls preload="none" src={track.preview_path}>Your browser does not support audio playback.</audio></div>}
+        {track.preview_path&&<div className="public-release-player">
+          <span>{isBeat?'BEAT PREVIEW':'LISTEN TO THE SONG'}</span>
+          <audio ref={audioRef} preload="metadata" src={track.preview_path} onLoadedMetadata={event=>setAudioDuration(Number.isFinite(event.currentTarget.duration)?event.currentTarget.duration:0)} onTimeUpdate={event=>setAudioTime(event.currentTarget.currentTime)} onEnded={()=>{setIsPlaying(false);setAudioTime(0)}} onPause={()=>setIsPlaying(false)} />
+          <div className="public-release-player-controls">
+            <button type="button" className="public-release-play-button" onClick={toggleAudio} aria-label={isPlaying?'Pause preview':'Play preview'}>{isPlaying?<Pause size={19} fill="currentColor"/>:<Play size={19} fill="currentColor"/>}</button>
+            <div className="public-release-timeline">
+              <input type="range" min="0" max={audioDuration||1} step="0.1" value={Math.min(audioTime,audioDuration||1)} onChange={event=>{const value=Number(event.target.value);if(audioRef.current){audioRef.current.currentTime=value;setAudioTime(value)}}} aria-label="Seek audio"/>
+              <div><small>{formatTime(audioTime)}</small><small>{formatTime(audioDuration)}</small></div>
+            </div>
+            <strong>{isBeat?'BEAT':'SONG'}</strong>
+          </div>
+        </div>}
         <div className="release-metadata">{track.genre&&<span>{track.genre}</span>}{track.bpm&&<span>{track.bpm} BPM</span>}{track.musical_key&&<span>{track.musical_key}</span>}<span>{new Date(track.created_at).toLocaleDateString()}</span></div>
         <div className="public-release-share-actions">
           <button className="profile-share-btn" onClick={()=>void share()}><Share2 size={16}/> Share short link</button>
