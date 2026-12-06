@@ -1,14 +1,81 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, AudioLines, BadgeCheck, Copy, Music2, Share2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-type Props={trackId:string;onBack:()=>void;onCreator:(username:string)=>void}
-type Release={id:string;title:string;release_type:'beat'|'song';description:string|null;genre:string|null;bpm:number|null;musical_key:string|null;cover_path:string|null;preview_path:string|null;created_at:string;profiles:{username:string|null;display_name:string;avatar_url:string|null;role?:string;creator_type?:string|null;is_verified?:boolean}|null;track_licenses:Array<{id:string;tier:string;price_cents:number;terms:string;is_available?:boolean}>}
-export default function PublicTrackPage({trackId,onBack,onCreator}:Props){
- const [track,setTrack]=useState<Release|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(''),[copied,setCopied]=useState(false)
- useEffect(()=>{let alive=true;const load=async()=>{if(!supabase){setError('The music database is not connected.');setLoading(false);return}const {data,error:e}=await supabase.from('tracks').select('id,title,release_type,description,genre,bpm,musical_key,cover_path,preview_path,created_at,profiles(username,display_name,avatar_url,role,creator_type,is_verified),track_licenses(id,tier,price_cents,terms,is_available)').eq('id',trackId).eq('status','published').maybeSingle();if(!alive)return;if(e||!data){setError('This release is unavailable or has been removed.');setLoading(false);return}const d=data as unknown as Release;setTrack({...d,track_licenses:d.track_licenses.filter(x=>x.is_available!==false)});setLoading(false)};void load();return()=>{alive=false}},[trackId])
- const share=async()=>{const url=window.location.origin+window.location.pathname+'?track='+encodeURIComponent(trackId);try{if(navigator.share)await navigator.share({title:(track?.title||'SONIQRA release'),url});else{await navigator.clipboard.writeText(url);setCopied(true);window.setTimeout(()=>setCopied(false),1800)}}catch{}}
- if(loading)return <section className="public-profile-page"><p className="profile-loading">Loading release…</p></section>
- if(error||!track)return <section className="public-profile-page"><button className="profile-back" onClick={onBack}><ArrowLeft size={16}/> Back</button><div className="profile-empty"><Music2 size={30}/><h2>Release unavailable</h2><p>{error}</p></div></section>
- const cover=track.cover_path?.startsWith('http')?track.cover_path:''
- return <section className="public-profile-page"><button className="profile-back" onClick={onBack}><ArrowLeft size={16}/> Back to marketplace</button><article className="public-release-detail"><div className="public-release-art" style={cover?{backgroundImage:'url('+cover+')'}:{}}>{!cover&&<AudioLines size={54}/>}</div><div className="public-release-copy"><div className="profile-role">{track.release_type==='song'?'SONIQRA ARTIST RELEASE':'SONIQRA BEAT RELEASE'}</div><h1>{track.title}</h1><button className="release-creator-link" onClick={()=>track.profiles?.username&&onCreator(track.profiles.username)}>{track.profiles?.avatar_url?<img src={track.profiles.avatar_url} alt=""/>:<span>{(track.profiles?.display_name||'C').slice(0,1)}</span>}<b>{track.profiles?.display_name||'Independent creator'}</b><small>{track.profiles?.creator_type==='artist'?'Artist':track.profiles?.creator_type==='producer'?'Beat producer':'Creator'}</small>{track.profiles?.is_verified&&<BadgeCheck size={15}/>}</button><p>{track.description||'An original release from the SONIQRA creator community.'}</p>{track.preview_path&&<audio className="public-release-audio" controls preload="none" src={track.preview_path}>Your browser does not support audio playback.</audio>}<div className="release-metadata">{track.genre&&<span>{track.genre}</span>}{track.bpm&&<span>{track.bpm} BPM</span>}{track.musical_key&&<span>{track.musical_key}</span>}<span>{new Date(track.created_at).toLocaleDateString()}</span></div><button className="profile-share-btn" onClick={share}>{copied?<Copy size={16}/>:<Share2 size={16}/>} {copied?'Link copied':'Share release'}</button></div></article><section className="public-profile-section"><div className="profile-section-title"><div><span>AVAILABLE OPTIONS</span><h2>{track.track_licenses.length?'Licensing':'Release information'}</h2></div></div>{track.track_licenses.length?<div className="release-license-list">{track.track_licenses.map(l=><div key={l.id}><b>{l.tier.toUpperCase()}</b><span>{l.terms}</span><strong>₹{(l.price_cents/100).toLocaleString('en-IN')}</strong></div>)}</div>:<p className="profile-muted">Licensing options are not available yet.</p>}</section></section>
+import { trackIdToShortCode } from '../lib/shareLinks'
+
+type License = { id:string; tier:string; price_cents:number; terms:string; is_available?:boolean }
+type Props = { trackId:string; onBack:()=>void; onCreator:(username:string)=>void; onAddToCart:(trackId:string,license:{id:string;tier:string;price:number})=>void }
+type Release = { id:string; title:string; release_type:'beat'|'song'; description:string|null; genre:string|null; bpm:number|null; musical_key:string|null; cover_path:string|null; preview_path:string|null; created_at:string; profiles:{username:string|null;display_name:string;avatar_url:string|null;role?:string;creator_type?:string|null;is_verified?:boolean}|null; track_licenses:License[] }
+
+export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:Props) {
+  const [track,setTrack]=useState<Release|null>(null)
+  const [loading,setLoading]=useState(true)
+  const [error,setError]=useState('')
+  const [copied,setCopied]=useState('')
+  useEffect(()=>{
+    let alive=true
+    const load=async()=>{
+      if(!supabase){setError('The music database is not connected.');setLoading(false);return}
+      const {data,error:e}=await supabase.from('tracks').select('id,title,release_type,description,genre,bpm,musical_key,cover_path,preview_path,created_at,profiles(username,display_name,avatar_url,role,creator_type,is_verified),track_licenses(id,tier,price_cents,terms,is_available)').eq('id',trackId).eq('status','published').maybeSingle()
+      if(!alive)return
+      if(e||!data){setError('This release is unavailable or has been removed.');setLoading(false);return}
+      const release=data as unknown as Release
+      setTrack({...release,track_licenses:(release.track_licenses||[]).filter(item=>item.is_available!==false)})
+      setLoading(false)
+    }
+    void load()
+    return()=>{alive=false}
+  },[trackId])
+
+  const normalUrl=()=>window.location.origin+window.location.pathname+'?track='+encodeURIComponent(trackId)
+  const shortUrl=()=>window.location.origin+window.location.pathname+'?s='+trackIdToShortCode(trackId)
+  const copyLink=async(kind:'normal'|'short')=>{
+    try{
+      await navigator.clipboard.writeText(kind==='normal'?normalUrl():shortUrl())
+      setCopied(kind)
+      window.setTimeout(()=>setCopied(''),1800)
+    }catch{setError('Could not copy the link. Please copy it from the address bar.')}
+  }
+  const share=async()=>{
+    try{
+      if(navigator.share) await navigator.share({title:(track?.title||'SONIQRA release'),url:shortUrl()})
+      else await copyLink('short')
+    }catch{}
+  }
+
+  if(loading)return <section className="public-profile-page"><p className="profile-loading">Loading release…</p></section>
+  if(error||!track)return <section className="public-profile-page"><button className="profile-back" onClick={onBack}><ArrowLeft size={16}/> Back</button><div className="profile-empty"><Music2 size={30}/><h2>Release unavailable</h2><p>{error}</p></div></section>
+  const cover=track.cover_path?.startsWith('http')?track.cover_path:''
+  const isBeat=track.release_type==='beat'
+  return <section className="public-profile-page">
+    <button className="profile-back" onClick={onBack}><ArrowLeft size={16}/> Back to marketplace</button>
+    <article className="public-release-detail">
+      <div className="public-release-art" style={cover?{backgroundImage:'url('+cover+')'}:{}}>{!cover&&<AudioLines size={54}/>}</div>
+      <div className="public-release-copy">
+        <div className="profile-role">{isBeat?'SONIQRA BEAT RELEASE':'SONIQRA ARTIST RELEASE'}</div>
+        <h1>{track.title}</h1>
+        <button className="release-creator-link" onClick={()=>track.profiles?.username&&onCreator(track.profiles.username)}>
+          {track.profiles?.avatar_url?<img src={track.profiles.avatar_url} alt=""/>:<span>{(track.profiles?.display_name||'C').slice(0,1)}</span>}
+          <b>{track.profiles?.display_name||'Independent creator'}</b>
+          <small>{track.profiles?.creator_type==='artist'?'Artist':track.profiles?.creator_type==='producer'?'Beat producer':'Creator'}</small>
+          {track.profiles?.is_verified&&<BadgeCheck size={15}/>}
+        </button>
+        <p>{track.description||'An original release from the SONIQRA creator community.'}</p>
+        {track.preview_path&&<div className="public-release-player"><span>{isBeat?'BEAT PREVIEW':'LISTEN TO THE SONG'}</span><audio className="public-release-audio" controls preload="none" src={track.preview_path}>Your browser does not support audio playback.</audio></div>}
+        <div className="release-metadata">{track.genre&&<span>{track.genre}</span>}{track.bpm&&<span>{track.bpm} BPM</span>}{track.musical_key&&<span>{track.musical_key}</span>}<span>{new Date(track.created_at).toLocaleDateString()}</span></div>
+        <div className="public-release-share-actions">
+          <button className="profile-share-btn" onClick={()=>void share()}><Share2 size={16}/> Share short link</button>
+          <button className="profile-share-btn" onClick={()=>void copyLink('normal')}><Copy size={15}/> {copied==='normal'?'Normal link copied':'Copy normal link'}</button>
+          <button className="profile-share-btn" onClick={()=>void copyLink('short')}><Copy size={15}/> {copied==='short'?'Short link copied':'Copy short link'}</button>
+        </div>
+      </div>
+    </article>
+    {isBeat&&<section className="public-profile-section">
+      <div className="profile-section-title"><div><span>LICENSE & PURCHASE</span><h2>{track.track_licenses.length?'Choose a beat license':'Beat details'}</h2></div></div>
+      {track.track_licenses.length?<div className="release-license-list">{track.track_licenses.map(item=><div key={item.id}>
+        <b>{item.tier.toUpperCase()}</b><span>{item.terms||'License terms provided by the producer'}</span><strong>₹{(item.price_cents/100).toLocaleString('en-IN')}</strong>
+        <button type="button" className="primary-btn public-license-add" onClick={()=>onAddToCart(track.id,{id:item.id,tier:item.tier,price:item.price_cents/100})}>Add to cart</button>
+      </div>)}</div>:<p className="profile-muted">The producer has not added purchase licenses yet. Contact the creator for details.</p>}
+    </section>}
+  </section>
 }
