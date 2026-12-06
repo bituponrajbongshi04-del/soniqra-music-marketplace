@@ -56,7 +56,7 @@ grant execute on function public.get_public_profile_stats(uuid) to anon, authent
 -- A listener's saved tracks are visible to others only when the profile opts in.
 drop policy if exists "Users can view their saved tracks" on public.saved_tracks;
 create policy "Users can view their saved tracks"
-  on public.saved_tracks for select to authenticated
+  on public.saved_tracks for select to anon, authenticated
   using (
     (select auth.uid()) = user_id
     or exists (select 1 from public.profiles p where p.id = user_id and p.show_liked_tracks = true)
