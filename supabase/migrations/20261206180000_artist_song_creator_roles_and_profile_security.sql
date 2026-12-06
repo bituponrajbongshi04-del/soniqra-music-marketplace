@@ -36,11 +36,16 @@ from auth.users u where u.id=p.id and u.raw_user_meta_data ->> 'requested_role'=
 create or replace function public.prevent_profile_role_escalation()
 returns trigger language plpgsql security definer set search_path=''
 as $function$
+declare is_self_creator_upgrade boolean; is_admin_actor boolean;
 begin
-  if new.role is distinct from old.role and auth.uid() is not null and not exists(select 1 from public.profiles actor where actor.id=auth.uid() and actor.role='admin'::public.account_role) then
-    raise exception 'Only a platform administrator can change account roles' using errcode='42501';
+ if new.role is distinct from old.role then
+  is_self_creator_upgrade:=auth.uid()=old.id and old.role='listener'::public.account_role and new.role='creator'::public.account_role and new.creator_type in ('artist','producer');
+  is_admin_actor:=exists(select 1 from public.profiles actor where actor.id=auth.uid() and actor.role='admin'::public.account_role);
+  if auth.uid() is not null and not is_self_creator_upgrade and not is_admin_actor then
+   raise exception 'Only an administrator can assign privileged account roles' using errcode='42501';
   end if;
-  return new;
+ end if;
+ return new;
 end;
 $function$;
 revoke all on function public.prevent_profile_role_escalation() from public,anon,authenticated;
