@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, AudioLines, BadgeCheck, Copy, ExternalLink, Music2, Share2 } from 'lucide-react'
+import { ArrowLeft, AudioLines, BadgeCheck, Copy, Music2, Share2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 type Props={trackId:string;onBack:()=>void;onCreator:(username:string)=>void}
 type Release={id:string;title:string;description:string|null;genre:string|null;bpm:number|null;musical_key:string|null;cover_path:string|null;preview_path:string|null;created_at:string;profiles:{username:string|null;display_name:string;avatar_url:string|null}|null;track_licenses:Array<{id:string;tier:string;price_cents:number;terms:string}>}
