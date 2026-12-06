@@ -28,7 +28,7 @@ export default function PublicProfile({ username, currentUserId, onBack }:Props)
       const [{data:t},{data:st},{data:f},{data:ownFollow}] = await Promise.all([
         supabase.from('tracks').select('id,title,genre,bpm,cover_path,created_at').eq('creator_id',person.id).eq('status','published').order('created_at',{ascending:false}).limit(60),
         supabase.rpc('get_public_profile_stats',{target_user:person.id}),
-        supabase.from('profile_follows').select('follower_id',{count:'exact',head:true}).eq('following_id',person.id),
+        supabase.from('profile_follows').select('follower_id').eq('following_id',person.id),
         currentUserId && currentUserId!==person.id ? supabase.from('profile_follows').select('follower_id').eq('follower_id',currentUserId).eq('following_id',person.id).maybeSingle() : Promise.resolve({data:null})
       ])
       if(!alive)return
@@ -58,6 +58,7 @@ export default function PublicProfile({ username, currentUserId, onBack }:Props)
   if(loading)return <section className="public-profile-page"><div className="profile-loading">Loading profile…</div></section>
   if(error||!profile)return <section className="public-profile-page"><button className="profile-back" onClick={onBack}><ArrowLeft size={16}/> Back</button><div className="profile-empty"><AudioLines size={30}/><h2>Profile unavailable</h2><p>{error}</p></div></section>
   const creator=profile.role==='creator'
+  const showStats=profile.show_listening_stats!==false
   return <section className="public-profile-page">
     <button className="profile-back" onClick={onBack}><ArrowLeft size={16}/> Back to discover</button>
     <div className="public-profile-hero">
@@ -68,10 +69,10 @@ export default function PublicProfile({ username, currentUserId, onBack }:Props)
         <div className="public-profile-actions">{!isOwn&&currentUserId&&<button className="profile-follow-btn" onClick={toggleFollow}><UserRoundPlus size={16}/>{following?'Following':'Follow'}</button>}<button className="profile-share-btn" onClick={share}>{copied?<Check size={16}/>:<Share2 size={16}/>} {copied?'Copied':'Share profile'}</button></div>
       </div>
       {profile.bio&&<p className="public-profile-bio">{profile.bio}</p>}
-      <div className="public-profile-stats">
+      {showStats&&<div className="public-profile-stats">
         {creator?<><div><strong>{tracks.length}</strong><span>Published releases</span></div><div><strong>{stats.plays.toLocaleString()}</strong><span>Total plays</span></div></>:<><div><strong>{stats.plays.toLocaleString()}</strong><span>Songs played</span></div><div><strong>{stats.liked.toLocaleString()}</strong><span>Liked sounds</span></div></>}
         <div><strong>{stats.followers.toLocaleString()}</strong><span>Followers</span></div>
-      </div>
+      </div>}
     </div>
     {creator?<section className="public-profile-section"><div className="profile-section-title"><div><span>THE CATALOGUE</span><h2>Releases</h2></div><small>{tracks.length} published</small></div>{tracks.length?<div className="public-track-grid">{tracks.map(t=><article className="public-track-card" key={t.id}><div className="public-track-art" style={{backgroundImage:cover(t.cover_path)?'url('+cover(t.cover_path)+')':undefined}}><Music2 size={25}/></div><div><strong>{t.title}</strong><span>{t.genre||'Independent release'}{t.bpm?' · '+t.bpm+' BPM':''}</span></div></article>)}</div>:<p className="profile-muted">No public releases yet. New published music will appear here.</p>}</section>:<><section className="public-profile-section"><div className="profile-section-title"><div><span>LISTENING JOURNEY</span><h2>Music activity</h2></div><Headphones size={20}/></div><p className="profile-muted">Listening history is private by default. Only public profile statistics are shown here.</p></section>{(profile.show_liked_tracks||isOwn)&&<section className="public-profile-section"><div className="profile-section-title"><div><span>PERSONAL COLLECTION</span><h2>Liked sounds</h2></div><Heart size={20}/></div>{liked.length?<div className="public-track-grid">{liked.map(t=><article className="public-track-card" key={t.id}><div className="public-track-art" style={{backgroundImage:cover(t.cover_path)?'url('+cover(t.cover_path)+')':undefined}}><Heart size={22}/></div><div><strong>{t.title}</strong><span>{t.genre||'Saved sound'}</span></div></article>)}</div>:<p className="profile-muted">No liked sounds to show yet.</p>}</section>}</>}
     <div className="profile-share-footer"><span>SONIQRA · YOUR SOUND, YOUR IDENTITY</span><button onClick={share}><Copy size={14}/> Copy profile link</button></div>
