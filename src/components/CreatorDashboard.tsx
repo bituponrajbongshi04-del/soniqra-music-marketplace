@@ -624,7 +624,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       </div>
       <div className="creator-form-actions"><span>Only you can edit this storefront. Visitors can view it only while your subscription is active.</span><button className="primary-btn" type="submit" disabled={savingStorefront}>{savingStorefront ? 'Saving…' : 'Save storefront'}</button></div>
     </form>}
-    <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div>{moderationEnabled && {moderationEnabled && <div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div>}}<div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
+    <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div>{moderationEnabled && <div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div>}<div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
     <section className="creator-catalogue-insights" aria-label="Catalogue insights">
       <div className="creator-list-heading"><div><h2>Catalogue insights</h2><p>Live breakdown from your uploaded releases. No estimated streams or invented performance numbers.</p></div><Activity size={19} /></div>
       <div className="creator-insights-grid">
@@ -684,7 +684,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                  <div className={'creator-release-status-note release-note-' + track.status} role="status">
                    {track.status === 'draft' && 'Private draft · Only you can see this release. Edit it when it is ready for submission.'}
                    {track.status === 'scheduled' && 'Scheduled · This release stays private until its scheduled time.'}
-                   {track.status === 'scheduled' && track.scheduled_at && ' Publishes ' + new Date(track.scheduled_at).toLocaleString() + (releaseControls.moderation_enabled ? ', then enters human review.' : ', then goes live if enabled checks pass.')}
+                   {track.status === 'scheduled' && track.scheduled_at && ' Publishes ' + new Date(track.scheduled_at).toLocaleString() + (moderationEnabled ? ', then enters human review.' : ', then goes live after enabled checks.')}
                    {moderationEnabled && track.status === 'under_review' && 'In review · Your release has been submitted. We’ll show the decision here when moderation is complete.'}
                    {track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
                    {track.status === 'published' && 'Published · Your release is approved and visible in the marketplace.'}
@@ -693,7 +693,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
                      <strong>{aiScreenings[track.id].status === 'clear' ? 'Preliminary scan: no AI flag' : aiScreenings[track.id].status === 'flagged' ? 'Preliminary scan: possible AI detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
                      <span>{aiScreenings[track.id].status === 'clear'
-                       ? 'Orphea did not flag this master, but it can miss AI music (including some Suno tracks). This is not proof of human authorship. '+(releaseControls.moderation_enabled ? 'Human moderation is still required.' : 'Human moderation is currently disabled.')
+                       ? 'Orphea did not flag this master, but it can miss AI music (including some Suno tracks). This is not proof of human authorship. '+(moderationEnabled ? 'Human moderation is still required.' : '')
                        : aiScreenings[track.id].status === 'flagged'
                          ? 'The detector raised a possible AI flag. A human moderator will review it before any publication decision.'
                          : aiScreenings[track.id].status === 'pending'
