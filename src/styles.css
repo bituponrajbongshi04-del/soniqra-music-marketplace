@@ -982,3 +982,5 @@ select:focus-visible {
 
 .profile-upgrade-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,220px) auto;gap:12px;align-items:center;margin:18px 0;padding:17px;border:1px solid rgba(151,137,255,.24);border-radius:15px;background:linear-gradient(120deg,rgba(65,52,105,.24),rgba(17,18,30,.88))}.profile-upgrade-panel>div{display:grid;gap:5px}.profile-upgrade-panel>div>span{font-size:10px;letter-spacing:1.5px;color:#a99aff}.profile-upgrade-panel strong{font-size:14px;color:#f2f0ff}.profile-upgrade-panel small{font-size:12px;color:#a6a6b8;line-height:1.5}.profile-upgrade-panel select{min-width:0;padding:10px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#171725;color:#f5f3ff}.profile-upgrade-panel .auth-message{grid-column:1/-1;margin:0}
 @media(max-width:700px){.profile-upgrade-panel{grid-template-columns:1fr}.profile-upgrade-panel .primary-btn{width:100%}}
+
+.adminops-verify-btn{white-space:nowrap;border-color:rgba(165,151,255,.25);color:#cfc6ff}.adminops-verify-btn:disabled{opacity:.65}
