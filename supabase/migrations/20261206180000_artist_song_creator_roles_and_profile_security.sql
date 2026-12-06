@@ -167,3 +167,5 @@ returns void language sql set search_path=''
 as $function$ select app_private.admin_set_member_verified(p_user_id,p_is_verified); $function$;
 revoke all on function public.admin_set_member_verified(uuid,boolean) from public,anon;
 grant execute on function public.admin_set_member_verified(uuid,boolean) to authenticated;
+
+revoke all on function public.handle_new_user() from public, anon, authenticated;
