@@ -40,13 +40,14 @@ revoke all on public.track_plays from anon;
 
 -- Aggregate-only public stats; never expose another listener's play history.
 create or replace function public.get_public_profile_stats(target_user uuid)
-returns table(total_plays bigint, liked_count bigint)
+returns table(total_plays bigint, songs_listened bigint, liked_count bigint)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
   select
+    (select count(*) from public.track_plays p join public.tracks t on t.id = p.track_id where t.creator_id = target_user),
     (select count(*) from public.track_plays p where p.user_id = target_user),
     (select count(*) from public.saved_tracks s where s.user_id = target_user);
 $$;
