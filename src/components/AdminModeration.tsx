@@ -11,6 +11,7 @@ type ReviewTrack = {
   genre: string | null
   bpm: number | null
   musical_key: string | null
+  release_type?: 'beat' | 'song'
   cover_path: string | null
   created_at: string
   profiles: { display_name?: string; username?: string } | null
@@ -42,7 +43,7 @@ export default function AdminModeration({ userId }: { userId: string }) {
     }
     const { data, error: queryError } = await supabase
       .from('tracks')
-      .select('id,title,description,genre,bpm,musical_key,cover_path,created_at,profiles(display_name,username)')
+      .select('id,title,description,genre,bpm,musical_key,release_type,cover_path,created_at,profiles(display_name,username)')
       .eq('status', 'under_review')
       .order('created_at', { ascending: true })
       .limit(100)
@@ -130,10 +131,10 @@ export default function AdminModeration({ userId }: { userId: string }) {
       <div className="moderation-card-main">
         <div className="moderation-card-top"><strong>{track.title}</strong><span>{new Date(track.created_at).toLocaleDateString()}</span></div>
         <p>{track.description || 'No description supplied.'}</p>
-        <div className="moderation-meta"><span>{track.profiles?.display_name || track.profiles?.username || 'Independent creator'}</span><span>{track.genre || 'Other'}</span>{track.bpm ? <span>{track.bpm} BPM</span> : null}{track.musical_key ? <span>Key: {track.musical_key}</span> : null}</div>
+        <div className="moderation-meta"><span>{track.profiles?.display_name || track.profiles?.username || 'Independent creator'}</span><span>{track.release_type === 'song' ? 'Song release' : 'Beat / instrumental'}</span><span>{track.genre || 'Other'}</span>{track.bpm ? <span>{track.bpm} BPM</span> : null}{track.musical_key ? <span>Key: {track.musical_key}</span> : null}</div>
         <div className="moderation-ai-panel"><strong>Preliminary AI screening</strong>{screenings[track.id] ? <><span className={'moderation-ai-status moderation-ai-' + screenings[track.id].status}>{screenings[track.id].status === 'clear' ? 'No AI flag detected' : screenings[track.id].status === 'flagged' ? 'Possible AI signal detected' : screenings[track.id].status === 'pending' ? 'Scan processing' : screenings[track.id].status === 'error' ? 'Scan failed · retry needed' : 'Legacy release · not scanned'}</span>{screenings[track.id].ai_score !== null && <small>Experimental detector estimate: {(screenings[track.id].ai_score! * 100).toFixed(1)}% · not proof</small>}{screenings[track.id].detected_model && <small>Model signal: {screenings[track.id].detected_model}</small>}</> : <span className="moderation-ai-status moderation-ai-legacy_unscanned">No screening result available</span>}<small>AI screening is advisory only. Do not approve or reject a release based on this signal alone.</small></div>
         <button type="button" className="moderation-details-toggle" onClick={() => setExpandedId(current => current === track.id ? null : track.id)}>{expandedId === track.id ? 'Hide submission details' : 'Review submission details'}</button>
-        {expandedId === track.id && <div className="moderation-detail-panel"><div><span>GENRE</span><strong>{track.genre || 'Not specified'}</strong></div><div><span>TEMPO</span><strong>{track.bpm ? track.bpm + ' BPM' : 'Not specified'}</strong></div><div><span>MUSICAL KEY</span><strong>{track.musical_key || 'Not specified'}</strong></div><div><span>SUBMITTED</span><strong>{new Date(track.created_at).toLocaleString()}</strong></div>{track.cover_path ? <div className="moderation-artwork-review"><span>FULL-RESOLUTION ARTWORK PREVIEW</span><a href={track.cover_path} target="_blank" rel="noopener noreferrer" aria-label={'Open full artwork for ' + track.title}><img src={track.cover_path} alt={track.title + ' cover artwork full preview'} /></a><a href={track.cover_path} target="_blank" rel="noopener noreferrer"><ImageIcon size={13} /> Open original artwork</a></div> : <span className="moderation-no-art">No cover artwork attached</span>}</div>}
+        {expandedId === track.id && <div className="moderation-detail-panel"><div><span>RELEASE TYPE</span><strong>{track.release_type === 'song' ? 'Song / vocal release' : 'Beat / instrumental'}</strong></div><div><span>GENRE</span><strong>{track.genre || 'Not specified'}</strong></div><div><span>TEMPO</span><strong>{track.bpm ? track.bpm + ' BPM' : 'Not specified'}</strong></div><div><span>MUSICAL KEY</span><strong>{track.musical_key || 'Not specified'}</strong></div><div><span>SUBMITTED</span><strong>{new Date(track.created_at).toLocaleString()}</strong></div>{track.cover_path ? <div className="moderation-artwork-review"><span>FULL-RESOLUTION ARTWORK PREVIEW</span><a href={track.cover_path} target="_blank" rel="noopener noreferrer" aria-label={'Open full artwork for ' + track.title}><img src={track.cover_path} alt={track.title + ' cover artwork full preview'} /></a><a href={track.cover_path} target="_blank" rel="noopener noreferrer"><ImageIcon size={13} /> Open original artwork</a></div> : <span className="moderation-no-art">No cover artwork attached</span>}</div>}
       </div>
       <div className="moderation-actions"><button className="review-accept" disabled={busyId === track.id} onClick={() => void decide(track, 'published')}>{busyId === track.id ? <LoaderCircle className="spin" size={14} /> : <CheckCircle2 size={14} />} Approve</button><button className="review-decline" disabled={busyId === track.id} onClick={() => void decide(track, 'rejected')}><XCircle size={14} /> Reject</button></div>
     </article>)}</div> : <div className="creator-empty"><ShieldCheck size={25} /><strong>The review queue is clear.</strong><span>New creator submissions will appear here.</span></div>}
