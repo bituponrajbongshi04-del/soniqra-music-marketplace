@@ -307,7 +307,7 @@ function App() {
   const openPublicTrack = (trackId: string | number) => { const id=String(trackId); setPublicTrackId(id); setProfileUsername(null); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?track=${encodeURIComponent(id)}`); window.scrollTo({top:0,behavior:'smooth'}) }
   const openMyProfile = async () => { if (!supabase || !userId) { setAuthOpen(true); return } const { data } = await supabase.from('profiles').select('username').eq('id', userId).maybeSingle(); const username = (data as {username?:string}|null)?.username; if (username) openPublicProfile(username); else setCatalogueMessage('Set a public username in your profile before sharing it.') }
 
-  const openPublicProfile = (username: string) => { const clean = username.trim().toLowerCase(); if (!clean) return; setProfileUsername(clean); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?profile=${encodeURIComponent(clean)}`); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const openPublicProfile = (username: string) => { setPublicTrackId(null); const clean = username.trim().toLowerCase(); if (!clean) return; setProfileUsername(clean); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?profile=${encodeURIComponent(clean)}`); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   useEffect(() => { const onPopState = () => { const params=new URLSearchParams(window.location.search); const name=params.get('profile'); const track=params.get('track'); setProfileUsername(name); setPublicTrackId(track); if (name||track) setActiveNav('Public Profile'); else setActiveNav('Discover') }; window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState) }, [])
 
@@ -386,7 +386,7 @@ function App() {
           </div>
         </header>
 
-        {activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => { setActiveNav('Discover'); setSearch(String(trackId)) }} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Saved sounds' ? <>
+        {activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Saved sounds' ? <>
           <section className="hero-panel">
             <div className="hero-copy">
               <div className="eyebrow"><span className="pulse-dot" /> THE SOUND OF WHAT'S NEXT</div>
