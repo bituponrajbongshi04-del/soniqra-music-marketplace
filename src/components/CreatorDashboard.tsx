@@ -413,17 +413,11 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (!confirmed) return
     setDeletingTrackId(track.id); setError(''); setNotice('')
     try {
-      // Archive instead of hard-delete: purchases, challenge entries and issued rights must remain auditable.
-      const { error: archiveError } = await supabase.from('tracks')
-        .update({ archived_at: new Date().toISOString(), status: 'draft' })
-        .eq('id', track.id)
-        .eq('creator_id', user.id)
-        .is('archived_at', null)
+      // One database transaction archives the release and disables its sale licenses.
+      // Issued buyer rights and purchase history remain intact for audit purposes.
+      const { data: archived, error: archiveError } = await supabase.rpc('archive_creator_track', { p_track_id: track.id })
       if (archiveError) throw archiveError
-      const { error: licenseError } = await supabase.from('track_licenses')
-        .update({ is_available: false })
-        .eq('track_id', track.id)
-      if (licenseError) throw licenseError
+      if (archived !== true) throw new Error('This release was not found in your active catalogue. Refresh and try again.')
       setMyTracks(current => current.filter(item => item.id !== track.id))
       setNotice('Release removed from your catalogue. Existing buyer and rights records have been preserved.')
       await loadTracks(user.id)
@@ -673,7 +667,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    {track.status === 'scheduled' && track.scheduled_at && ' Publishes ' + new Date(track.scheduled_at).toLocaleString() + (moderationEnabled ? ', then enters human review.' : ', then goes live after enabled checks.')}
                    {moderationEnabled && track.status === 'under_review' && 'In review · Your release has been submitted. We’ll show the decision here when moderation is complete.'}
                    {moderationEnabled && track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
-                   {track.status === 'published' && 'Live on SONIQRA · Your release is visible in the marketplace.'}
+                   {track.status === 'published' && 'Published · Available in the SONIQRA marketplace.'}
                  </div>
                  {moderationEnabled && aiScreenings[track.id] && (
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
@@ -700,8 +694,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    </div>
                  )}
                  <div className="creator-release-actions">
-                   {track.status !== 'scheduled' && <button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit release</button>}
-                   <button type="button" className="outline-small creator-release-delete-btn" disabled={deletingTrackId===track.id} onClick={() => void deleteRelease(track)}>{deletingTrackId===track.id ? 'Removing…' : 'Delete release'}</button>
+                   {track.status !== 'scheduled' && <button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit</button>}
+                   <button type="button" className="outline-small creator-release-delete-btn" disabled={deletingTrackId===track.id} onClick={() => void deleteRelease(track)}>{deletingTrackId===track.id ? 'Removing…' : 'Remove'}</button>
                    <button type="button" className="outline-small creator-history-btn" onClick={() => void toggleReleaseHistory(track.id)}>
                      <Clock3 size={13} /> {historyTrackId === track.id ? 'Hide history' : 'History'}
                    </button>
