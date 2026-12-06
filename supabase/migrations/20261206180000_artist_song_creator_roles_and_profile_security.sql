@@ -122,3 +122,48 @@ create policy "Visible profile aggregate stats are readable"
   );
 grant select on public.saved_tracks to anon, authenticated;
 grant select on public.profile_public_stats to anon, authenticated;
+
+alter table public.profiles add column if not exists is_verified boolean not null default false;
+
+create or replace function public.prevent_profile_role_escalation()
+returns trigger language plpgsql security definer set search_path=''
+as $function$
+declare is_self_creator_upgrade boolean; is_admin_actor boolean;
+begin
+ is_admin_actor:=exists(select 1 from public.profiles actor where actor.id=auth.uid() and actor.role='admin'::public.account_role);
+ if new.role is distinct from old.role then
+  is_self_creator_upgrade:=auth.uid()=old.id and old.role='listener'::public.account_role and new.role='creator'::public.account_role and new.creator_type in ('artist','producer');
+  if auth.uid() is not null and not is_self_creator_upgrade and not is_admin_actor then
+   raise exception 'Only an administrator can assign privileged account roles' using errcode='42501';
+  end if;
+ end if;
+ if new.is_verified is distinct from old.is_verified and auth.uid() is not null and not is_admin_actor then
+  raise exception 'Only a platform administrator can verify creators' using errcode='42501';
+ end if;
+ return new;
+end;
+$function$;
+
+create or replace function app_private.admin_set_member_verified(p_user_id uuid,p_is_verified boolean)
+returns void language plpgsql security definer set search_path=''
+as $function$
+declare v_actor uuid:=auth.uid(); v_actor_role public.account_role; v_target_role public.account_role;
+begin
+ if v_actor is null then raise exception 'Authentication required'; end if;
+ select role into v_actor_role from public.profiles where id=v_actor;
+ if v_actor_role is distinct from 'admin'::public.account_role then raise exception 'Only the primary administrator can verify creators'; end if;
+ if p_user_id is null or p_is_verified is null then raise exception 'A creator and verification status are required'; end if;
+ select role into v_target_role from public.profiles where id=p_user_id for update;
+ if not found then raise exception 'Member account was not found'; end if;
+ if v_target_role is distinct from 'creator'::public.account_role then raise exception 'Only creator accounts can be verified'; end if;
+ update public.profiles set is_verified=p_is_verified,updated_at=now() where id=p_user_id;
+end;
+$function$;
+revoke all on function app_private.admin_set_member_verified(uuid,boolean) from public,anon;
+grant execute on function app_private.admin_set_member_verified(uuid,boolean) to authenticated;
+
+create or replace function public.admin_set_member_verified(p_user_id uuid,p_is_verified boolean)
+returns void language sql set search_path=''
+as $function$ select app_private.admin_set_member_verified(p_user_id,p_is_verified); $function$;
+revoke all on function public.admin_set_member_verified(uuid,boolean) from public,anon;
+grant execute on function public.admin_set_member_verified(uuid,boolean) to authenticated;
