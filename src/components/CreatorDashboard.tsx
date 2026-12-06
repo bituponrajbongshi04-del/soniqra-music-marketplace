@@ -282,7 +282,8 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     const matchesStatus = releaseStatus === 'all' || track.status === releaseStatus
     return matchesSearch && matchesStatus
   })
-  const moderationEnabled = profile?.moderation_override ?? releaseControls.moderation_enabled\n  const storefrontAccess = Boolean(profile?.storefront_enabled && subscription && (
+  const moderationEnabled = profile?.moderation_override ?? releaseControls.moderation_enabled
+  const storefrontAccess = Boolean(profile?.storefront_enabled && subscription && (
     (subscription.status === 'active' && (!subscription.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now())) ||
     (subscription.status === 'trialing' && !!subscription.current_period_end && new Date(subscription.current_period_end).getTime() > Date.now())
   ))
@@ -403,6 +404,36 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       if (newCoverPath) await supabase.storage.from('track-covers').remove([newCoverPath])
       setError(cause instanceof Error ? cause.message : 'Release could not be updated. Please retry.')
     } finally { setSavingRelease(false) }
+  }
+
+
+  const deleteRelease = async (track: CreatorTrack) => {
+    if (!supabase || !user || deletingTrackId) return
+    const confirmed = window.confirm('Remove "' + track.title + '" from your catalogue? This cannot be undone for releases with no purchases.')
+    if (!confirmed) return
+    setDeletingTrackId(track.id); setError(''); setNotice('')
+    try {
+      const { count, error: purchaseError } = await supabase
+        .from('purchases')
+        .select('id,track_licenses!inner(track_id)', { count: 'exact', head: true })
+        .eq('track_licenses.track_id', track.id)
+      if (purchaseError) throw purchaseError
+      if ((count ?? 0) > 0) {
+        const { error: licenseError } = await supabase.from('track_licenses').update({ is_available: false }).eq('track_id', track.id)
+        if (licenseError) throw licenseError
+        const { error: hideError } = await supabase.from('tracks').update({ status: 'draft' }).eq('id', track.id).eq('creator_id', user.id)
+        if (hideError) throw hideError
+        setNotice('This release has purchase history, so it was safely removed from public sale instead of deleting its records.')
+      } else {
+        const { error: deleteError } = await supabase.from('tracks').delete().eq('id', track.id).eq('creator_id', user.id)
+        if (deleteError) throw deleteError
+        setNotice('Release removed from your catalogue.')
+      }
+      await loadTracks(user.id)
+      onUploaded()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'This release could not be removed. Please retry.')
+    } finally { setDeletingTrackId(null) }
   }
 
   const toggleReleaseHistory = async (trackId: string) => {
@@ -568,7 +599,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       </div>
       <div className="creator-form-actions"><span>Only you can edit this storefront. Visitors can view it only while your subscription is active.</span><button className="primary-btn" type="submit" disabled={savingStorefront}>{savingStorefront ? 'Saving…' : 'Save storefront'}</button></div>
     </form>}
-    <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div><div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div><div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
+    <div className="creator-metrics"><div><span>YOUR RELEASES</span><strong>{myTracks.length}</strong><small>Tracks in your catalogue</small></div>{moderationEnabled && <div><span>UNDER REVIEW</span><strong>{myTracks.filter(track => track.status === 'under_review').length}</strong><small>Waiting for moderation</small></div>}<div><span>PUBLISHED</span><strong>{myTracks.filter(track => track.status === 'published').length}</strong><small>Visible in marketplace</small></div></div>
     <section className="creator-catalogue-insights" aria-label="Catalogue insights">
       <div className="creator-list-heading"><div><h2>Catalogue insights</h2><p>Live breakdown from your uploaded releases. No estimated streams or invented performance numbers.</p></div><Activity size={19} /></div>
       <div className="creator-insights-grid">
@@ -633,7 +664,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    {track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
                    {track.status === 'published' && 'Published · Your release is approved and visible in the marketplace.'}
                  </div>
-                 {aiScreenings[track.id] && (
+                 {moderationEnabled && aiScreenings[track.id] && (
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
                      <strong>{aiScreenings[track.id].status === 'clear' ? 'Preliminary scan: no AI flag' : aiScreenings[track.id].status === 'flagged' ? 'Preliminary scan: possible AI detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
                      <span>{aiScreenings[track.id].status === 'clear'
