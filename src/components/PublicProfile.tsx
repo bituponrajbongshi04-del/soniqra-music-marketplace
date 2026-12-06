@@ -27,14 +27,14 @@ export default function PublicProfile({ username, currentUserId, onBack }:Props)
       const person=p as Profile;setProfile(person)
       const [{data:t},{data:st},{data:f},{data:ownFollow}] = await Promise.all([
         supabase.from('tracks').select('id,title,genre,bpm,cover_path,created_at').eq('creator_id',person.id).eq('status','published').order('created_at',{ascending:false}).limit(60),
-        supabase.rpc('get_public_profile_stats',{target_user:person.id}),
+        supabase.from('profile_public_stats').select('creator_plays,listener_plays,liked_count').eq('profile_id',person.id).maybeSingle(),
         supabase.from('profile_follows').select('follower_id').eq('following_id',person.id),
         currentUserId && currentUserId!==person.id ? supabase.from('profile_follows').select('follower_id').eq('follower_id',currentUserId).eq('following_id',person.id).maybeSingle() : Promise.resolve({data:null})
       ])
       if(!alive)return
       setTracks((t??[]) as Track[])
-      const stat=Array.isArray(st)?st[0] as {total_plays?:number;songs_listened?:number;liked_count?:number}|undefined:st as {total_plays?:number;songs_listened?:number;liked_count?:number}|null
-      setStats({plays:Number(stat?.total_plays??0),listened:Number(stat?.songs_listened??0),liked:Number(stat?.liked_count??0),followers:Number(f?.length??0)})
+      const stat=st as {creator_plays?:number;listener_plays?:number;liked_count?:number}|null
+      setStats({plays:Number(stat?.creator_plays??0),listened:Number(stat?.listener_plays??0),liked:Number(stat?.liked_count??0),followers:Number(f?.length??0)})
       setFollowing(!!ownFollow)
       if(person.show_liked_tracks || currentUserId===person.id){
         const {data:l}=await supabase.from('saved_tracks').select('tracks(id,title,genre,bpm,cover_path,created_at)').eq('user_id',person.id).order('created_at',{ascending:false}).limit(30)
