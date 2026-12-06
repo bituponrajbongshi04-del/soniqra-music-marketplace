@@ -199,7 +199,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     try {
       const {data:controlsData,error:controlsError}=await supabase.rpc('get_release_controls')
       if(controlsError||!controlsData)throw controlsError||new Error('Release controls are unavailable. Please retry.')
-      const controls={moderation_enabled:controlsData.moderation_enabled!==false,ai_detection_enabled:controlsData.ai_detection_enabled!==false}
+      const controls={moderation_enabled:profile?.moderation_override ?? controlsData.moderation_enabled!==false,ai_detection_enabled:controlsData.ai_detection_enabled!==false}
       if (controls.ai_detection_enabled && existingScreening?.status !== 'clear') {
         setNotice('Checking the original master for AI-generated music…')
         const { data, error: scanError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: trackId } })
@@ -305,7 +305,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       const { data, error: updateError } = await supabase.from('profiles').update({
         display_name: displayName.trim(), username: cleanUsername || null,
         bio: bio.trim() || null, avatar_url: avatarUrl.trim() || null,
-      }).eq('id', user.id).select('display_name,username,bio,avatar_url,storefront_enabled').single()
+      }).eq('id', user.id).select('display_name,username,bio,avatar_url,storefront_enabled,creator_type,moderation_override').single()
       if (updateError) { setError(updateError.message); return }
       setProfile(data as CreatorProfile); setNotice('Creator profile saved.')
       setProfileOpen(false)
