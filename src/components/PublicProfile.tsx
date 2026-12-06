@@ -4,15 +4,19 @@ import { supabase } from '../lib/supabase'
 
 type Profile = { id:string; username:string|null; display_name:string; avatar_url:string|null; bio:string|null; role:string; creator_type:'artist'|'producer'|null; banner_url:string|null; social_links:Record<string,string>|null; is_verified:boolean; show_liked_tracks?:boolean; show_listening_stats?:boolean }
 type Track = { id:string; title:string; genre:string|null; bpm:number|null; cover_path:string|null; created_at:string; release_type:'beat'|'song' }
-type Props = { username:string; currentUserId:string|null; onBack:()=>void; onOpenTrack:(id:string)=>void }
+type Follower={id:string;username:string|null;display_name:string;avatar_url:string|null}
+type Props = { username:string; currentUserId:string|null; onBack:()=>void; onOpenTrack:(id:string)=>void; onOpenProfile:(username:string)=>void }
 const safeUrl=(value:string)=>{if(!value.trim())return '';try{const url=new URL(/^https?:\/\//i.test(value)?value:'https://'+value);return ['http:','https:'].includes(url.protocol)?url.toString():''}catch{return ''}}
 
-export default function PublicProfile({ username, currentUserId, onBack, onOpenTrack }:Props) {
+export default function PublicProfile({ username, currentUserId, onBack, onOpenTrack, onOpenProfile }:Props) {
   const [profile,setProfile]=useState<Profile|null>(null)
   const [tracks,setTracks]=useState<Track[]>([])
   const [liked,setLiked]=useState<Track[]>([])
   const [stats,setStats]=useState({plays:0,listened:0,liked:0,followers:0})
   const [following,setFollowing]=useState(false)
+  const [followersOpen,setFollowersOpen]=useState(false)
+  const [followers,setFollowers]=useState<Follower[]>([])
+  const [loadingFollowers,setLoadingFollowers]=useState(false)
   const [loading,setLoading]=useState(true)
   const [error,setError]=useState('')
   const [copied,setCopied]=useState(false)
@@ -95,6 +99,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
       }
     }
   }
+  const openFollowers=async()=>{if(!supabase||!profile)return;setFollowersOpen(true);setLoadingFollowers(true);const {data:f}=await supabase.from('profile_follows').select('follower_id').eq('following_id',profile.id).order('created_at',{ascending:false}).limit(100);const ids=(f??[]).map((x:any)=>x.follower_id as string);if(!ids.length){setFollowers([]);setLoadingFollowers(false);return}const {data:people}=await supabase.from('profiles').select('id,username,display_name,avatar_url').in('id',ids);const rows=(people??[]) as Follower[];rows.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));setFollowers(rows);setLoadingFollowers(false)}
   const becomeCreator=async()=>{if(!supabase||!profile||!isOwn||profile.role!=='listener')return;setUpgrading(true);setUpgradeError('');const {error:e}=await supabase.from('profiles').update({role:'creator',creator_type:upgradeType}).eq('id',profile.id);setUpgrading(false);if(e){setUpgradeError(e.message);return}window.location.reload()}
   const toggleFollow=async()=>{
     if(!supabase||!profile||!currentUserId||isOwn)return
@@ -124,7 +129,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
       {links.length>0&&<div className="public-profile-socials">{links.map(([name,url])=><a key={name} href={safeUrl(url)} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/>{name}</a>)}</div>}
       {profile.show_listening_stats!==false&&<div className="public-profile-stats">
         {creator?<><div><strong>{tracks.length}</strong><span>Published releases</span></div><div><strong>{stats.plays.toLocaleString()}</strong><span>Total plays</span></div></>:<><div><strong>{stats.listened.toLocaleString()}</strong><span>Tracks played</span></div><div><strong>{stats.liked.toLocaleString()}</strong><span>Liked sounds</span></div></>}
-        <div><strong>{stats.followers.toLocaleString()}</strong><span>Followers</span></div>
+        <button type="button" className="profile-stat-button" onClick={()=>void openFollowers()}><strong>{stats.followers.toLocaleString()}</strong><span>Followers</span></button>
       </div>}
     </div>
     {!creator&&isOwn&&<div className="profile-upgrade-panel"><div><span>READY TO CREATE?</span><strong>Turn your profile into a creator studio.</strong><small>Publish music, build a catalogue and share your artist or producer page.</small></div><select value={upgradeType} onChange={e=>setUpgradeType(e.target.value as 'artist'|'producer')}><option value="artist">Recording Artist</option><option value="producer">Beat Producer</option></select><button className="primary-btn" type="button" onClick={()=>void becomeCreator()} disabled={upgrading}>{upgrading?'Setting up…':'Become a creator'}</button>{upgradeError&&<p className="auth-message auth-error">{upgradeError}</p>}</div>}
@@ -139,6 +144,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
     </form>}
     {isOwn&&<div className="profile-privacy-controls"><span>PROFILE VISIBILITY</span>{!creator&&<button onClick={()=>void togglePrivacy('show_liked_tracks')}>{profile.show_liked_tracks?'Hide liked sounds from visitors':'Show liked sounds on my profile'}</button>}<button onClick={()=>void togglePrivacy('show_listening_stats')}>{profile.show_listening_stats===false?'Show my statistics':'Hide my statistics'}</button></div>}
     {creator?<><section className="public-profile-section"><div className="profile-section-title"><div><span>{artist?'ARTIST DISCOGRAPHY':'VOCAL RELEASES'}</span><h2>{artist?'Songs':'Songs & collaborations'}</h2></div><small>{songs.length} published</small></div>{songs.length?renderTrackGrid(songs):<p className="profile-muted">No songs released yet. Published songs will appear here.</p>}</section><section className="public-profile-section"><div className="profile-section-title"><div><span>INSTRUMENTAL CATALOGUE</span><h2>Beats & instrumentals</h2></div><small>{beats.length} published</small></div>{beats.length?renderTrackGrid(beats):<p className="profile-muted">No beats released yet.</p>}</section></>:<><section className="public-profile-section"><div className="profile-section-title"><div><span>LISTENING JOURNEY</span><h2>Music activity</h2></div><Headphones size={20}/></div><p className="profile-muted">Your full listening history stays private. Only your public statistics are shown here.</p></section>{(profile.show_liked_tracks||isOwn)&&<section className="public-profile-section"><div className="profile-section-title"><div><span>PERSONAL COLLECTION</span><h2>Liked sounds</h2></div><Heart size={20}/></div>{liked.length?renderTrackGrid(liked):<p className="profile-muted">No liked sounds to show yet.</p>}</section>}</>}
+    {followersOpen&&<div className="profile-followers-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setFollowersOpen(false)}}><section className="profile-followers-modal"><div className="profile-followers-head"><div><span>COMMUNITY</span><h2>Followers</h2></div><button type="button" onClick={()=>setFollowersOpen(false)}>Close</button></div>{loadingFollowers?<p className="profile-muted">Loading followers…</p>:followers.length?followers.map(person=><button type="button" className="profile-follower-row" key={person.id} onClick={()=>{setFollowersOpen(false);if(person.username)onOpenProfile(person.username)}}><span className="profile-follower-avatar">{person.avatar_url?<img src={person.avatar_url} alt=""/>:(person.display_name||'S').slice(0,1).toUpperCase()}</span><span><strong>{person.display_name||'SONIQRA member'}</strong><small>@{person.username||'member'}</small></span><ExternalLink size={15}/></button>):<p className="profile-muted">No followers yet. Share this profile to grow your community.</p>}</section></div>}
     <div className="profile-share-footer"><span>SONIQRA · YOUR SOUND, YOUR IDENTITY</span><button onClick={share}><Copy size={14}/> Copy profile link</button></div>
   </section>
 }
