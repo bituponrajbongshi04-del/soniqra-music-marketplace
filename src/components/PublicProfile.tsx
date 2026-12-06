@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, AudioLines, BadgeCheck, Copy, Heart, Headphones, Music2, Share2, UserRoundPlus, Check, Pencil, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
-type Profile = { id:string; username:string|null; display_name:string; avatar_url:string|null; bio:string|null; role:string; creator_type:'artist'|'producer'|null; banner_url:string|null; social_links:Record<string,string>|null; show_liked_tracks?:boolean; show_listening_stats?:boolean }
+type Profile = { id:string; username:string|null; display_name:string; avatar_url:string|null; bio:string|null; role:string; creator_type:'artist'|'producer'|null; banner_url:string|null; social_links:Record<string,string>|null; is_verified:boolean; show_liked_tracks?:boolean; show_listening_stats?:boolean }
 type Track = { id:string; title:string; genre:string|null; bpm:number|null; cover_path:string|null; created_at:string; release_type:'beat'|'song' }
 type Props = { username:string; currentUserId:string|null; onBack:()=>void; onOpenTrack:(id:string)=>void }
 const safeUrl=(value:string)=>{if(!value.trim())return '';try{const url=new URL(/^https?:\/\//i.test(value)?value:'https://'+value);return ['http:','https:'].includes(url.protocol)?url.toString():''}catch{return ''}}
@@ -36,7 +36,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
     const load=async()=>{
       if(!supabase){setError('Connect the Soniqra database to view public profiles.');setLoading(false);return}
       setLoading(true);setError('')
-      const {data:p,error:pe}=await supabase.from('profiles').select('id,username,display_name,avatar_url,bio,role,creator_type,banner_url,social_links,show_liked_tracks,show_listening_stats').eq('username',username.toLowerCase()).maybeSingle()
+      const {data:p,error:pe}=await supabase.from('profiles').select('id,username,display_name,avatar_url,bio,role,creator_type,banner_url,social_links,is_verified,show_liked_tracks,show_listening_stats').eq('username',username.toLowerCase()).maybeSingle()
       if(!alive)return
       if(pe||!p){setError('This profile could not be found. Check the username or profile link.');setLoading(false);return}
       const person=p as Profile
@@ -117,13 +117,13 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
       <div className="public-profile-cover" style={profile.banner_url?{backgroundImage:'linear-gradient(180deg,rgba(7,8,17,.08),rgba(7,8,17,.82)),url('+profile.banner_url+')'}:undefined}/>
       <div className="public-profile-identity">
         <div className="public-profile-avatar">{profile.avatar_url?<img src={profile.avatar_url} alt=""/>:<span>{profile.display_name.slice(0,1).toUpperCase()}</span>}</div>
-        <div className="public-profile-heading"><div className="profile-role">{profileTitle}</div><h1>{profile.display_name} {creator&&<BadgeCheck size={21}/>}</h1><p>@{profile.username||username}</p></div>
+        <div className="public-profile-heading"><div className="profile-role">{profileTitle}</div><h1>{profile.display_name} {profile.is_verified&&<BadgeCheck size={21}/>}</h1><p>@{profile.username||username}</p></div>
         <div className="public-profile-actions">{!isOwn&&currentUserId&&<button className="profile-follow-btn" onClick={toggleFollow}><UserRoundPlus size={16}/>{following?'Following':'Follow'}</button>}{isOwn&&<button className="profile-follow-btn" onClick={()=>{setEditing(v=>!v);setEditError('')}}><Pencil size={15}/>{editing?'Close editor':'Edit profile'}</button>}<button className="profile-share-btn" onClick={share}>{copied?<Check size={16}/>:<Share2 size={16}/>} {copied?'Copied':'Share profile'}</button></div>
       </div>
       {profile.bio&&<p className="public-profile-bio">{profile.bio}</p>}
       {links.length>0&&<div className="public-profile-socials">{links.map(([name,url])=><a key={name} href={safeUrl(url)} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/>{name}</a>)}</div>}
       {profile.show_listening_stats!==false&&<div className="public-profile-stats">
-        {creator?<><div><strong>{tracks.length}</strong><span>Published releases</span></div><div><strong>{stats.plays.toLocaleString()}</strong><span>Total plays</span></div></>:<><div><strong>{stats.listened.toLocaleString()}</strong><span>Songs played</span></div><div><strong>{stats.liked.toLocaleString()}</strong><span>Liked sounds</span></div></>}
+        {creator?<><div><strong>{tracks.length}</strong><span>Published releases</span></div><div><strong>{stats.plays.toLocaleString()}</strong><span>Total plays</span></div></>:<><div><strong>{stats.listened.toLocaleString()}</strong><span>Tracks played</span></div><div><strong>{stats.liked.toLocaleString()}</strong><span>Liked sounds</span></div></>}
         <div><strong>{stats.followers.toLocaleString()}</strong><span>Followers</span></div>
       </div>}
     </div>
