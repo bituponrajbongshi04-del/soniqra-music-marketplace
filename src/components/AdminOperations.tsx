@@ -147,7 +147,6 @@ export default function AdminOperations({userId,onNavigate}:Props){
  const saveCreatorModeration=async(person:ProfileRow)=>{
   if(!supabase||person.role!=='creator'||busyAccessId)return
   const next=person.moderation_override===null?!releaseControls.moderation_enabled:!person.moderation_override
-  const effectiveBefore=person.moderation_override??releaseControls.moderation_enabled
   const effectiveAfter=next
   const label=person.display_name||person.username||'this creator'
   if(!window.confirm((effectiveAfter?'Require moderator approval for ':'Allow direct publishing for ')+label+'? This applies to their future submissions only.'))return
