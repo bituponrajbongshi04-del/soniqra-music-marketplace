@@ -26,6 +26,9 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
   const [editSpotify,setEditSpotify]=useState('')
   const [editWebsite,setEditWebsite]=useState('')
   const [editError,setEditError]=useState('')
+  const [upgradeType,setUpgradeType]=useState<'artist'|'producer'>('artist')
+  const [upgrading,setUpgrading]=useState(false)
+  const [upgradeError,setUpgradeError]=useState('')
   const isOwn=!!profile && currentUserId===profile.id
 
   useEffect(()=>{
@@ -92,6 +95,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
       }
     }
   }
+  const becomeCreator=async()=>{if(!supabase||!profile||!isOwn||profile.role!=='listener')return;setUpgrading(true);setUpgradeError('');const {error:e}=await supabase.from('profiles').update({role:'creator',creator_type:upgradeType}).eq('id',profile.id);setUpgrading(false);if(e){setUpgradeError(e.message);return}window.location.reload()}
   const toggleFollow=async()=>{
     if(!supabase||!profile||!currentUserId||isOwn)return
     if(following){const {error:e}=await supabase.from('profile_follows').delete().eq('follower_id',currentUserId).eq('following_id',profile.id);if(!e){setFollowing(false);setStats(v=>({...v,followers:Math.max(0,v.followers-1)}))}}
@@ -123,6 +127,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
         <div><strong>{stats.followers.toLocaleString()}</strong><span>Followers</span></div>
       </div>}
     </div>
+    {!creator&&isOwn&&<div className="profile-upgrade-panel"><div><span>READY TO CREATE?</span><strong>Turn your profile into a creator studio.</strong><small>Publish music, build a catalogue and share your artist or producer page.</small></div><select value={upgradeType} onChange={e=>setUpgradeType(e.target.value as 'artist'|'producer')}><option value="artist">Recording Artist</option><option value="producer">Beat Producer</option></select><button className="primary-btn" type="button" onClick={()=>void becomeCreator()} disabled={upgrading}>{upgrading?'Setting up…':'Become a creator'}</button>{upgradeError&&<p className="auth-message auth-error">{upgradeError}</p>}</div>}
     {editing&&isOwn&&<form className="profile-customize-panel" onSubmit={saveProfile}>
       <div className="profile-section-title"><div><span>YOUR PUBLIC IDENTITY</span><h2>Customize profile</h2></div><Pencil size={18}/></div>
       <label>Bio<textarea rows={3} maxLength={500} value={editBio} onChange={e=>setEditBio(e.target.value)} placeholder="Tell listeners who you are and what you make…"/></label>
