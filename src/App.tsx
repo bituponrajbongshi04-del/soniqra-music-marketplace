@@ -118,7 +118,7 @@ function App() {
   const [cart, setCart] = useState<CartItem[]>([])
   const [cartLoadedFor, setCartLoadedFor] = useState<string | null>(null)
   const cartOwnerKey = userId || 'guest'
-  const [selectedLicenses, setSelectedLicenses] = useState<Record<string, string>>({})
+
   const [mobileMenu, setMobileMenu] = useState(false)
   useEffect(() => {
     if (!userId && ['Admin Operations', 'Moderation'].includes(activeNav)) setActiveNav('Discover')
@@ -320,13 +320,13 @@ function App() {
     }
   }
   const addPublicTrackToCart = (trackId: string, license: { id: string; tier: string; price: number }, meta: { title: string; producer: string }) => { setCart(current => current.some(item => item.trackId === trackId && item.licenseId === license.id) ? current : [...current, { trackId, licenseId: license.id, tier: license.tier, price: license.price, title: meta.title, producer: meta.producer }]); setCatalogueMessage('License added to your cart.') }
-  const addToCart = (track: Track) => {
-    const licenseId = selectedLicenses[String(track.id)] || track.licenses?.[0]?.id
-    const license = track.licenses?.find(item => item.id === licenseId)
+  const addToCart = (track: Track, chosenLicense?: LicenseOption) => {
+    const license = chosenLicense || track.licenses?.[0]
     if (!license) return
     setCart(current => current.some(item => item.trackId === track.id && item.licenseId === license.id)
       ? current
-      : [...current, { trackId: track.id, licenseId: license.id, tier: license.tier, price: license.price }])
+      : [...current, { trackId: track.id, licenseId: license.id, tier: license.tier, price: license.price, title: track.title, producer: track.producer }])
+    setCatalogueMessage(license.isFreeNonProfit ? 'Free for Non-Profit license added to your cart.' : 'License added to your cart.')
   }
   const openPublicTrack = (trackId: string | number) => { const id=String(trackId); setPublicTrackId(id); setProfileUsername(null); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?track=${encodeURIComponent(id)}`); window.scrollTo({top:0,behavior:'smooth'}) }
   const openMyProfile = async () => { if (!supabase || !userId) { setAuthOpen(true); return } const { data } = await supabase.from('profiles').select('username').eq('id', userId).maybeSingle(); const username = (data as {username?:string}|null)?.username; if (username) openPublicProfile(username); else setCatalogueMessage('Set a public username in your profile before sharing it.') }
