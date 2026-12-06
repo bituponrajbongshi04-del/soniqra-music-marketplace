@@ -1,0 +1,37 @@
+name: SONIQRA Preview Build
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout proposed update
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build preview without deploying to production
+        run: npm run build
+      - name: Package preview site
+        run: |
+          cd dist
+          zip -r ../soniqra-preview-build.zip .
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: soniqra-preview-build
+          path: soniqra-preview-build.zip
+          retention-days: 14
+      - name: Preview summary
+        run: |
+          echo "## SONIQRA preview build passed" >> "$GITHUB_STEP_SUMMARY"
+          echo "This build was validated without deploying to the live GitHub Pages site." >> "$GITHUB_STEP_SUMMARY"
+          echo "Download the **soniqra-preview-build** artifact from this workflow run to inspect the built site locally." >> "$GITHUB_STEP_SUMMARY"
