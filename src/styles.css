@@ -1000,3 +1000,18 @@ select:focus-visible {
 .adminops-member-moderation-switch.is-off .adminops-switch-track{background:#b27a34}
 .adminops-member-moderation-switch.is-off .adminops-switch-track>span{transform:translateX(13px)}
 @media(max-width:760px){.adminops-member-moderation-switch{font-size:10px;padding:6px 8px}}
+
+
+/* Shareable public release pages */
+.public-release-share-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.public-release-share-actions .profile-share-btn{font-size:12px;padding:9px 11px}
+.public-release-player{margin:18px 0}
+.public-release-player>span{display:block;margin-bottom:7px;color:#a99aff;font-size:10px;font-weight:800;letter-spacing:1.5px}
+.release-license-list>div{grid-template-columns:110px minmax(0,1fr) auto auto}
+.release-license-list .public-license-add{padding:9px 12px;font-size:11px;white-space:nowrap}
+@media(max-width:720px){
+ .release-license-list>div{grid-template-columns:1fr auto}
+ .release-license-list .public-license-add{grid-column:1/-1;width:100%}
+ .public-release-share-actions{display:grid;grid-template-columns:1fr}
+ .public-release-share-actions button{justify-content:center}
+}
