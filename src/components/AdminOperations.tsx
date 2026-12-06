@@ -143,6 +143,19 @@ export default function AdminOperations({userId,onNavigate}:Props){
   }catch(cause){setError(cause instanceof Error?cause.message:'Could not update platform release controls.')}
   finally{setControlsBusy(false)}
  }
+ const saveMemberVerification=async(person:ProfileRow)=>{
+  if(!supabase||person.role!=='creator'||busyVerifyId)return
+  const next=!person.is_verified
+  if(!window.confirm((next?'Verify ':'Remove verification from ')+(person.display_name||person.username||'this creator')+'? Only creators approved by SONIQRA should carry this badge.'))return
+  setBusyVerifyId(person.id);setError('');setNotice('')
+  try{
+   const {error:verifyError}=await supabase.rpc('admin_set_member_verified',{p_user_id:person.id,p_is_verified:next})
+   if(verifyError)throw verifyError
+   setProfiles(current=>current.map(row=>row.id===person.id?{...row,is_verified:next}:row))
+   setNotice(next?'Creator verification badge enabled.':'Creator verification badge removed.')
+  }catch(cause){setError(cause instanceof Error?cause.message:'Could not update creator verification.')}
+  finally{setBusyVerifyId(null)}
+ }
  const saveMemberRole=async(person:ProfileRow)=>{
   if(!supabase)return
   const nextRole=roleDrafts[person.id]
