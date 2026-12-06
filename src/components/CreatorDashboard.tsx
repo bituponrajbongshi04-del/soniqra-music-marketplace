@@ -96,7 +96,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     setCoverPreviewUrl(url)
     return () => URL.revokeObjectURL(url)
   }, [cover])
-  const [prices, setPrices] = useState<Record<Tier, string>>({ mp3: '499', wav: '999', premium: '1499', trackout: '1999', exclusive: '9999', custom: '0' })
+  const [prices, setPrices] = useState<Record<Tier, string>>({ mp3: '499', wav: '999', premium: '1499', trackout: '1999', exclusive: '9999', custom: '0', free_nonprofit: '0' })
   const [selectedTiers, setSelectedTiers] = useState<Tier[]>(['mp3', 'wav', 'trackout'])
   const [creatorSharePercent, setCreatorSharePercent] = useState('100')
   const [collaboratorSharePercent, setCollaboratorSharePercent] = useState('0')
