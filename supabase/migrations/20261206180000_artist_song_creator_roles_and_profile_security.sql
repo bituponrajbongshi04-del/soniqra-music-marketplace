@@ -87,3 +87,8 @@ begin
 end;
 $function$;
 revoke all on function app_private.submit_track_release(uuid) from public,anon;
+
+-- Public profiles are readable; signed-in users can update their own profile through RLS.
+grant select on public.profiles to anon, authenticated;
+grant update on public.profiles to authenticated;
+revoke insert, delete on public.profiles from anon, authenticated;
