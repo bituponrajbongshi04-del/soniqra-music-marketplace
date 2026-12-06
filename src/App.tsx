@@ -114,14 +114,9 @@ function App() {
   const [playbackDuration, setPlaybackDuration] = useState(0)
   const [playbackVolume, setPlaybackVolume] = useState(0.85)
   const [saved, setSaved] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:saved') || '[]') as Array<string | number> } catch { return [] } })
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const stored = JSON.parse(window.localStorage.getItem('soniqra:cart') || '[]') as unknown[]
-      return stored.map(item => typeof item === 'object' && item !== null && 'trackId' in item
-        ? item as CartItem
-        : { trackId: item as string | number })
-    } catch { return [] }
-  })
+  const [cart, setCart] = useState<CartItem[]>([])
+  const [cartLoadedFor, setCartLoadedFor] = useState<string | null>(null)
+  const cartOwnerKey = userId || 'guest'
   const [selectedLicenses, setSelectedLicenses] = useState<Record<string, string>>({})
   const [mobileMenu, setMobileMenu] = useState(false)
   useEffect(() => {
@@ -264,7 +259,23 @@ function App() {
   }, [userId])
 
   useEffect(() => { window.localStorage.setItem('soniqra:saved', JSON.stringify(saved)) }, [saved])
-  useEffect(() => { window.localStorage.setItem('soniqra:cart', JSON.stringify(cart)) }, [cart])
+  useEffect(() => {
+    const key = cartOwnerKey
+    try {
+      const raw = window.localStorage.getItem('soniqra:cart:' + key)
+      const legacyGuestCart = key === 'guest' ? window.localStorage.getItem('soniqra:cart') : null
+      const stored = JSON.parse(raw || legacyGuestCart || '[]') as unknown[]
+      setCart(stored.map(item => typeof item === 'object' && item !== null && 'trackId' in item
+        ? item as CartItem
+        : { trackId: item as string | number }))
+    } catch { setCart([]) }
+    setCartLoadedFor(key)
+  }, [cartOwnerKey])
+  useEffect(() => {
+    if (cartLoadedFor !== cartOwnerKey) return
+    window.localStorage.setItem('soniqra:cart:' + cartOwnerKey, JSON.stringify(cart))
+    if (cartOwnerKey === 'guest') window.localStorage.removeItem('soniqra:cart')
+  }, [cart, cartOwnerKey, cartLoadedFor])
 
   const filtered = useMemo(() => {
     const result = marketTracks.filter(track => {
@@ -450,7 +461,7 @@ function App() {
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : activeNav === 'Songs' ? 'No songs released yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest') }}>Clear filters</button></div>}
             </div>
           </section>
-        </> : activeNav === 'Notifications' ? <NotificationsCenter userId={userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} license(s) selected. Review the license and price before checkout.` : 'Your cart is waiting for its first sound.'}</p>{cart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{cart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t && !item.title) return null; const license = t?.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t?.price ?? 0; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{t?.title || item.title} <small>by {t?.producer || item.producer || 'Independent creator'} · {(item.tier || license?.tier || 'License').toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button></div> })}<div className="cart-checkout-note"><strong>Secure checkout is being built.</strong><span>No payment is taken and no download is issued from this preview cart.</span></div></section> : activeNav === 'Storefronts' ? <StorefrontDirectory /> : activeNav === 'Rights Center' ? <RightsCenter userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Challenges' ? <Challenges userId={userId} userRole={userRole} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Growth Studio' ? <CreatorGrowthStudio userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Admin Operations' ? <AdminOperations userId={userId || ''} onNavigate={setActiveNav} /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
+        </> : activeNav === 'Notifications' ? <NotificationsCenter userId={userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} license(s) selected. Review the license and price before checkout.` : 'Your cart is waiting for its first sound.'}</p>{cart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{cart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t && !item.title) return null; const license = t?.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t?.price ?? 0; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{t?.title || item.title} <small>by {t?.producer || item.producer || 'Independent creator'} · {(item.tier || license?.tier || 'License').toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button></div> })}<div className="cart-checkout-note"><strong>Secure checkout is being built.</strong><span>No payment is taken and no download is issued from this preview cart.</span></div></section> : activeNav === 'Storefronts' ? <StorefrontDirectory onOpenTrack={openPublicTrack} /> : activeNav === 'Rights Center' ? <RightsCenter userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Challenges' ? <Challenges userId={userId} userRole={userRole} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Growth Studio' ? <CreatorGrowthStudio userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Admin Operations' ? <AdminOperations userId={userId || ''} onNavigate={setActiveNav} /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
 
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><button type="button" onClick={() => setLegalSection('terms')}>Terms</button><button type="button" onClick={() => setLegalSection('privacy')}>Privacy</button><button type="button" onClick={() => setLegalSection('copyright')}>Copyright</button></span></footer>
       </main>
