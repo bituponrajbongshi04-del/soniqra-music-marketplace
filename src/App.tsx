@@ -23,7 +23,7 @@ import {
   SlidersHorizontal, Sparkles, Store, Users, ShieldCheck, Flag
 } from 'lucide-react'
 
-type LicenseOption = { id: string; tier: string; price: number; terms?: string }
+type LicenseOption = { id: string; tier: string; price: number; terms?: string; isFreeNonProfit?: boolean }
 type CartItem = { trackId: string | number; licenseId?: string; tier?: string; price?: number; title?: string; producer?: string }
 type PlatformAnnouncement = { id:string; title:string; body:string; severity:'info'|'success'|'warning' }
 
@@ -42,6 +42,7 @@ type Track = {
   tag: string
   previewUrl?: string | null
   hasLicenses?: boolean
+  hasFreeNonProfit?: boolean
   licenses?: LicenseOption[]
 }
 
@@ -131,6 +132,8 @@ function App() {
   const [sortBy, setSortBy] = useState('newest')
   const [tempoRange, setTempoRange] = useState('any')
   const [musicalKey, setMusicalKey] = useState('any')
+  const [licenseFilter, setLicenseFilter] = useState('any')
+  const [minPriceFilter, setMinPriceFilter] = useState('any')
 
   useEffect(() => {
     if (!supabase) return
@@ -139,7 +142,7 @@ function App() {
     const loadMarketplace = async () => {
       const { data, error } = await client
         .from('tracks')
-        .select('id,title,genre,bpm,musical_key,release_type,preview_path,cover_path,profiles(display_name,username,is_verified),track_licenses(id,price_cents,tier,terms,is_available)')
+        .select('id,title,genre,bpm,musical_key,release_type,preview_path,cover_path,profiles(display_name,username,is_verified),track_licenses(id,price_cents,tier,terms,is_available,is_free_nonprofit,usage_limits,revenue_split,license_name)')
         .eq('status', 'published')
         .order('created_at', { ascending: false })
         .limit(24)
@@ -148,10 +151,10 @@ function App() {
       const rows = (data ?? []) as Array<Record<string, unknown>>
       const liveTracks: Track[] = rows.map((row, index) => {
         const profileValue = row.profiles as { display_name?: string; username?: string; is_verified?: boolean } | null
-        const licenses = (row.track_licenses ?? []) as Array<{ id?: string; price_cents?: number; is_available?: boolean; tier?: string; terms?: string }>
+        const licenses = (row.track_licenses ?? []) as Array<{ id?: string; price_cents?: number; is_available?: boolean; tier?: string; terms?: string; is_free_nonprofit?: boolean; license_name?: string | null }>
         const availableLicenses: LicenseOption[] = licenses
-          .filter(license => license.is_available !== false && license.tier !== 'custom' && (license.tier === 'free_nonprofit' || (typeof license.price_cents === 'number' && license.price_cents > 0)))
-          .map(license => ({ id: String(license.id), tier: String(license.tier), price: license.tier === 'free_nonprofit' ? 0 : (license.price_cents ?? 0) / 100, terms: license.terms }))
+          .filter(license => license.is_available !== false && (license.is_free_nonprofit === true || license.tier === 'free_nonprofit' || (typeof license.price_cents === 'number' && license.price_cents >= 0)))
+          .map(license => ({ id: String(license.id), tier: license.license_name || String(license.tier), price: license.is_free_nonprofit || license.tier === 'free_nonprofit' ? 0 : (license.price_cents ?? 0) / 100, terms: license.terms, isFreeNonProfit: license.is_free_nonprofit === true || license.tier === 'free_nonprofit' }))
         const availablePrices = availableLicenses.map(license => license.price)
         const coverPath = typeof row.cover_path === 'string' ? row.cover_path : ''
         const previewPath = typeof row.preview_path === 'string' ? row.preview_path : ''
@@ -160,7 +163,7 @@ function App() {
           producer: profileValue?.display_name || profileValue?.username || 'Independent creator', producerUsername: profileValue?.username || undefined, producerVerified: profileValue?.is_verified === true, releaseType: row.release_type === 'song' ? 'song' : 'beat',
           genre: String(row.genre ?? 'Other'), bpm: Number(row.bpm ?? 0),
           key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices) : 0,
-          hasLicenses: availableLicenses.length > 0, licenses: availableLicenses,
+          hasLicenses: availableLicenses.length > 0, hasFreeNonProfit: availableLicenses.some(license => license.isFreeNonProfit), licenses: availableLicenses,
           image: coverPath.startsWith('http') ? coverPath : demoTracks[index % demoTracks.length].image,
           tag: row.release_type === 'song' ? 'SONG RELEASE' : index === 0 ? 'LATEST BEAT' : 'BEAT UPLOAD',
           previewUrl: previewPath.startsWith('http') ? previewPath : null,
@@ -286,13 +289,15 @@ function App() {
       const matchesSearch = !q || [track.title, track.producer, track.genre].some(value => value.toLowerCase().includes(q))
       const matchesTempo = tempoRange === 'any' || (tempoRange === 'slow' && track.bpm > 0 && track.bpm <= 100) || (tempoRange === 'mid' && track.bpm > 100 && track.bpm <= 130) || (tempoRange === 'fast' && track.bpm > 130)
       const matchesKey = musicalKey === 'any' || track.key.trim().toLowerCase() === musicalKey.toLowerCase()
-      return matchesSaved && matchesReleaseType && matchesGenre && matchesSearch && matchesTempo && matchesKey
+      const matchesLicense = licenseFilter === 'any' || (licenseFilter === 'nonprofit' ? track.hasFreeNonProfit === true : track.licenses?.some(license => license.price > 0) === true)
+      const matchesPrice = minPriceFilter === 'any' || (minPriceFilter === 'under500' ? track.price <= 500 : minPriceFilter === '500to1000' ? track.price > 500 && track.price <= 1000 : track.price > 1000)
+      return matchesSaved && matchesReleaseType && matchesGenre && matchesSearch && matchesTempo && matchesKey && matchesLicense && matchesPrice
     })
     if (sortBy === 'price-low') result.sort((a, b) => a.price - b.price)
     if (sortBy === 'price-high') result.sort((a, b) => b.price - a.price)
     if (sortBy === 'tempo') result.sort((a, b) => a.bpm - b.bpm)
     return result
-  }, [marketTracks, genre, search, sortBy, tempoRange, musicalKey, activeNav, saved])
+  }, [marketTracks, genre, search, sortBy, tempoRange, musicalKey, activeNav, saved, licenseFilter, minPriceFilter])
 
   const toggleSaved = (id: string | number) => {
     const removing = saved.includes(id)
@@ -443,7 +448,7 @@ function App() {
               <div className="genre-pills">{genres.map(item => <button key={item} className={genre === item ? 'genre-pill selected' : 'genre-pill'} onClick={() => setGenre(item)}>{item}</button>)}</div>
               <button className={showFilters ? 'filter-button filter-active' : 'filter-button'} onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={15} /> Filters</button>
             </div>
-            {showFilters && <div className="filter-panel"><label>Sort by<ThemedSelect value={sortBy} onChange={setSortBy} options={[{value:"newest",label:"Newest"},{value:"price-low",label:"Price: low to high"},{value:"price-high",label:"Price: high to low"},{value:"tempo",label:"Tempo"}]}/></label><label>Tempo<ThemedSelect value={tempoRange} onChange={setTempoRange} options={[{value:"any",label:"Any BPM"},{value:"slow",label:"Slow · 30–100"},{value:"mid",label:"Mid · 101–130"},{value:"fast",label:"Fast · 131+"}]}/></label><label>Musical key<ThemedSelect value={musicalKey} onChange={setMusicalKey} options={[{value:"any",label:"Any key"}, ...Array.from(new Set(marketTracks.map(track => track.key.trim()).filter(key => key && key !== '—'))).sort().map(key => ({value:key,label:key}))]}/></label></div>}
+            {showFilters && <div className="filter-panel"><label>Sort by<ThemedSelect value={sortBy} onChange={setSortBy} options={[{value:"newest",label:"Newest"},{value:"price-low",label:"Price: low to high"},{value:"price-high",label:"Price: high to low"},{value:"tempo",label:"Tempo"}]}/></label><label>Tempo<ThemedSelect value={tempoRange} onChange={setTempoRange} options={[{value:"any",label:"Any BPM"},{value:"slow",label:"Slow · 30–100"},{value:"mid",label:"Mid · 101–130"},{value:"fast",label:"Fast · 131+"}]}/></label><label>Musical key<ThemedSelect value={musicalKey} onChange={setMusicalKey} options={[{value:"any",label:"Any key"}, ...Array.from(new Set(marketTracks.map(track => track.key.trim()).filter(key => key && key !== '—'))).sort().map(key => ({value:key,label:key}))]}/></label><label>License type<ThemedSelect value={licenseFilter} onChange={setLicenseFilter} options={[{value:"any",label:"All licenses"},{value:"nonprofit",label:"Free for Non-Profit"},{value:"paid",label:"Paid licenses"}]}/></label><label>Price range<ThemedSelect value={minPriceFilter} onChange={setMinPriceFilter} options={[{value:"any",label:"Any price"},{value:"under500",label:"Up to ₹500"},{value:"500to1000",label:"₹501–₹1,000"},{value:"over1000",label:"Above ₹1,000"}]}/></label></div>}
             {catalogueMessage && <div className="market-notice" role="status">{catalogueMessage}</div>}
             <div className="track-grid">
               {filtered.map(track => <article className="track-card" key={track.id}>
@@ -454,11 +459,11 @@ function App() {
                   <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : track.previewUrl ? 'AUDIO PREVIEW' : 'PREVIEW PENDING'}</span>
                 </div>
                 <div className="track-info"><div className="track-title-line"><div><h3><button type="button" className="track-title-open" onClick={() => openPublicTrack(track.id)}>{track.title}</button></h3><p><button type="button" className="creator-name-link" onClick={() => { const producerName = track.producerUsername || track.producer.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, ''); openPublicProfile(producerName) }}>{track.producer}</button> {track.producerVerified&&<BadgeCheck size={12} />}</p></div><strong>{track.hasLicenses ? (track.price===0?'FREE':'₹'+track.price) : track.releaseType === 'song' ? 'LISTEN' : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
-                  {track.hasLicenses ? <div className="license-select-row"><label htmlFor={`license-${track.id}`}>LICENSE</label><ThemedSelect value={selectedLicenses[String(track.id)] || track.licenses?.[0]?.id || ''} onChange={value => setSelectedLicenses(current => ({ ...current, [String(track.id)]: value }))} disabled={!track.licenses?.length} options={(track.licenses ?? []).map(license => ({value:license.id,label:license.tier.toUpperCase() + ' · ₹' + license.price.toLocaleString('en-IN')}))}/></div> : <div className="license-select-row"><label>{track.releaseType === 'song' ? 'MUSIC' : 'LICENSING'}</label><span className="profile-muted">{track.releaseType === 'song' ? 'Preview available · no license listed' : 'No license listed'}</span></div>}
+                  {track.hasLicenses ? <div className="discovery-license-options"><div className="discovery-license-heading"><label>AVAILABLE LICENSES</label><small>{track.licenses?.length || 0} options · select any license</small></div>{(track.licenses || []).map(license => <div className="discovery-license-option" key={license.id}><div><strong>{license.tier.replace(/_/g,' ').toUpperCase()}</strong>{license.isFreeNonProfit && <span className="discovery-free-tag">FREE · NON-PROFIT</span>}<small>{license.terms || (license.isFreeNonProfit ? 'Non-commercial use only' : 'License terms on release page')}</small></div><b>{license.price === 0 ? 'FREE' : '₹' + license.price.toLocaleString('en-IN')}</b><button type="button" onClick={() => addToCart(track, license)}>{cart.some(item => item.trackId === track.id && item.licenseId === license.id) ? 'Added ✓' : 'Add'}</button></div>)}</div> : <div className="license-select-row"><label>{track.releaseType === 'song' ? 'MUSIC' : 'LICENSING'}</label><span className="profile-muted">{track.releaseType === 'song' ? 'Preview available · no license listed' : 'No license listed'}</span></div>}
                   <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses && track.releaseType !== 'song'} onClick={() => track.hasLicenses ? addToCart(track) : openPublicTrack(track.id)}>{!track.hasLicenses ? (track.releaseType === 'song' ? 'View song' : 'No license') : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button>{isTrackUuid(track.id) && <button className="report-track-btn" onClick={() => userId ? setReportTrack({ id: String(track.id), title: track.title }) : setAuthOpen(true)} title="Report copyright or licensing issue"><Flag size={12}/> Report</button>}</div>
                 </div>
               </article>)}
-              {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : activeNav === 'Songs' ? 'No songs released yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest') }}>Clear filters</button></div>}
+              {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : activeNav === 'Songs' ? 'No songs released yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setLicenseFilter('any'); setMinPriceFilter('any'); setSortBy('newest') }}>Clear filters</button></div>}
             </div>
           </section>
         </> : activeNav === 'Notifications' ? <NotificationsCenter userId={userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{cart.length ? `${cart.length} license(s) selected. Review the license and price before checkout.` : 'Your cart is waiting for its first sound.'}</p>{cart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{cart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{cart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t && !item.title) return null; const license = t?.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t?.price ?? 0; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{t?.title || item.title} <small>by {t?.producer || item.producer || 'Independent creator'} · {(item.tier || license?.tier || 'License').toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button></div> })}<div className="cart-checkout-note"><strong>Secure checkout is being built.</strong><span>No payment is taken and no download is issued from this preview cart.</span></div></section> : activeNav === 'Storefronts' ? <StorefrontDirectory onOpenTrack={openPublicTrack} /> : activeNav === 'Rights Center' ? <RightsCenter userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Challenges' ? <Challenges userId={userId} userRole={userRole} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Growth Studio' ? <CreatorGrowthStudio userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Admin Operations' ? <AdminOperations userId={userId || ''} onNavigate={setActiveNav} /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
