@@ -29,6 +29,7 @@ type Track = {
   id: string | number
   title: string
   producer: string
+  producerUsername?: string
   genre: string
   bpm: number
   key: string
@@ -153,7 +154,7 @@ function App() {
         const previewPath = typeof row.preview_path === 'string' ? row.preview_path : ''
         return {
           id: String(row.id), title: String(row.title ?? 'Untitled sound'),
-          producer: profileValue?.display_name || profileValue?.username || 'Independent creator',
+          producer: profileValue?.display_name || profileValue?.username || 'Independent creator', producerUsername: profileValue?.username || undefined,
           genre: String(row.genre ?? 'Other'), bpm: Number(row.bpm ?? 0),
           key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices) : 0,
           hasLicenses: availableLicenses.length > 0, licenses: availableLicenses,
@@ -301,6 +302,8 @@ function App() {
       ? current
       : [...current, { trackId: track.id, licenseId: license.id, tier: license.tier, price: license.price }])
   }
+  const openMyProfile = async () => { if (!supabase || !userId) { setAuthOpen(true); return } const { data } = await supabase.from('profiles').select('username').eq('id', userId).maybeSingle(); const username = (data as {username?:string}|null)?.username; if (username) openPublicProfile(username); else setCatalogueMessage('Set a public username in your profile before sharing it.') }
+
   const openPublicProfile = (username: string) => { const clean = username.trim().toLowerCase(); if (!clean) return; setProfileUsername(clean); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?profile=${encodeURIComponent(clean)}`); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   useEffect(() => { const onPopState = () => { const name = new URLSearchParams(window.location.search).get('profile'); setProfileUsername(name); if (name) setActiveNav('Public Profile'); else setActiveNav('Discover') }; window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState) }, [])
@@ -377,7 +380,7 @@ function App() {
           <div className="top-actions">
             {!['admin', 'moderator'].includes(userRole || '') && <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /></label>}
             {!['admin', 'moderator'].includes(userRole || '') && <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{cart.length}</b></button>}
-            <button className="user-pill" onClick={() => userId ? openPublicProfile((userEmail || '').split('@')[0]) : setAuthOpen(true)} aria-label={userId ? 'Open public profile' : 'Account'}><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
+            <button className="user-pill" onClick={() => userId ? void openMyProfile() : setAuthOpen(true)} aria-label={userId ? 'Open public profile' : 'Account'}><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
           </div>
         </header>
 
@@ -429,7 +432,7 @@ function App() {
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={() => toggleSaved(track.id)} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
                   <span className="cover-duration">{playing === track.id ? 'PREVIEWING' : track.previewUrl ? 'AUDIO PREVIEW' : 'PREVIEW PENDING'}</span>
                 </div>
-                <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p><button type="button" className="creator-name-link" onClick={() => { const producerName = track.producer.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, ''); openPublicProfile(producerName) }}>{track.producer}</button> <BadgeCheck size={12} /></p></div><strong>{track.hasLicenses ? `₹${track.price}` : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
+                <div className="track-info"><div className="track-title-line"><div><h3>{track.title}</h3><p><button type="button" className="creator-name-link" onClick={() => { const producerName = track.producerUsername || track.producer.toLowerCase().replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, ''); openPublicProfile(producerName) }}>{track.producer}</button> <BadgeCheck size={12} /></p></div><strong>{track.hasLicenses ? `₹${track.price}` : 'Ask'}<small>{track.hasLicenses ? '+' : ''}</small></strong></div>
                   <div className="license-select-row"><label htmlFor={`license-${track.id}`}>LICENSE</label><ThemedSelect value={selectedLicenses[String(track.id)] || track.licenses?.[0]?.id || ''} onChange={value => setSelectedLicenses(current => ({ ...current, [String(track.id)]: value }))} disabled={!track.licenses?.length} options={(track.licenses ?? []).map(license => ({value:license.id,label:license.tier.toUpperCase() + ' · ₹' + license.price.toLocaleString('en-IN')}))}/></div>
                   <div className="track-meta"><span>{track.genre}</span><span>{track.bpm ? `${track.bpm} BPM` : 'BPM —'}</span><span>{track.key}</span><button disabled={!track.hasLicenses} onClick={() => addToCart(track)}>{!track.hasLicenses ? 'No license' : cart.some(item => item.trackId === track.id && item.licenseId === (selectedLicenses[String(track.id)] || track.licenses?.[0]?.id)) ? 'Added ✓' : 'Add to cart'}</button>{isTrackUuid(track.id) && <button className="report-track-btn" onClick={() => userId ? setReportTrack({ id: String(track.id), title: track.title }) : setAuthOpen(true)} title="Report copyright or licensing issue"><Flag size={12}/> Report</button>}</div>
                 </div>
