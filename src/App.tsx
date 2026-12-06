@@ -84,7 +84,7 @@ function waveformBars(seed: string | number) {
 }
 
 function App() {
-  const [activeNav, setActiveNav] = useState(() => window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
+  const [activeNav, setActiveNav] = useState(() => new URLSearchParams(window.location.search).has('profile') ? 'Public Profile' : window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [profileUsername, setProfileUsername] = useState<string | null>(() => new URLSearchParams(window.location.search).get('profile'))
