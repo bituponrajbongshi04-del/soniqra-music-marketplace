@@ -1,0 +1,89 @@
+-- SONIQRA creator identity, artist releases, and role hardening.
+alter table public.profiles
+  add column if not exists creator_type text,
+  add column if not exists banner_url text,
+  add column if not exists social_links jsonb not null default '{}'::jsonb;
+alter table public.profiles drop constraint if exists profiles_creator_type_check;
+alter table public.profiles add constraint profiles_creator_type_check check (creator_type is null or creator_type in ('artist','producer'));
+update public.profiles set creator_type='producer' where role='creator' and creator_type is null;
+update public.profiles p set creator_type=case when u.raw_user_meta_data ->> 'requested_creator_type'='artist' then 'artist' else 'producer' end from auth.users u where u.id=p.id and p.role='creator';
+alter table public.tracks add column if not exists release_type text not null default 'beat';
+alter table public.tracks drop constraint if exists tracks_release_type_check;
+alter table public.tracks add constraint tracks_release_type_check check (release_type in ('beat','song'));
+
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path=''
+as $function$
+declare requested_role text; requested_creator_type text; base_name text; generated_username text;
+begin
+  requested_role:=coalesce(new.raw_user_meta_data ->> 'requested_role','listener');
+  if requested_role not in ('creator','listener') then requested_role:='listener'; end if;
+  requested_creator_type:=coalesce(new.raw_user_meta_data ->> 'requested_creator_type','producer');
+  if requested_creator_type not in ('artist','producer') then requested_creator_type:='producer'; end if;
+  base_name:=left(regexp_replace(lower(coalesce(new.raw_user_meta_data ->> 'username',new.raw_user_meta_data ->> 'display_name',split_part(new.email,'@',1),'listener')),'[^a-z0-9_]+','_','g'),18);
+  if length(base_name)<3 then base_name:='user'; end if;
+  generated_username:=base_name||'_'||substr(replace(new.id::text,'-',''),1,5);
+  insert into public.profiles(id,display_name,username,role,creator_type)
+  values(new.id,coalesce(new.raw_user_meta_data ->> 'display_name',split_part(new.email,'@',1),'New listener'),generated_username,requested_role::public.account_role,case when requested_role='creator' then requested_creator_type else null end)
+  on conflict(id) do nothing;
+  return new;
+end;
+$function$;
+
+update public.profiles p set role='creator'::public.account_role,creator_type=case when u.raw_user_meta_data ->> 'requested_creator_type'='artist' then 'artist' else 'producer' end,updated_at=now()
+from auth.users u where u.id=p.id and u.raw_user_meta_data ->> 'requested_role'='creator' and p.role='listener';
+
+create or replace function public.prevent_profile_role_escalation()
+returns trigger language plpgsql security definer set search_path=''
+as $function$
+begin
+  if new.role is distinct from old.role and auth.uid() is not null and not exists(select 1 from public.profiles actor where actor.id=auth.uid() and actor.role='admin'::public.account_role) then
+    raise exception 'Only a platform administrator can change account roles' using errcode='42501';
+  end if;
+  return new;
+end;
+$function$;
+revoke all on function public.prevent_profile_role_escalation() from public,anon,authenticated;
+drop trigger if exists profiles_prevent_role_escalation on public.profiles;
+create trigger profiles_prevent_role_escalation before update of role on public.profiles for each row execute function public.prevent_profile_role_escalation();
+
+drop policy if exists "Creators insert their own tracks" on public.tracks;
+create policy "Creators insert their own tracks" on public.tracks for insert to authenticated with check (
+ creator_id=(select auth.uid()) and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='creator'::public.account_role)
+);
+
+drop policy if exists "Creators upload their covers" on storage.objects;
+create policy "Creators upload their covers" on storage.objects for insert to authenticated with check (
+ bucket_id='track-covers' and (storage.foldername(name))[1]=(select auth.uid())::text and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='creator'::public.account_role)
+);
+drop policy if exists "Creators upload their previews" on storage.objects;
+create policy "Creators upload their previews" on storage.objects for insert to authenticated with check (
+ bucket_id='track-previews' and (storage.foldername(name))[1]=(select auth.uid())::text and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='creator'::public.account_role)
+);
+drop policy if exists "Creators upload originals into their own folder" on storage.objects;
+create policy "Creators upload originals into their own folder" on storage.objects for insert to authenticated with check (
+ bucket_id='track-originals' and (storage.foldername(name))[1]=(select auth.uid())::text and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='creator'::public.account_role)
+);
+
+create or replace function app_private.submit_track_release(p_track_id uuid)
+returns text language plpgsql security definer set search_path=''
+as $function$
+declare v_actor uuid:=auth.uid(); v_track public.tracks%rowtype; v_moderation boolean; v_ai boolean; v_screen_status text; v_target public.track_status;
+begin
+ if v_actor is null then raise exception 'Sign in is required to submit a release' using errcode='42501'; end if;
+ if not exists(select 1 from public.profiles p where p.id=v_actor and p.role='creator'::public.account_role) then raise exception 'A creator account is required to submit releases' using errcode='42501'; end if;
+ select moderation_enabled,ai_detection_enabled into v_moderation,v_ai from app_private.platform_release_controls where singleton=true;
+ if v_moderation is null or v_ai is null then raise exception 'Platform release controls are unavailable'; end if;
+ select * into v_track from public.tracks where id=p_track_id and creator_id=v_actor for update;
+ if not found then raise exception 'This release does not belong to your account'; end if;
+ if v_track.status not in ('draft'::public.track_status,'rejected'::public.track_status) then raise exception 'Only a draft or rejected release can be submitted'; end if;
+ if v_ai then
+  select s.status into v_screen_status from public.track_ai_screenings s where s.track_id=p_track_id;
+  if v_screen_status is distinct from 'clear' then raise exception 'AI audio screening must complete successfully before submission. Current status: %',coalesce(v_screen_status,'not_scanned') using errcode='23514'; end if;
+ end if;
+ v_target:=case when v_moderation then 'under_review'::public.track_status else 'published'::public.track_status end;
+ update public.tracks set status=v_target,updated_at=pg_catalog.now() where id=p_track_id and creator_id=v_actor;
+ return v_target::text;
+end;
+$function$;
+revoke all on function app_private.submit_track_release(uuid) from public,anon;
