@@ -76,11 +76,12 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
   useEffect(()=>{
     const clean=editUsername.trim().toLowerCase()
     if(!supabase||!profile||!isOwn||!clean){setUsernameStatus('');return}
+    const client=supabase
     if(!/^[a-z0-9_]{3,24}$/.test(clean)){setUsernameStatus('Use 3–24 lowercase letters, numbers or underscores.');return}
     if(clean===profile.username){setUsernameStatus('Current handle');return}
     let active=true
     const timer=window.setTimeout(async()=>{
-      const {data,error:checkError}=await supabase.from('profiles').select('id').eq('username',clean).neq('id',profile.id).maybeSingle()
+      const {data,error:checkError}=await client.from('profiles').select('id').eq('username',clean).neq('id',profile.id).maybeSingle()
       if(!active)return
       setUsernameStatus(checkError?'Could not check handle right now.':data?'This handle is already taken.':'Handle is available.')
     },350)
