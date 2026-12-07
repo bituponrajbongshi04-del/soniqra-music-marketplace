@@ -1193,3 +1193,10 @@ select:focus-visible {
 @media(max-width:760px){.discover-track-cover{height:132px}.discover-track-info{padding:11px 10px}.discover-track-heading h3{font-size:12px}.discover-track-heading p{font-size:9px}.discover-market-label{font-size:7px;padding:4px 5px}.discover-wave-row{gap:7px;margin-top:10px;padding-top:9px}.discover-play-button{width:28px;height:28px}.discover-waveform{height:25px;gap:1.5px}}
 
 .handle-status{display:block;margin-top:5px;color:#a9a2c5;font-size:11px;line-height:1.45}.handle-status.is-error{color:#ff9eaa}
+
+.storefront-track-waveform{height:25px;width:min(100%,260px);display:flex;align-items:center;gap:2px;margin-top:8px;overflow:hidden}
+.storefront-track-waveform span{display:block;flex:1;min-width:2px;border-radius:3px;background:#746a9f;opacity:.7;transition:background .2s,opacity .2s}
+.storefront-track-waveform span.is-played{background:#b7a3ff;opacity:1;box-shadow:0 0 5px #a991ff66}
+.storefront-track-waveform.is-playing span{animation:discover-wave-pulse .72s ease-in-out infinite alternate}
+.storefront-track-waveform.is-playing span:nth-child(3n){animation-delay:.12s}
+.storefront-track-waveform.is-playing span:nth-child(4n){animation-delay:.24s}
