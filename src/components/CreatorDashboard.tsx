@@ -66,6 +66,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [profileOpen, setProfileOpen] = useState(false)
   const [displayName, setDisplayName] = useState('')
   const [username, setUsername] = useState('')
+  const [usernameAvailability, setUsernameAvailability] = useState('')
   const [bio, setBio] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
@@ -87,6 +88,20 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [cover, setCover] = useState<File | null>(null)
   const [cropRequest, setCropRequest] = useState<{ file: File; target: 'cover' | 'editCover' } | null>(null)
   const [coverPreviewUrl, setCoverPreviewUrl] = useState('')
+
+  useEffect(() => {
+    const clean = username.trim().toLowerCase()
+    if (!supabase || !user || !clean) { setUsernameAvailability(''); return }
+    if (!/^[a-z0-9_]{3,24}$/.test(clean)) { setUsernameAvailability('Use 3–24 lowercase letters, numbers or underscores.'); return }
+    if (clean === profile?.username) { setUsernameAvailability('Current handle'); return }
+    let active = true
+    const timer = window.setTimeout(async () => {
+      const { data, error: checkError } = await supabase.from('profiles').select('id').eq('username', clean).neq('id', user.id).maybeSingle()
+      if (!active) return
+      setUsernameAvailability(checkError ? 'Could not check handle right now.' : data ? 'This handle is already taken.' : 'Handle is available.')
+    }, 350)
+    return () => { active = false; window.clearTimeout(timer) }
+  }, [username, user, profile?.username])
 
   useEffect(() => {
     if (!cover) { setCoverPreviewUrl(''); return }
@@ -311,7 +326,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     event.preventDefault()
     if (!supabase || !user) return
     const cleanUsername = username.trim().toLowerCase()
-    if (cleanUsername && !/^[a-z0-9_]{3,24}$/.test(cleanUsername)) { setError('Username must be 3–24 characters using lowercase letters, numbers or underscores.'); return }
+    if (!/^[a-z0-9_]{3,24}$/.test(cleanUsername)) { setError('Choose a unique username: 3–24 lowercase letters, numbers or underscores.'); return }
+    const { data: existingHandle, error: handleCheckError } = await supabase.from('profiles').select('id').eq('username', cleanUsername).neq('id', user.id).maybeSingle()
+    if (handleCheckError) { setError('Could not verify username availability. Please try again.'); return }
+    if (existingHandle) { setError('That username is already taken. Choose another one.'); return }
     if (!displayName.trim()) { setError('Display name is required.'); return }
     setSavingProfile(true); setError(''); setNotice('')
     try {
@@ -319,7 +337,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         display_name: displayName.trim(), username: cleanUsername || null,
         bio: bio.trim() || null, avatar_url: avatarUrl.trim() || null,
       }).eq('id', user.id).select('display_name,username,bio,avatar_url,storefront_enabled,creator_type,moderation_override').single()
-      if (updateError) { setError(updateError.message); return }
+      if (updateError) { setError(updateError.code === '23505' ? 'That username is already taken. Choose another one.' : updateError.message); return }
       setProfile(data as CreatorProfile); setNotice('Creator profile saved.')
       setProfileOpen(false)
     } catch (cause) {
@@ -581,7 +599,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   return <section className="creator-page">
     <div className="creator-heading-row"><div><div className="eyebrow"><span className="pulse-dot" /> CREATOR WORKSPACE</div><h1>Your {profile?.creator_type === 'artist' ? 'artist' : 'creator'} <em>studio.</em></h1><p>{profile?.creator_type === 'artist' ? 'Release your music, build your artist identity and grow your listeners.' : 'Manage beats, licenses, releases and grow your producer catalogue.'}</p></div><button className="primary-btn" onClick={() => { setShowForm(value => !value); setError(''); setNotice('') }}><Plus size={16} /> Upload a sound</button></div>
     <div className="creator-profile-bar"><div className="creator-profile-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="Creator avatar" /> : (profile?.display_name || user.email || 'C').slice(0,1).toUpperCase()}</div><div className="creator-profile-info"><strong>{profile?.display_name || 'Creator profile'}</strong><span>{profile?.username ? '@' + profile.username : 'Choose a username for your creator identity'}</span></div><span className={storefrontAccess ? 'storefront-state active' : 'storefront-state'}>{storefrontAccess ? 'STOREFRONT ACTIVE' : 'STOREFRONT · PRO PLAN'}</span><button className="outline-small" onClick={() => setProfileOpen(value => !value)}>{profileOpen ? 'Close profile' : 'Edit profile'}</button></div>
-    {profileOpen && <form className="creator-profile-form" onSubmit={saveProfile}><div className="eyebrow">CREATOR IDENTITY</div><div className="creator-form-grid"><label>Display name<input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={60} required /></label><label>Username<input value={username} onChange={event => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} maxLength={24} placeholder="yourname" /></label><label className="wide-field">Avatar image URL<input type="url" value={avatarUrl} onChange={event => setAvatarUrl(event.target.value)} placeholder="https://…" /></label><label className="wide-field">Creator bio<textarea rows={3} maxLength={500} value={bio} onChange={event => setBio(event.target.value)} placeholder="Tell listeners about your sound…" /></label></div><div className="creator-form-actions"><span>Public creator profiles can be discovered by listeners. Paid storefront controls remain locked until subscription verification.</span><button className="primary-btn" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button></div></form>}
+    {profileOpen && <form className="creator-profile-form" onSubmit={saveProfile}><div className="eyebrow">CREATOR IDENTITY</div><div className="creator-form-grid"><label>Display name<input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={60} required /></label><label>Unique username<input value={username} onChange={event => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} maxLength={24} minLength={3} required placeholder="yourname"/><small className={usernameAvailability.includes('taken')||usernameAvailability.includes('Could not')||usernameAvailability.includes('Use 3')?'handle-status is-error':'handle-status'}>{usernameAvailability||'3–24 characters · lowercase letters, numbers or underscores'}</small></label><label className="wide-field">Avatar image URL<input type="url" value={avatarUrl} onChange={event => setAvatarUrl(event.target.value)} placeholder="https://…" /></label><label className="wide-field">Creator bio<textarea rows={3} maxLength={500} value={bio} onChange={event => setBio(event.target.value)} placeholder="Tell listeners about your sound…" /></label></div><div className="creator-form-actions"><span>Public creator profiles can be discovered by listeners. Paid storefront controls remain locked until subscription verification.</span><button className="primary-btn" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button></div></form>}
     <div className="creator-plan-card">
       <div><div className="eyebrow">CREATOR PLAN</div><strong>{subscription?.plan_code ? subscription.plan_code.replace(/[_-]/g, ' ').toUpperCase() : 'Free creator profile'}</strong><span className={subscription?.status === 'active' && storefrontAccess ? 'storefront-state active' : 'storefront-state'}>{subscription?.status || 'No active subscription'}</span></div>
       <p>{subscription?.current_period_end ? 'Current period ends ' + new Date(subscription.current_period_end).toLocaleDateString() : 'A verified subscription unlocks your customizable personal storefront.'}</p>
