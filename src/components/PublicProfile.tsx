@@ -149,7 +149,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
       <div className="public-profile-cover" style={profile.banner_url?{backgroundImage:'linear-gradient(180deg,rgba(7,8,17,.08),rgba(7,8,17,.82)),url('+profile.banner_url+')'}:undefined}/>
       <div className="public-profile-identity">
         <div className="public-profile-avatar">{profile.avatar_url?<img src={profile.avatar_url} alt=""/>:<span>{profile.display_name.slice(0,1).toUpperCase()}</span>}</div>
-        <div className="public-profile-heading"><div className="profile-role">{profileTitle}</div><h1>{profile.display_name} {profile.is_verified&&<BadgeCheck size={21}/>}</h1><p>@{profile.username||username}</p></div>
+        <div className="public-profile-heading"><div className="profile-role">{profileTitle}</div><h1>{profile.display_name} {profile.is_verified&&<BadgeCheck size={21}/>}</h1><p><button type="button" className="public-profile-handle-link" onClick={()=>onOpenProfile(profile.username||username)}>@{profile.username||username}</button></p></div>
         <div className="public-profile-actions">{!isOwn&&currentUserId&&<button className="profile-follow-btn" onClick={toggleFollow}><UserRoundPlus size={16}/>{following?'Following':'Follow'}</button>}{isOwn&&<button className="profile-follow-btn" onClick={()=>{setEditing(v=>!v);setEditError('')}}><Pencil size={15}/>{editing?'Close editor':'Edit profile'}</button>}<button className="profile-share-btn" onClick={share}>{copied?<Check size={16}/>:<Share2 size={16}/>} {copied?'Copied':'Share profile'}</button></div>
       </div>
       {profile.bio&&<p className="public-profile-bio">{profile.bio}</p>}
