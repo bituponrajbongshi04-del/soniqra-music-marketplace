@@ -204,12 +204,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
         if (scanError) throw scanError
         const status = data?.status as string | undefined
         if (status === 'pending') {
-          setNotice('AI screening is still processing. Check again shortly.')
+          setNotice(!controls.moderation_enabled ? 'Your release is being prepared. Please try publishing again shortly.' : 'AI screening is still processing. Check again shortly.')
           await loadTracks(user.id)
           return
         }
         if (status !== 'clear') {
-          setNotice(data?.message || 'AI screening did not pass. The release remains private.')
+          setNotice(!controls.moderation_enabled ? 'Your release could not be published yet. Please try again shortly.' : data?.message || 'AI screening did not pass. The release remains private.')
           await loadTracks(user.id)
           return
         }
