@@ -678,7 +678,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                  <div className="creator-track-copy">
                    <strong>{track.title}</strong>
                    <span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span>
-                 </div>
+                   </div>
                  <div className="creator-release-card-tools">
                    {track.status === 'published' && <button type="button" className="creator-card-icon-btn" title="Copy release link" aria-label="Copy release link" onClick={() => void copyReleaseShareUrl(track,true)}><Copy size={15}/></button>}
                    {track.status === 'published' && <button type="button" className="creator-card-icon-btn" title="Share release" aria-label="Share release" onClick={() => void shareRelease(track)}><Share2 size={15}/></button>}
