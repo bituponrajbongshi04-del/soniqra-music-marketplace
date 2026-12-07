@@ -280,13 +280,6 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     counts[name] = (counts[name] || 0) + 1
     return counts
   }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5)
-  const latestReleases = myTracks.slice(0, 4)
-  const filteredReleases = myTracks.filter(track => {
-    const matchesSearch = (track.title + ' ' + (track.genre || '')).toLowerCase().includes(releaseSearch.trim().toLowerCase())
-    const visibleStatus = displayReleaseStatus(track.status)
-    const matchesStatus = releaseStatus === 'all' || visibleStatus === releaseStatus
-    return matchesSearch && matchesStatus
-  })
   const moderationEnabled = profile?.moderation_override ?? releaseControls.moderation_enabled
   // Legacy review states remain private in the database, but appear as a neutral
   // Private state while the human moderation layer is disabled.
@@ -295,6 +288,13 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     const visibleStatus = displayReleaseStatus(status)
     return visibleStatus === 'published' ? 'Published' : visibleStatus === 'scheduled' ? 'Scheduled' : visibleStatus === 'under_review' ? 'Under review' : visibleStatus === 'rejected' ? 'Needs changes' : visibleStatus === 'private' ? 'Private' : 'Draft'
   }
+  const latestReleases = myTracks.slice(0, 4)
+  const filteredReleases = myTracks.filter(track => {
+    const matchesSearch = (track.title + ' ' + (track.genre || '')).toLowerCase().includes(releaseSearch.trim().toLowerCase())
+    const visibleStatus = displayReleaseStatus(track.status)
+    const matchesStatus = releaseStatus === 'all' || visibleStatus === releaseStatus
+    return matchesSearch && matchesStatus
+  })
   const storefrontAccess = Boolean(profile?.storefront_enabled && subscription && (
     (subscription.status === 'active' && (!subscription.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now())) ||
     (subscription.status === 'trialing' && !!subscription.current_period_end && new Date(subscription.current_period_end).getTime() > Date.now())
