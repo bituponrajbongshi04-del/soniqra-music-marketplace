@@ -283,10 +283,18 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const latestReleases = myTracks.slice(0, 4)
   const filteredReleases = myTracks.filter(track => {
     const matchesSearch = (track.title + ' ' + (track.genre || '')).toLowerCase().includes(releaseSearch.trim().toLowerCase())
-    const matchesStatus = releaseStatus === 'all' || track.status === releaseStatus
+    const visibleStatus = displayReleaseStatus(track.status)
+    const matchesStatus = releaseStatus === 'all' || visibleStatus === releaseStatus
     return matchesSearch && matchesStatus
   })
   const moderationEnabled = profile?.moderation_override ?? releaseControls.moderation_enabled
+  // Legacy review states remain private in the database, but appear as a neutral
+  // Private state while the human moderation layer is disabled.
+  const displayReleaseStatus = (status: string) => !moderationEnabled && ['under_review', 'rejected'].includes(status) ? 'private' : status
+  const displayReleaseStatusLabel = (status: string) => {
+    const visibleStatus = displayReleaseStatus(status)
+    return visibleStatus === 'published' ? 'Published' : visibleStatus === 'scheduled' ? 'Scheduled' : visibleStatus === 'under_review' ? 'Under review' : visibleStatus === 'rejected' ? 'Needs changes' : visibleStatus === 'private' ? 'Private' : 'Draft'
+  }
   const storefrontAccess = Boolean(profile?.storefront_enabled && subscription && (
     (subscription.status === 'active' && (!subscription.current_period_end || new Date(subscription.current_period_end).getTime() > Date.now())) ||
     (subscription.status === 'trialing' && !!subscription.current_period_end && new Date(subscription.current_period_end).getTime() > Date.now())
@@ -600,14 +608,14 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="creator-list-heading"><div><h2>Catalogue insights</h2><p>Live breakdown from your uploaded releases. No estimated streams or invented performance numbers.</p></div><Activity size={19} /></div>
       <div className="creator-insights-grid">
         <div className="creator-insight-panel"><div className="eyebrow">TOP GENRES</div>{genreBreakdown.length ? <div className="creator-genre-list">{genreBreakdown.map(([name, count]) => <div className="creator-genre-row" key={name}><div><span>{name}</span><strong>{count}</strong></div><div className="creator-genre-track"><i style={{ width: (count / myTracks.length * 100) + '%' }} /></div></div>)}</div> : <div className="creator-insight-empty">Your genre breakdown will appear after your first upload.</div>}</div>
-        <div className="creator-insight-panel"><div className="eyebrow">RECENT RELEASE ACTIVITY</div>{latestReleases.length ? <div className="creator-recent-list">{latestReleases.map(track => <div className="creator-recent-row" key={track.id}><span className="creator-recent-icon"><AudioLines size={14} /></span><div><strong>{track.title}</strong><small>{new Date(track.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</small></div><span className={'creator-release-status status-' + track.status}>{track.status.replace(/_/g, ' ')}</span></div>)}</div> : <div className="creator-insight-empty">Your latest uploads and their review status will appear here.</div>}</div>
+        <div className="creator-insight-panel"><div className="eyebrow">RECENT RELEASES</div>{latestReleases.length ? <div className="creator-recent-list">{latestReleases.map(track => <div className="creator-recent-row" key={track.id}><span className="creator-recent-icon"><AudioLines size={14} /></span><div><strong>{track.title}</strong><small>{new Date(track.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</small></div><span className={'creator-release-status status-' + track.status}>{track.status.replace(/_/g, ' ')}</span></div>)}</div> : <div className="creator-insight-empty">Your latest uploads and their review status will appear here.</div>}</div>
       </div>
     </section>
     <div className="creator-sales">
       <div className="creator-list-heading"><div><h2>Verified sales activity</h2><p>Only verified paid INR purchase records are included here. Pending or failed payments never count as earnings.</p></div><strong className="sales-total">₹{(sales.reduce((sum, sale) => sum + (Number(sale.amount_cents) || 0), 0) / 100).toLocaleString('en-IN')}<small>Recent paid volume · last 50</small></strong></div>
       {sales.length ? <div className="creator-track-list">{sales.map(sale => <article key={sale.id} className="creator-track-row"><div className="creator-track-icon"><CheckCircle2 size={18} /></div><div className="creator-track-copy"><strong>{sale.track_licenses?.tracks?.title || 'Sound license purchase'}</strong><span>{(sale.track_licenses?.tier || 'License').toUpperCase()} · {new Date(sale.created_at).toLocaleDateString()}</span></div><strong className="sale-amount">{sale.currency === 'INR' ? '₹' : sale.currency + ' '}{(Number(sale.amount_cents) / 100).toLocaleString('en-IN')}</strong></article>)}</div> : <div className="creator-empty compact-empty"><CheckCircle2 size={23} /><strong>No verified sales yet.</strong><span>When a payment is confirmed, its sale will appear here automatically.</span></div>}
     </div>
-    {notice && (moderationEnabled || !/AI audio screening|submitted for moderation|human moderator/i.test(notice)) && <div className="creator-notice"><CheckCircle2 size={17} />{notice}</div>}{error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
+    {notice && (moderationEnabled || !/AI audio screening|submitted for moderation|human moderator|AI detection|AI-generated music|detector|screening/i.test(notice)) && <div className="creator-notice"><CheckCircle2 size={17} />{notice}</div>}{error && <div className="auth-message auth-error creator-error" role="alert">{error}</div>}
     {editingTrack && <form className="creator-upload-form creator-edit-form" onSubmit={saveReleaseEdit}>
       <div className="creator-form-heading"><div><div className="eyebrow">EDIT RELEASE</div><h2>Update your sound</h2><p>{moderationEnabled ? 'Changes to a public release will be reviewed before they go live again.' : 'Edit your release details and save them directly to your catalogue.'}</p></div><button type="button" className="outline-small" onClick={() => { setEditingTrack(null); setEditCover(null) }}>Cancel</button></div>
       {editingTrack.cover_path && <div className="creator-artwork-preview"><img src={editingTrack.cover_path} alt="Current release cover" /><div><strong>Current artwork</strong><span>Choose a new image below to replace it.</span></div></div>}
@@ -628,7 +636,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP · max 10 MB · crop editor included'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { const file = event.target.files?.[0]; if (file) setCropRequest({ file, target: 'cover' }); event.currentTarget.value = '' }} /></label></div>
       <p className="creator-artwork-guidance">Artwork standard: 1:1 square · automatically exported at 3000 × 3000 pixels. Choose, drag and zoom your image in the crop editor.</p>
       {coverPreviewUrl && <div className="creator-artwork-preview"><img src={coverPreviewUrl} alt="Selected release cover preview" /><div><strong>Artwork preview</strong><span>{cover?.name} · {cover ? (cover.size / (1024 * 1024)).toFixed(2) + ' MB' : ''}</span><button type="button" className="outline-small" onClick={() => setCover(null)}>Remove artwork</button></div></div>}
-      {uploading && <div className="creator-upload-progress" role="status" aria-live="polite"><div className="creator-upload-progress-top"><strong>{notice}</strong><span>STEP {uploadStep} / 6</span></div><div className="creator-upload-progress-track"><i style={{ width: (uploadStep / 6 * 100) + '%' }} /></div><div className="creator-upload-progress-steps"><span className={uploadStep >= 1 ? 'done' : ''}>Preview</span><span className={uploadStep >= 2 ? 'done' : ''}>Original</span><span className={uploadStep >= 3 ? 'done' : ''}>Artwork</span><span className={uploadStep >= 4 ? 'done' : ''}>Details</span><span className={uploadStep >= 5 ? 'done' : ''}>Licenses</span><span className={uploadStep >= 6 ? 'done' : ''}>AI scan</span></div><small>Keep this page open while your files are being securely uploaded. This shows upload stages, not a byte-level percentage.</small></div>}
+      {uploading && <div className="creator-upload-progress" role="status" aria-live="polite"><div className="creator-upload-progress-top"><strong>{notice}</strong><span>STEP {uploadStep} / 6</span></div><div className="creator-upload-progress-track"><i style={{ width: (uploadStep / 6 * 100) + '%' }} /></div><div className="creator-upload-progress-steps"><span className={uploadStep >= 1 ? 'done' : ''}>Preview</span><span className={uploadStep >= 2 ? 'done' : ''}>Original</span><span className={uploadStep >= 3 ? 'done' : ''}>Artwork</span><span className={uploadStep >= 4 ? 'done' : ''}>Details</span><span className={uploadStep >= 5 ? 'done' : ''}>Licenses</span><span className={uploadStep >= 6 ? 'done' : ''}>{moderationEnabled ? 'AI scan' : 'Checks'}</span></div><small>Keep this page open while your files are being securely uploaded. This shows upload stages, not a byte-level percentage.</small></div>}
       <div className="creator-schedule-box">
         <label className="creator-schedule-toggle"><input type="checkbox" checked={scheduleRelease} onChange={event => setScheduleRelease(event.target.checked)} /><span><strong>Schedule this release</strong><small>Choose a future date and time. Your beat stays private until then.</small></span></label>
         {scheduleRelease && <label className="creator-schedule-date">Publish date & time<input type="datetime-local" min={toLocalDateTimeInput(new Date(Date.now() + 5 * 60 * 1000))} max={toLocalDateTimeInput(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000))} value={scheduledPublishAt} onChange={event => setScheduledPublishAt(event.target.value)} required /><small>{moderationEnabled ? 'At the scheduled time, it will enter human moderation.' : 'At the scheduled time, it will publish to the marketplace after enabled checks.'}</small></label>}
@@ -644,7 +652,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       <div className="creator-form-actions"><span>{moderationEnabled ? 'Uploads enter human review first.' : 'Eligible uploads publish directly after enabled checks.'}</span><button className="primary-btn" type="submit" disabled={uploading}>{uploading ? <><LoaderCircle className="spin" size={16} /> Uploading…</> : <><UploadCloud size={16} /> {moderationEnabled ? 'Submit for review' : 'Publish release'}</>}</button></div>
     </form>}
     <div className="creator-list-heading"><div><h2>Your releases</h2><p>Manage your songs and beats, edit details or remove a release.</p></div><Activity size={19} /></div>
-    {myTracks.length > 0 && <div className="creator-release-tools"><input type="search" value={releaseSearch} onChange={event => setReleaseSearch(event.target.value)} placeholder="Search title or genre…" aria-label="Search releases" /><ThemedSelect value={releaseStatus} onChange={setReleaseStatus} options={[{value:'all',label:'All releases'},{value:'draft',label:'Drafts'},...(moderationEnabled?[{value:'under_review',label:'Under review'}]:[]),{value:'published',label:'Published'},{value:'rejected',label:'Needs changes'},{value:'scheduled',label:'Scheduled'}]} /></div>}
+    {myTracks.length > 0 && <div className="creator-release-tools"><input type="search" value={releaseSearch} onChange={event => setReleaseSearch(event.target.value)} placeholder="Search title or genre…" aria-label="Search releases" /><ThemedSelect value={releaseStatus} onChange={setReleaseStatus} options={[{value:'all',label:'All releases'},{value:'draft',label:'Drafts'},...(!moderationEnabled?[{value:'private',label:'Private'}]:[{value:'under_review',label:'Under review'},{value:'rejected',label:'Needs changes'}]),{value:'published',label:'Published'},{value:'scheduled',label:'Scheduled'}]} /></div>}
      {myTracks.length ? (
        filteredReleases.length ? (
          <div className="creator-track-list">
@@ -658,12 +666,13 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    <strong>{track.title}</strong>
                    <span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span>
                  </div>
-                 <span className={'status-pill status-' + track.status}>{track.release_type === 'song' ? 'SONG · ' : 'BEAT · '}{track.status.replace('_', ' ')}</span>
-                 <div className={'creator-release-status-note release-note-' + track.status} role="status">
-                   {track.status === 'draft' && 'Private draft · Only you can see this release. Edit it when it is ready for submission.'}
+                 <span className={'status-pill status-' + displayReleaseStatus(track.status)}>{track.release_type === 'song' ? 'SONG · ' : 'BEAT · '}{displayReleaseStatusLabel(track.status)}</span>
+                 <div className={'creator-release-status-note release-note-' + displayReleaseStatus(track.status)} role="status">
+                   {track.status === 'draft' && 'Draft · This release is private. Edit it whenever you are ready to publish.'}
                    {track.status === 'scheduled' && 'Scheduled · This release stays private until its scheduled time.'}
                    {track.status === 'scheduled' && track.scheduled_at && ' Publishes ' + new Date(track.scheduled_at).toLocaleString() + (moderationEnabled ? ', then enters human review.' : ', then goes live after enabled checks.')}
-                   {moderationEnabled && track.status === 'under_review' && 'In review · Your release has been submitted. We’ll show the decision here when moderation is complete.'}
+                   {!moderationEnabled && ['under_review', 'rejected'].includes(track.status) && 'Private · This release is not currently visible in the marketplace.'}
+                    {moderationEnabled && track.status === 'under_review' && 'In review · Your release has been submitted. We’ll show the decision here when moderation is complete.'}
                    {moderationEnabled && track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
                    {track.status === 'published' && 'Published · Available in the SONIQRA marketplace.'}
                  </div>
@@ -687,7 +696,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                  {['draft', 'rejected'].includes(track.status) && (
                    <div className="creator-ai-screening-action">
                      <button type="button" className="outline-small" disabled={scanningTrackId === track.id || !!scanningTrackId} onClick={() => void runAiScan(track.id)}>
-                       {scanningTrackId === track.id ? 'Please wait…' : aiScreenings[track.id]?.status === 'clear' ? (releaseControls.moderation_enabled ? 'Submit for review' : 'Publish release') : !releaseControls.ai_detection_enabled ? (releaseControls.moderation_enabled ? 'Submit release' : 'Publish release') : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan'}
+                       {scanningTrackId === track.id ? 'Please wait…' : moderationEnabled ? aiScreenings[track.id]?.status === 'clear' ? 'Submit for review' : !releaseControls.ai_detection_enabled ? 'Submit release' : aiScreenings[track.id]?.status === 'pending' ? 'Check AI scan' : 'Run AI scan' : 'Publish release'}
                      </button>
                    </div>
                  )}
@@ -704,7 +713,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    <a className="creator-release-open-link" href={releaseShareUrl(track.id,false)} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/> Open public {track.release_type==='song'?'song':'beat'} page</a>
                  </div>}
                </article>
-               {track.status === 'rejected' && rejectionReasons[track.id] && (
+               {moderationEnabled && track.status === 'rejected' && rejectionReasons[track.id] && (
                  <div className="creator-rejection-feedback">
                    <strong>Latest moderator feedback · what to fix</strong>
                    <p>{rejectionReasons[track.id]}</p>
@@ -716,7 +725,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    {loadingHistory ? <span>Loading release activity…</span> : (
                      <>
                        <div className="creator-history-section">
-                         <strong className="creator-history-section-title">REVIEW ACTIVITY</strong>
+                         {moderationEnabled && <strong className="creator-history-section-title">REVIEW ACTIVITY</strong>}
                          {reviewHistory.length ? reviewHistory.map((decision, index) => (
                            <article className="creator-review-event" key={decision.track_id + decision.created_at + index}>
                              <div className="creator-review-event-heading">
