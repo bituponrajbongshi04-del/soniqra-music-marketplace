@@ -101,7 +101,6 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [nonProfitMaxStreams, setNonProfitMaxStreams] = useState('10000')
   const [nonProfitMaxVideos, setNonProfitMaxVideos] = useState('1')
   const [notice, setNotice] = useState('')
-  const [copiedReleaseLink,setCopiedReleaseLink] = useState<string|null>(null)
   const [deletingTrackId,setDeletingTrackId] = useState<string|null>(null)
   const [error, setError] = useState('')
   const [releaseSearch, setReleaseSearch] = useState('')
