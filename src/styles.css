@@ -1167,3 +1167,27 @@ select:focus-visible {
  .creator-card-icon-btn{width:28px;height:28px;flex-basis:28px}
  .creator-release-card-tools{gap:4px}
 }
+
+
+/* Audio-first discovery cards: price and license data live on the release detail page. */
+.discover-track-card{cursor:pointer;outline:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.discover-track-card:focus-visible{border-color:#b5a2ff;box-shadow:0 0 0 3px #9b7cff35}
+.discover-track-cover{height:176px}
+.discover-track-info{padding:15px 14px 13px}
+.discover-track-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
+.discover-track-heading h3{margin:0;color:#f6f3ff;font:600 15px 'Space Grotesk',sans-serif;letter-spacing:.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.discover-track-heading p{display:flex;align-items:center;gap:5px;margin:6px 0 0;color:#a7a2bb;font-size:11px}
+.discover-track-heading p svg{color:#a991ff}
+.creator-name-static{color:#aaa6bc}
+.discover-market-label{flex-shrink:0;border:1px solid #a991ff36;border-radius:5px;padding:5px 7px;color:#b9a9f7;background:#9b7cff10;font-size:8px;font-weight:800;letter-spacing:1.2px}
+.discover-wave-row{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}
+.discover-play-button{width:31px;height:31px;flex-shrink:0;display:grid;place-items:center;border:1px solid #a991ff55;border-radius:50%;background:#9b7cff19;color:#d8cbff}
+.discover-play-button.is-playing{background:#9b7cff;color:white;box-shadow:0 0 18px #9b7cff55}
+.discover-waveform{height:30px;min-width:0;flex:1;display:flex;align-items:center;justify-content:space-between;gap:2px;overflow:hidden}
+.discover-waveform span{display:block;flex:1;min-width:2px;border-radius:3px;background:linear-gradient(180deg,#b8a5ff,#7564c4);opacity:.68;transform-origin:center;transition:opacity .18s,filter .18s}
+.discover-waveform.is-playing span{opacity:1;filter:drop-shadow(0 0 4px #a991ff);animation:discover-wave-pulse .72s ease-in-out infinite alternate}
+.discover-waveform.is-playing span:nth-child(3n){animation-delay:.12s}
+.discover-waveform.is-playing span:nth-child(4n){animation-delay:.24s}
+.discover-open-hint{flex-shrink:0;color:#79758e;font-size:8px;font-weight:800;letter-spacing:1.2px}
+@keyframes discover-wave-pulse{from{transform:scaleY(.72)}to{transform:scaleY(1.14)}}
+@media(max-width:760px){.discover-track-cover{height:132px}.discover-track-info{padding:11px 10px}.discover-track-heading h3{font-size:12px}.discover-track-heading p{font-size:9px}.discover-market-label{font-size:7px;padding:4px 5px}.discover-wave-row{gap:7px;margin-top:10px;padding-top:9px}.discover-play-button{width:28px;height:28px}.discover-waveform{height:25px;gap:1.5px}}
