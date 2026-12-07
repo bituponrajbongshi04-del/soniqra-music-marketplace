@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Activity, AudioLines, CheckCircle2, Clock3, Copy, ExternalLink, FileAudio, ImagePlus, LoaderCircle, Music2, Pencil, Plus, Share2, UploadCloud } from 'lucide-react'
+import { Activity, AudioLines, CheckCircle2, Clock3, Copy, FileAudio, ImagePlus, LoaderCircle, Music2, Pencil, Plus, Share2, UploadCloud } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import ThemedSelect from './ThemedSelect'
@@ -121,12 +121,9 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
 
   const releaseShareUrl = (trackId:string, compact:boolean) => window.location.origin + window.location.pathname + (compact ? '?s=' + trackIdToShortCode(trackId) : '?track=' + encodeURIComponent(trackId))
   const copyReleaseShareUrl = async (track:CreatorTrack, compact:boolean) => {
-    const key=track.id+(compact?'-short':'-normal')
     try {
       await navigator.clipboard.writeText(releaseShareUrl(track.id,compact))
-      setCopiedReleaseLink(key)
       setNotice('Release link copied.')
-      window.setTimeout(()=>setCopiedReleaseLink(current=>current===key?null:current),1800)
     } catch { setError('Could not copy the share link. Open the public release and copy its URL instead.') }
   }
   const shareRelease = async (track:CreatorTrack) => {
