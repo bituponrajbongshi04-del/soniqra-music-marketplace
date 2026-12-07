@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Activity, AudioLines, CheckCircle2, Clock3, Copy, ExternalLink, FileAudio, ImagePlus, LoaderCircle, Music2, Plus, UploadCloud } from 'lucide-react'
+import { Activity, AudioLines, CheckCircle2, Clock3, Copy, ExternalLink, FileAudio, ImagePlus, LoaderCircle, Music2, Pencil, Plus, Share2, UploadCloud } from 'lucide-react'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import ThemedSelect from './ThemedSelect'
@@ -128,6 +128,17 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       setNotice((compact?'Short':'Normal')+' share link copied for '+track.title+'.')
       window.setTimeout(()=>setCopiedReleaseLink(current=>current===key?null:current),1800)
     } catch { setError('Could not copy the share link. Open the public release and copy its URL instead.') }
+  }
+  const shareRelease = async (track:CreatorTrack) => {
+    const url = releaseShareUrl(track.id,true)
+    try {
+      if (navigator.share) await navigator.share({ title: track.title, text: 'Listen to '+track.title+' on SONIQRA', url })
+      else { await navigator.clipboard.writeText(url); setNotice('Share link copied.') }
+    } catch (cause) {
+      if (cause instanceof Error && cause.name === 'AbortError') return
+      try { await navigator.clipboard.writeText(url); setNotice('Share link copied.') }
+      catch { setError('Sharing is not available on this device right now.') }
+    }
   }
   const loadProfile = useCallback(async (creatorId: string) => {
     if (!supabase) return
@@ -668,6 +679,11 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    <strong>{track.title}</strong>
                    <span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span>
                  </div>
+                 <div className="creator-release-card-tools">
+                   {track.status === 'published' && <button type="button" className="creator-card-icon-btn" title="Copy release link" aria-label="Copy release link" onClick={() => void copyReleaseShareUrl(track,true)}><Copy size={15}/></button>}
+                   {track.status === 'published' && <button type="button" className="creator-card-icon-btn" title="Share release" aria-label="Share release" onClick={() => void shareRelease(track)}><Share2 size={15}/></button>}
+                   {track.status !== 'scheduled' && <button type="button" className="creator-card-icon-btn" title="Edit release" aria-label="Edit release" onClick={() => beginReleaseEdit(track)}><Pencil size={15}/></button>}
+                 </div>
                  <span className={'status-pill status-' + displayReleaseStatus(track.status)}>{track.release_type === 'song' ? 'SONG · ' : 'BEAT · '}{displayReleaseStatusLabel(track.status)}</span>
                  <div className={'creator-release-status-note release-note-' + displayReleaseStatus(track.status)} role="status">
                    {track.status === 'draft' && 'Draft · This release is private. Edit it whenever you are ready to publish.'}
@@ -703,17 +719,9 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    </div>
                  )}
                  <div className="creator-release-actions">
-                   {track.status !== 'scheduled' && <button type="button" className="outline-small creator-release-edit-btn" onClick={() => beginReleaseEdit(track)}>Edit</button>}
                    <button type="button" className="outline-small creator-release-delete-btn" disabled={deletingTrackId===track.id} onClick={() => void deleteRelease(track)}>{deletingTrackId===track.id ? 'Removing…' : 'Remove'}</button>
-                   <button type="button" className="outline-small creator-history-btn" onClick={() => void toggleReleaseHistory(track.id)}>
-                     <Clock3 size={13} /> {historyTrackId === track.id ? 'Hide history' : 'History'}
-                   </button>
-                 </div>                 {track.status === 'published' && <div className="creator-release-share">
-                   <div className="creator-release-share-heading"><strong>PUBLIC SHARE LINKS</strong><span>Anyone with a link can open this release</span></div>
-                   <div className="creator-release-share-row"><span>Normal link</span><code>{releaseShareUrl(track.id,false)}</code><button type="button" className="outline-small" onClick={()=>void copyReleaseShareUrl(track,false)}><Copy size={13}/>{copiedReleaseLink===track.id+'-normal'?'Copied':'Copy'}</button></div>
-                   <div className="creator-release-share-row"><span>Short link</span><code>{releaseShareUrl(track.id,true)}</code><button type="button" className="outline-small" onClick={()=>void copyReleaseShareUrl(track,true)}><Copy size={13}/>{copiedReleaseLink===track.id+'-short'?'Copied':'Copy'}</button></div>
-                   <a className="creator-release-open-link" href={releaseShareUrl(track.id,false)} target="_blank" rel="noopener noreferrer"><ExternalLink size={13}/> Open public {track.release_type==='song'?'song':'beat'} page</a>
-                 </div>}
+                   <button type="button" className="outline-small creator-history-btn" onClick={() => void toggleReleaseHistory(track.id)}><Clock3 size={13}/>{historyTrackId === track.id ? 'Hide history' : 'History'}</button>
+                 </div>
                </article>
                {moderationEnabled && track.status === 'rejected' && rejectionReasons[track.id] && (
                  <div className="creator-rejection-feedback">
