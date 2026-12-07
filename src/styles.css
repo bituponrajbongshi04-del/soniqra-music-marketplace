@@ -1191,3 +1191,5 @@ select:focus-visible {
 .discover-open-hint{flex-shrink:0;color:#79758e;font-size:8px;font-weight:800;letter-spacing:1.2px}
 @keyframes discover-wave-pulse{from{transform:scaleY(.72)}to{transform:scaleY(1.14)}}
 @media(max-width:760px){.discover-track-cover{height:132px}.discover-track-info{padding:11px 10px}.discover-track-heading h3{font-size:12px}.discover-track-heading p{font-size:9px}.discover-market-label{font-size:7px;padding:4px 5px}.discover-wave-row{gap:7px;margin-top:10px;padding-top:9px}.discover-play-button{width:28px;height:28px}.discover-waveform{height:25px;gap:1.5px}}
+
+.handle-status{display:block;margin-top:5px;color:#a9a2c5;font-size:11px;line-height:1.45}.handle-status.is-error{color:#ff9eaa}
