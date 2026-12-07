@@ -125,7 +125,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     try {
       await navigator.clipboard.writeText(releaseShareUrl(track.id,compact))
       setCopiedReleaseLink(key)
-      setNotice((compact?'Short':'Normal')+' share link copied for '+track.title+'.')
+      setNotice('Release link copied.')
       window.setTimeout(()=>setCopiedReleaseLink(current=>current===key?null:current),1800)
     } catch { setError('Could not copy the share link. Open the public release and copy its URL instead.') }
   }
@@ -678,14 +678,13 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                  <div className="creator-track-copy">
                    <strong>{track.title}</strong>
                    <span>{track.genre || 'Other'}{track.bpm ? ' · ' + track.bpm + ' BPM' : ''} · {new Date(track.created_at).toLocaleDateString()}</span>
+                 <span className={'status-pill status-' + displayReleaseStatus(track.status)}>{track.release_type === 'song' ? 'SONG · ' : 'BEAT · '}{displayReleaseStatusLabel(track.status)}</span>
                    </div>
                  <div className="creator-release-card-tools">
                    {track.status === 'published' && <button type="button" className="creator-card-icon-btn" title="Copy release link" aria-label="Copy release link" onClick={() => void copyReleaseShareUrl(track,true)}><Copy size={15}/></button>}
                    {track.status === 'published' && <button type="button" className="creator-card-icon-btn" title="Share release" aria-label="Share release" onClick={() => void shareRelease(track)}><Share2 size={15}/></button>}
                    {track.status !== 'scheduled' && <button type="button" className="creator-card-icon-btn" title="Edit release" aria-label="Edit release" onClick={() => beginReleaseEdit(track)}><Pencil size={15}/></button>}
-                 </div>
-                 <span className={'status-pill status-' + displayReleaseStatus(track.status)}>{track.release_type === 'song' ? 'SONG · ' : 'BEAT · '}{displayReleaseStatusLabel(track.status)}</span>
-                 <div className={'creator-release-status-note release-note-' + displayReleaseStatus(track.status)} role="status">
+                 </div>                 <div className={'creator-release-status-note release-note-' + displayReleaseStatus(track.status)} role="status">
                    {track.status === 'draft' && 'Draft · This release is private. Edit it whenever you are ready to publish.'}
                    {track.status === 'scheduled' && 'Scheduled · This release stays private until its scheduled time.'}
                    {track.status === 'scheduled' && track.scheduled_at && ' Publishes ' + new Date(track.scheduled_at).toLocaleString() + (moderationEnabled ? ', then enters human review.' : ', then goes live after enabled checks.')}
