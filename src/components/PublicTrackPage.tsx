@@ -94,12 +94,12 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
         </div>
       </div>
     </article>
-    {isBeat&&<section className="public-profile-section">
-      <div className="profile-section-title"><div><span>LICENSE & PURCHASE</span><h2>{track.track_licenses.length?'Choose a beat license':'Beat details'}</h2></div></div>
+    <section className="public-profile-section">
+      <div className="profile-section-title"><div><span>LICENSE & PURCHASE</span><h2>{track.track_licenses.length?'Available license options':isBeat?'Beat details':'Release details'}</h2></div></div>
       {track.track_licenses.length?<div className="release-license-list">{track.track_licenses.map(item=><div key={item.id}>
         <b>{item.license_name||item.tier.replace(/_/g,' ').toUpperCase()}</b><span>{item.terms||'License terms provided by the creator'}{item.revenue_split&&` · Creator ${item.revenue_split.creator_percent??100}% / collaborators ${item.revenue_split.collaborator_percent??0}%`}{item.is_free_nonprofit?' · Non-commercial use only; monetization and resale prohibited.':''}</span><strong>{item.is_free_nonprofit||item.tier==='free_nonprofit'?'FREE':'₹'+(item.price_cents/100).toLocaleString('en-IN')}</strong>
         <button type="button" className="primary-btn public-license-add" onClick={()=>onAddToCart(track.id,{id:item.id,tier:item.tier,price:item.price_cents/100},{title:track.title,producer:track.profiles?.display_name||'Independent creator'})}>{item.is_free_nonprofit||item.tier==='free_nonprofit'?'Select free license':'Add to cart'}</button>
-      </div>)}</div>:<p className="profile-muted">The producer has not added purchase licenses yet. Contact the creator for details.</p>}
-    </section>}
+      </div>)}</div>:<p className="profile-muted">{isBeat?'The producer has not added purchase licenses yet. Contact the creator for details.':'This release is available for listening. No paid license has been listed.'}</p>}
+    </section>
   </section>
 }
