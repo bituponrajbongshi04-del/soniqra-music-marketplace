@@ -23,6 +23,8 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
   const [editing,setEditing]=useState(false)
   const [saving,setSaving]=useState(false)
   const [editBio,setEditBio]=useState('')
+  const [editUsername,setEditUsername]=useState('')
+  const [usernameStatus,setUsernameStatus]=useState('')
   const [editBanner,setEditBanner]=useState('')
   const [editAvatar,setEditAvatar]=useState('')
   const [editInstagram,setEditInstagram]=useState('')
@@ -46,6 +48,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
       if(pe||!p){setError('This profile could not be found. Check the username or profile link.');setLoading(false);return}
       const person=p as Profile
       setProfile(person)
+      setEditUsername(person.username||'')
       setEditBio(person.bio||'');setEditBanner(person.banner_url||'');setEditAvatar(person.avatar_url||'');setEditCreatorType(person.creator_type==='artist'?'artist':'producer')
       const links=person.social_links||{}
       setEditInstagram(links.instagram||'');setEditYoutube(links.youtube||'');setEditSpotify(links.spotify||'');setEditWebsite(links.website||'')
@@ -70,6 +73,20 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
     return()=>{alive=false}
   },[username,currentUserId])
 
+  useEffect(()=>{
+    const clean=editUsername.trim().toLowerCase()
+    if(!supabase||!profile||!isOwn||!clean){setUsernameStatus('');return}
+    if(!/^[a-z0-9_]{3,24}$/.test(clean)){setUsernameStatus('Use 3–24 lowercase letters, numbers or underscores.');return}
+    if(clean===profile.username){setUsernameStatus('Current handle');return}
+    let active=true
+    const timer=window.setTimeout(async()=>{
+      const {data,error:checkError}=await supabase.from('profiles').select('id').eq('username',clean).neq('id',profile.id).maybeSingle()
+      if(!active)return
+      setUsernameStatus(checkError?'Could not check handle right now.':data?'This handle is already taken.':'Handle is available.')
+    },350)
+    return()=>{active=false;window.clearTimeout(timer)}
+  },[editUsername,profile,isOwn])
+
   const share=async()=>{
     const url=window.location.origin+window.location.pathname+'?profile='+encodeURIComponent(username)
     try{if(navigator.share)await navigator.share({title:(profile?.display_name||username)+' on SONIQRA',url});else{await navigator.clipboard.writeText(url);setCopied(true);window.setTimeout(()=>setCopied(false),1800)}}catch{}
@@ -77,16 +94,22 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
   const saveProfile=async(event:FormEvent)=>{
     event.preventDefault()
     if(!supabase||!profile||!isOwn)return
+    const cleanUsername=editUsername.trim().toLowerCase()
+    if(!/^[a-z0-9_]{3,24}$/.test(cleanUsername)){setEditError('Handle must be 3–24 characters using lowercase letters, numbers or underscores.');return}
+    const {data:existingHandle,error:handleCheckError}=await supabase.from('profiles').select('id').eq('username',cleanUsername).neq('id',profile.id).maybeSingle()
+    if(handleCheckError){setEditError('Could not verify handle availability. Please try again.');return}
+    if(existingHandle){setEditError('That handle is already taken. Choose another one.');return}
     const banner=safeUrl(editBanner),avatar=safeUrl(editAvatar)
     if(editBanner.trim()&&!banner){setEditError('Enter a valid banner image URL beginning with https://');return}
     if(editAvatar.trim()&&!avatar){setEditError('Enter a valid avatar image URL beginning with https://');return}
     const links={instagram:safeUrl(editInstagram),youtube:safeUrl(editYoutube),spotify:safeUrl(editSpotify),website:safeUrl(editWebsite)}
     setSaving(true);setEditError('')
-    const {error:e}=await supabase.from('profiles').update({bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}).eq('id',profile.id)
+    const {error:e}=await supabase.from('profiles').update({username:cleanUsername,bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}).eq('id',profile.id)
     setSaving(false)
-    if(e){setEditError(e.message);return}
-    setProfile(v=>v?({...v,bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}):v)
+    if(e){setEditError(e.code==='23505'?'That handle was just claimed by another user. Please choose another one.':e.message);return}
+    setProfile(v=>v?({...v,username:cleanUsername,bio:editBio.trim()||null,banner_url:banner||null,avatar_url:avatar||null,social_links:links,...(profile.role==='creator'?{creator_type:editCreatorType}:{})}):v)
     setEditing(false)
+    if(cleanUsername!==username)onOpenProfile(cleanUsername)
   }
   const togglePrivacy=async(field:'show_liked_tracks'|'show_listening_stats')=>{
     if(!supabase||!profile||!isOwn)return
@@ -138,6 +161,7 @@ export default function PublicProfile({ username, currentUserId, onBack, onOpenT
     {listener&&isOwn&&<div className="profile-upgrade-panel"><div><span>READY TO CREATE?</span><strong>Turn your profile into a creator studio.</strong><small>Publish music, build a catalogue and share your artist or producer page.</small></div><select value={upgradeType} onChange={e=>setUpgradeType(e.target.value as 'artist'|'producer')}><option value="artist">Recording Artist</option><option value="producer">Beat Producer</option></select><button className="primary-btn" type="button" onClick={()=>void becomeCreator()} disabled={upgrading}>{upgrading?'Setting up…':'Become a creator'}</button>{upgradeError&&<p className="auth-message auth-error">{upgradeError}</p>}</div>}
     {editing&&isOwn&&<form className="profile-customize-panel" onSubmit={saveProfile}>
       <div className="profile-section-title"><div><span>YOUR PUBLIC IDENTITY</span><h2>Customize profile</h2></div><Pencil size={18}/></div>
+      <label>Public handle<input value={editUsername} onChange={e=>setEditUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,''))} maxLength={24} minLength={3} required placeholder="your_unique_handle"/><small className={usernameStatus.includes('taken')||usernameStatus.includes('Could not')||usernameStatus.includes('Use 3')?'handle-status is-error':'handle-status'}>{usernameStatus||'Your unique public profile address'}</small></label>
       {creator&&<label>Creator profile type<select value={editCreatorType} onChange={e=>setEditCreatorType(e.target.value as 'artist'|'producer')}><option value="artist">Recording Artist</option><option value="producer">Beat Producer</option></select></label>}
       <label>Bio<textarea rows={3} maxLength={500} value={editBio} onChange={e=>setEditBio(e.target.value)} placeholder="Tell listeners who you are and what you make…"/></label>
       <label>Banner image URL<input value={editBanner} onChange={e=>setEditBanner(e.target.value)} placeholder="https://…"/></label>
