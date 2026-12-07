@@ -1200,3 +1200,8 @@ select:focus-visible {
 .storefront-track-waveform.is-playing span{animation:discover-wave-pulse .72s ease-in-out infinite alternate}
 .storefront-track-waveform.is-playing span:nth-child(3n){animation-delay:.12s}
 .storefront-track-waveform.is-playing span:nth-child(4n){animation-delay:.24s}
+
+.creator-profile-handle,.creator-handle-link,.public-profile-handle-link{width:fit-content;border:0;padding:0;background:none;color:#b8a7ff;text-decoration:none;font:inherit;cursor:pointer}
+.creator-profile-handle:hover,.creator-handle-link:hover,.public-profile-handle-link:hover{color:#e0d7ff;text-decoration:underline}
+.creator-handle-link{font-size:11px;color:#a99aff}
+.public-profile-handle-link{font-size:inherit;color:#b9a7ff}
