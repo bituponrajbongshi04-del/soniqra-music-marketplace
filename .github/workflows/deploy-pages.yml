@@ -40,7 +40,7 @@ jobs:
           fi
 
       - name: Build production site
-        run: npm run build
+        run: npm run build -- --mode github-pages
         env:
           VITE_SUPABASE_URL: https://uunsupwhrkrwkihotuba.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
