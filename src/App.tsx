@@ -4,28 +4,7 @@ import ThemedSelect from './components/ThemedSelect'
 import CopyrightReportModal from './components/CopyrightReportModal'
 import LegalModal, { type LegalSection } from './components/LegalModal'
 import CreatorDashboard from './components/CreatorDashboard'
-import CollabExchange from './components/CollabExchange'
-import StorefrontDirectory from './components/StorefrontDirectory'
-import AdminModeration from './components/AdminModeration'
-import NotificationsCenter from './components/NotificationsCenter'
-import RightsCenter from './components/RightsCenter'
-import Challenges from './components/Challenges'
-import CreatorGrowthStudio from './components/CreatorGrowthStudio'
-import AdminOperations from './components/AdminOperations'
-import PublicProfile from './components/PublicProfile'
-import PublicTrackPage from './components/PublicTrackPage'
-import { shortCodeToTrackId } from './lib/shareLinks'
-import { isSupabaseConfigured, supabase } from './lib/supabase'
-import {
-  Activity, ArrowRight, AudioLines, BadgeCheck, Bell, ChartNoAxesCombined,
-  ChevronDown, CircleHelp, Heart, LayoutDashboard, Music2, Trophy,
-  Menu, Mic2, Play, Search, ShoppingBag, Settings2, Volume2,
-  SlidersHorizontal, Sparkles, Store, Users, ShieldCheck
-} from 'lucide-react'
-
-type LicenseOption = { id: string; tier: string; price: number; terms?: string; isFreeNonProfit?: boolean }
-type CartItem = { trackId: string | number; licenseId?: string; tier?: string; price?: number; title?: string; producer?: string }
-type PlatformAnnouncement = { id:string; title:string; body:string; severity:'info'|'success'|'warning' }
+import CollabExchaactiveNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{visibleCart.length ? `${visibleCart.length} license(s) selected. Pay by UPI and submit proof for manual verification.` : 'Your cart is waiting for its first sound.'}</p>{visibleCart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{visibleCart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{visibleCart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t && !item.title) return null; const license = t?.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t?.price ?? 0; const title = t?.title || item.title || 'SONIQRA sound'; const tier = item.tier || license?.tier || 'License'; const canCheckout = !!item.licenseId && isTrackUuid(item.trackId) && price > 0; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{title} <small>by {t?.producer || item.producer || 'Independent creator'} · {tier.toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button>{canCheckout && <button className="primary-btn cart-pay-button" onClick={() => { if (!userId) { setAuthOpen(true); return } setManualCheckoutItem({item,title,tier,amount:price}) }}>Pay by UPI</button>}</div> })}<div className="cart-checkout-note"><strong>Manual payment verification</strong><span>Pay using the configured SONIQRA QR, submit your UPI reference and screenshot, then wait for an administrator to verify it. Downloads unlock only after approval.</span></div>{userId ? <MyPurchases userId={userId}/> : <button className="outline-small" onClick={() => setAuthOpen(true)}>Sign in to view purchases</button>}</section>ing' }
 
 type Track = {
   id: string | number
@@ -116,6 +95,7 @@ function App() {
   const [playbackVolume, setPlaybackVolume] = useState(0.85)
   const [saved, setSaved] = useState<Array<string | number>>(() => { try { return JSON.parse(window.localStorage.getItem('soniqra:saved') || '[]') as Array<string | number> } catch { return [] } })
   const [cart, setCart] = useState<CartItem[]>([])
+  const [manualCheckoutItem, setManualCheckoutItem] = useState<{ item: CartItem; title: string; tier: string; amount: number } | null>(null)
   const [cartLoadedFor, setCartLoadedFor] = useState<string | null>(null)
   const cartOwnerKey = userId || 'guest'
 
@@ -482,6 +462,7 @@ function App() {
       {legalSection && <LegalModal section={legalSection} onClose={() => setLegalSection(null)} />}
       {reportTrack && userId && <CopyrightReportModal trackId={reportTrack.id} trackTitle={reportTrack.title} userId={userId} onClose={() => setReportTrack(null)} />}
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => { setUserEmail(null); setUserId(null); setUserRole(null); setCart([]); setCartLoadedFor(null) }} passwordRecovery={passwordRecovery} onPasswordUpdated={() => { setPasswordRecovery(false); setAuthOpen(false); window.history.replaceState({}, document.title, window.location.pathname) }} />}
+      {manualCheckoutItem && userId && <ManualCheckout userId={userId} licenseId={manualCheckoutItem.item.licenseId || ''} trackTitle={manualCheckoutItem.title} licenseTier={manualCheckoutItem.tier} amount={manualCheckoutItem.amount} onClose={() => setManualCheckoutItem(null)} onSubmitted={() => { setManualCheckoutItem(null); setCatalogueMessage('Payment proof submitted. Check My purchases for the order status.') }} />}
     </div>
   )
 }
