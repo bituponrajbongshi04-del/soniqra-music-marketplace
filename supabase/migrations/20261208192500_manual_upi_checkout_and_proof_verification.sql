@@ -188,3 +188,9 @@ as $$ select app_private.admin_review_manual_payment(p_proof_id,p_approve,p_revi
 create or replace function public.get_paid_purchase_download(p_purchase_id uuid)
 returns jsonb language sql security definer set search_path=''
 as $$ select app_private.get_paid_purchase_download(p_purchase_id); $$;
+
+
+-- Allow only administrators to inspect purchase details while reviewing payment proofs.
+drop policy if exists "Admins can view all purchases" on public.purchases;
+create policy "Admins can view all purchases" on public.purchases for select to authenticated
+using(exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin'::public.account_role));
