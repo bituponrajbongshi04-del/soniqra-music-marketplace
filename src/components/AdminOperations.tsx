@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Activity, AlertCircle, BadgeCheck, Clock3, Download, LoaderCircle, RefreshCw, ShieldCheck, Users, Music2, Trophy, ClipboardList, Search, ArrowUpRight, Flag, Copyright } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import AdminManualPayments from './AdminManualPayments'
 
 type ProfileRow={id:string;username:string|null;display_name:string|null;role:string;is_verified:boolean;account_status:'active'|'held'|'terminated';account_status_reason:string|null;account_status_updated_at:string|null;moderation_override:boolean|null;created_at:string}
 type AuditRow={id:number;actor_id:string|null;event_type:string;entity_type:string;entity_id:string|null;summary:string;details:Record<string,unknown>;created_at:string}
