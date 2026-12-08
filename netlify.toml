@@ -4,6 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "24"
+  VITE_SUPABASE_URL = "https://uunsupwhrkrwkihotuba.supabase.co"
 
 [[redirects]]
   from = "/*"
