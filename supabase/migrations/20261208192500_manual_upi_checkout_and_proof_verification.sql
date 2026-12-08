@@ -194,3 +194,40 @@ as $$ select app_private.get_paid_purchase_download(p_purchase_id); $$;
 drop policy if exists "Admins can view all purchases" on public.purchases;
 create policy "Admins can view all purchases" on public.purchases for select to authenticated
 using(exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin'::public.account_role));
+
+
+-- Never accept payment for a licence whose delivery file/rights flow is not ready.
+create or replace function app_private.create_manual_purchase(p_license_id uuid)
+returns uuid language plpgsql security definer set search_path=''
+as $$
+declare v_actor uuid:=auth.uid(); v_license public.track_licenses%rowtype; v_track public.tracks%rowtype; v_id uuid; v_delivery_path text;
+begin
+ if v_actor is null then raise exception 'Sign in before checkout' using errcode='42501'; end if;
+ if not coalesce((app_private.read_manual_payment_settings()->>'enabled')::boolean,false) then raise exception 'Manual UPI checkout is not enabled yet'; end if;
+ select * into v_license from public.track_licenses where id=p_license_id and is_available=true;
+ if not found then raise exception 'This license is no longer available'; end if;
+ select * into v_track from public.tracks where id=v_license.track_id and status='published';
+ if not found then raise exception 'This sound is no longer available'; end if;
+ if v_license.price_cents<=0 or coalesce(v_license.is_free_nonprofit,false) then raise exception 'Free licenses do not require payment'; end if;
+ if v_license.tier::text in ('trackout','exclusive','custom') then raise exception 'This license type is not available for checkout yet'; end if;
+ v_delivery_path:=coalesce(nullif(v_license.delivery_path,''),v_track.original_path);
+ if v_license.tier::text='mp3' and lower(v_delivery_path) !~ '\.mp3$' then raise exception 'The creator has not uploaded an MP3 master for this license'; end if;
+ if v_license.tier::text='wav' and lower(v_delivery_path) !~ '\.wav$' then raise exception 'The creator has not uploaded a WAV master for this license'; end if;
+ if nullif(v_delivery_path,'') is null then raise exception 'The creator has not uploaded a downloadable master for this license'; end if;
+ insert into public.purchases(buyer_id,creator_id,license_id,amount_cents,currency,payment_status)
+ values(v_actor,v_track.creator_id,v_license.id,v_license.price_cents,'INR','pending') returning id into v_id;
+ return v_id;
+end; $$;
+
+create or replace function app_private.get_paid_purchase_download(p_purchase_id uuid)
+returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_actor uuid:=auth.uid(); v_path text; v_title text;
+begin
+ select coalesce(nullif(l.delivery_path,''),t.original_path),t.title into v_path,v_title
+ from public.purchases p join public.track_licenses l on l.id=p.license_id join public.tracks t on t.id=l.track_id
+ where p.id=p_purchase_id and p.buyer_id=v_actor and p.payment_status='paid';
+ if not found then raise exception 'A verified paid purchase is required to download this license' using errcode='42501'; end if;
+ if nullif(v_path,'') is null then raise exception 'The creator has not uploaded a downloadable master for this license'; end if;
+ return jsonb_build_object('bucket','track-originals','path',v_path,'title',v_title);
+end; $$;
