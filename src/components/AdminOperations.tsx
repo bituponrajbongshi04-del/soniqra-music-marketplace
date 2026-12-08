@@ -250,6 +250,7 @@ export default function AdminOperations({userId,onNavigate}:Props){
    <article className="adminops-control-row"><div><strong>AI audio detection</strong><p>{releaseControls.ai_detection_enabled?'ON · Existing Orphea screening remains in the upload flow.':'OFF · Uploads skip the AI scan; no detector result is required.'}</p></div><span className={'adminops-control-state '+(releaseControls.ai_detection_enabled?'is-on':'is-off')}>{releaseControls.ai_detection_enabled?'ON':'OFF'}</span><button className="outline-small" disabled={controlsBusy} onClick={()=>void updateReleaseControl('ai_detection_enabled',!releaseControls.ai_detection_enabled)}>{controlsBusy?'Saving…':releaseControls.ai_detection_enabled?'Turn OFF':'Turn ON'}</button></article>
    <p className="adminops-note">These controls affect new uploads and creator resubmissions only. Turning moderation OFF does not auto-publish releases already waiting in the queue. Copyright, file validation, ownership, licensing and database security checks remain active.</p>
   </section>
+  <AdminManualPayments adminId={userId}/>
   <section className="adminops-announcements">
    <div className="adminops-section-title"><div><div className="eyebrow muted-eyebrow">HOMEPAGE & PLATFORM MESSAGES</div><h2>Announcements manager</h2></div><span>Admin-only · changes are audit logged</span></div>
    <form className="adminops-announcement-form" onSubmit={createAnnouncement}>
