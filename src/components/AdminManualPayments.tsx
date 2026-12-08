@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CheckCircle2, Clock3, LoaderCircle, QrCode, RefreshCw, Save, UploadCloud, XCircle } from 'lucide-react'
+import { CheckCircle2, LoaderCircle, QrCode, RefreshCw, Save, XCircle } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Settings={enabled:boolean;upi_id:string|null;payee_name:string|null;qr_image_url:string|null;instructions:string}
@@ -18,11 +18,12 @@ export default function AdminManualPayments({adminId}:{adminId:string}){
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
  const load=useCallback(async()=>{
-  if(!supabase){setLoading(false);return}
+  const client=supabase
+  if(!client){setLoading(false);return}
   setLoading(true);setError('')
   const [settingResult,proofResult]=await Promise.all([
-   supabase.rpc('get_manual_payment_settings'),
-   supabase.from('manual_payment_proofs').select('id,purchase_id,buyer_id,utr_reference,screenshot_path,status,created_at,purchases(amount_cents,track_licenses(tier,license_name,tracks(title)))').eq('status','pending').order('created_at',{ascending:true}).limit(100)
+   client.rpc('get_manual_payment_settings'),
+   client.from('manual_payment_proofs').select('id,purchase_id,buyer_id,utr_reference,screenshot_path,status,created_at,purchases(amount_cents,track_licenses(tier,license_name,tracks(title)))').eq('status','pending').order('created_at',{ascending:true}).limit(100)
   ])
   if(settingResult.error)setError(settingResult.error.message)
   else if(settingResult.data)setSettings({...empty,...settingResult.data} as Settings)
@@ -30,7 +31,7 @@ export default function AdminManualPayments({adminId}:{adminId:string}){
   const rows=(proofResult.data||[]) as unknown as Proof[]
   setProofs(rows)
   const signed=await Promise.all(rows.map(async row=>{
-   const {data}=await supabase.storage.from('payment-proofs').createSignedUrl(row.screenshot_path,600)
+   const {data}=await client.storage.from('payment-proofs').createSignedUrl(row.screenshot_path,600)
    return [row.id,data?.signedUrl||''] as const
   }))
   setScreenshots(Object.fromEntries(signed))
@@ -61,7 +62,7 @@ export default function AdminManualPayments({adminId}:{adminId:string}){
   if(!supabase||busyProof)return
   const note=approve?null:window.prompt('Why is this payment being rejected?','')
   if(!approve&&note===null)return
-  if(!approve&&note.trim().length<5){setError('Add a short rejection reason.');return}
+  if(!approve&&(!note||note.trim().length<5)){setError('Add a short rejection reason.');return}
   if(!window.confirm((approve?'Approve payment for ':'Reject payment for ')+(row.purchases?.track_licenses?.tracks?.title||'this sound')+'?'))return
   setBusyProof(row.id);setError('');setNotice('')
   const {error:reviewError}=await supabase.rpc('admin_review_manual_payment',{p_proof_id:row.id,p_approve:approve,p_review_note:note})
