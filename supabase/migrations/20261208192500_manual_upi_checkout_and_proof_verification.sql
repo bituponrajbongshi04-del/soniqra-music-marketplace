@@ -166,3 +166,25 @@ create or replace function public.get_paid_purchase_download(p_purchase_id uuid)
 as $$ select app_private.get_paid_purchase_download(p_purchase_id); $$;
 revoke all on function public.get_paid_purchase_download(uuid) from public,anon;
 grant execute on function public.get_paid_purchase_download(uuid) to authenticated;
+
+
+-- Public RPC wrappers must execute as the function owner so private-schema helpers stay unexposed.
+-- Each underlying helper still validates auth.uid() and admin role where required.
+create or replace function public.get_manual_payment_settings()
+returns jsonb language sql stable security definer set search_path=''
+as $$ select app_private.read_manual_payment_settings(); $$;
+create or replace function public.admin_set_manual_payment_settings(p_enabled boolean,p_upi_id text,p_payee_name text,p_qr_image_url text,p_instructions text)
+returns jsonb language sql security definer set search_path=''
+as $$ select app_private.admin_set_manual_payment_settings(p_enabled,p_upi_id,p_payee_name,p_qr_image_url,p_instructions); $$;
+create or replace function public.create_manual_purchase(p_license_id uuid)
+returns uuid language sql security definer set search_path=''
+as $$ select app_private.create_manual_purchase(p_license_id); $$;
+create or replace function public.submit_manual_payment_proof(p_purchase_id uuid,p_utr_reference text,p_screenshot_path text)
+returns uuid language sql security definer set search_path=''
+as $$ select app_private.submit_manual_payment_proof(p_purchase_id,p_utr_reference,p_screenshot_path); $$;
+create or replace function public.admin_review_manual_payment(p_proof_id uuid,p_approve boolean,p_review_note text default null)
+returns jsonb language sql security definer set search_path=''
+as $$ select app_private.admin_review_manual_payment(p_proof_id,p_approve,p_review_note); $$;
+create or replace function public.get_paid_purchase_download(p_purchase_id uuid)
+returns jsonb language sql security definer set search_path=''
+as $$ select app_private.get_paid_purchase_download(p_purchase_id); $$;
