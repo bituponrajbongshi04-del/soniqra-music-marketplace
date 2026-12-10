@@ -25,7 +25,6 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
   const signInWithProvider = async (provider: 'google' | 'github' | 'discord' | 'apple') => {
     if (!supabase) { setError('Social sign-in is unavailable until Supabase is configured.'); return }
     setBusy(true); setError(''); setNotice('')
-    try { if (rememberEmail && mode !== 'reset') localStorage.setItem('soniqra:saved-email', address.trim()); else if (!rememberEmail) localStorage.removeItem('soniqra:saved-email') } catch { /* Private browsing may block local storage. */ }
     try {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider,
@@ -39,6 +38,7 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
     event.preventDefault()
     if (!supabase) { setError('Supabase is not configured yet. Add the project URL and publishable key to the deployment environment.'); return }
     setBusy(true); setError(''); setNotice('')
+    try { if (rememberEmail && mode !== 'reset') localStorage.setItem('soniqra:saved-email', address.trim()); else if (!rememberEmail) localStorage.removeItem('soniqra:saved-email') } catch { /* Private browsing may block local storage. */ }
     try {
       if (mode === 'forgot') {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(address.trim(), {
