@@ -1667,3 +1667,47 @@ select:focus-visible {
 @media(prefers-reduced-motion:reduce) {
   .sidebar,.brand-vector-logo,.main-area .creator-track-row,.main-area .growth-panel {transition:none!important}
 }
+
+
+/* SONIQRA signature environment: immersive but calm, with clear content hierarchy. */
+.app-shell {
+  background:
+    radial-gradient(ellipse at 78% -8%,rgba(111,78,235,.18),transparent 34%),
+    radial-gradient(ellipse at 8% 42%,rgba(28,126,190,.055),transparent 32%),
+    #090910!important;
+}
+:root[data-theme="light"] .app-shell {
+  background:
+    radial-gradient(ellipse at 85% -8%,rgba(127,96,232,.10),transparent 34%),
+    radial-gradient(ellipse at 8% 42%,rgba(40,138,190,.035),transparent 32%),
+    #f7f8fc!important;
+}
+:root[data-theme="light"] .main-area {background:transparent}
+.hero-panel {
+  border-color:rgba(164,135,255,.12)!important;
+  background:
+    radial-gradient(ellipse at 76% 45%,rgba(111,70,190,.32),transparent 40%),
+    radial-gradient(ellipse at 95% 100%,rgba(0,170,220,.12),transparent 42%),
+    linear-gradient(115deg,#151321 0%,#171427 52%,#111a2b 100%)!important;
+}
+:root[data-theme="light"] .hero-panel {
+  border-color:transparent!important;
+  background:
+    radial-gradient(ellipse at 78% 48%,rgba(177,153,255,.25),transparent 43%),
+    radial-gradient(ellipse at 100% 100%,rgba(89,207,232,.11),transparent 44%),
+    linear-gradient(115deg,#fff 0%,#f4f1ff 58%,#edf8fb 100%)!important;
+}
+@media(max-width:1024px) {
+  .main-area :is(.creator-page,.growth-page,.rights-center-page,.moderation-page,.adminops-page,.collab-page,.challenge-page,.public-profile-page,.storefront-page,.notifications-page) {
+    width:100%!important;max-width:100%!important;margin-inline:0!important;
+  }
+  .main-area :is(.creator-page,.growth-page,.rights-center-page) {padding-inline:clamp(12px,2.4vw,24px)}
+  .main-area :is(.creator-metrics,.growth-metrics) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px) {
+  .main-area :is(.creator-page,.growth-page,.rights-center-page) {padding-inline:0!important}
+  .main-area :is(.creator-heading-row,.creator-list-heading,.growth-heading-row) {min-width:0}
+  .main-area :is(.creator-track-row,.creator-release-row,.growth-top-track) {max-width:100%;min-width:0}
+  .main-area :is(.creator-track-copy,.creator-profile-info,.growth-panel) {min-width:0}
+  .main-area :is(.creator-track-copy strong,.creator-track-copy span,.growth-panel p) {overflow-wrap:anywhere}
+}
