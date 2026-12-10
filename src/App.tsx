@@ -108,7 +108,7 @@ function App() {
   const [reportTrack, setReportTrack] = useState<{ id: string; title: string } | null>(null)
   const [legalSection, setLegalSection] = useState<LegalSection | null>(null)
   const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
-  const [authOpen, setAuthOpen] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
+  const [authOpen, setAuthOpen] = useState(() => { const callback = new URLSearchParams(window.location.hash.slice(1)); return callback.get('type') === 'recovery' || Boolean(callback.get('error') || callback.get('error_description')) })
   const [catalogueMessage, setCatalogueMessage] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -456,9 +456,9 @@ function App() {
             {catalogueMessage && <div className="market-notice" role="status">{catalogueMessage}</div>}
             <div className="track-grid">
               {filtered.map(track => <article className="track-card discover-track-card" key={track.id} role="button" tabIndex={0} onClick={() => openPublicTrack(track.id)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPublicTrack(track.id) } }}>
-                <div className="track-cover discover-track-cover" style={{ backgroundImage: `linear-gradient(180deg,rgba(5,5,12,.02),rgba(5,5,12,.55)),url(${track.image})` }}>
+                <div className="track-cover discover-track-cover">
+                  <img className="discover-cover-image" src={track.image} alt={track.title + ' cover artwork'} loading="lazy" />
                   <span className="track-tag">SONIQRA · {track.releaseType === 'song' ? 'SONG' : 'BEAT'}</span>
-                  <button className={playing === track.id ? 'play-cover playing' : 'play-cover'} onClick={event => { event.stopPropagation(); togglePreview(track) }} aria-label={playing === track.id ? 'Pause preview' : 'Play preview'} title={track.previewUrl ? 'Play audio preview' : 'Preview not uploaded yet'}>{playing === track.id ? <AudioLines size={20} /> : <Play size={19} fill="currentColor" />}</button>
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={event => { event.stopPropagation(); toggleSaved(track.id) }} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
                 </div>
                 <div className="track-info discover-track-info">
