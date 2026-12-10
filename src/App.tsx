@@ -194,9 +194,9 @@ function App() {
           genre: String(row.genre ?? 'Other'), bpm: Number(row.bpm ?? 0),
           key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices) : 0,
           hasLicenses: availableLicenses.length > 0, hasFreeNonProfit: availableLicenses.some(license => license.isFreeNonProfit), licenses: availableLicenses,
-          image: coverPath.startsWith('http') ? coverPath : '',
+          image: coverPath.startsWith('http') ? coverPath : coverPath ? (supabase?.storage.from('track-covers').getPublicUrl(coverPath.replace(/^track-covers\//, '')).data.publicUrl || '') : '',
           tag: row.release_type === 'song' ? 'SONG RELEASE' : index === 0 ? 'LATEST BEAT' : 'BEAT UPLOAD',
-          previewUrl: previewPath.startsWith('http') ? previewPath : null,
+          previewUrl: previewPath.startsWith('http') ? previewPath : previewPath ? (supabase?.storage.from('track-previews').getPublicUrl(previewPath.replace(/^track-previews\//, '')).data.publicUrl || null) : null,
         }
       })
       setMarketTracks(liveTracks)
@@ -392,7 +392,7 @@ function App() {
     <div className="app-shell" style={{ "--brand-accent": siteSettings.accent_color } as React.CSSProperties}>
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
         <a className="brand" href="#" onClick={() => setActiveNav('Discover')}>
-          {siteSettings.brand_logo_url ? <img className="brand-custom-logo" src={siteSettings.brand_logo_url} alt="SONIQRA logo" /> : <img className="brand-vector-logo" src={`${import.meta.env.BASE_URL}soniqra-logo.svg`} alt="SONIQRA" />}
+          {siteSettings.brand_logo_url ? <img className="brand-custom-logo" src={siteSettings.brand_logo_url} alt="SONIQRA logo" onError={() => setSiteSettings(current => ({ ...current, brand_logo_url: null }))} /> : <img className="brand-vector-logo" src={`${import.meta.env.BASE_URL}soniqra-logo.svg`} alt="SONIQRA" />}
           <span className="brand-caption">CREATOR MUSIC ECONOMY</span>
         </a>
         <div className="side-label">WORKSPACE</div>
@@ -459,7 +459,7 @@ function App() {
               <div className="hero-proof" aria-label="SONIQRA platform features"><span className="hero-proof-chip">Original beats</span><span className="hero-proof-chip">Artist releases</span><span className="hero-proof-chip">Creator collabs</span></div>
             </div>
             <div className="hero-art">
-              {siteSettings.hero_image_url ? <img className="hero-custom-image" src={siteSettings.hero_image_url} alt="SONIQRA featured artwork" /> : <><div className="orbit orbit-one" /><div className="orbit orbit-two" />
+              {siteSettings.hero_image_url ? <img className="hero-custom-image" src={siteSettings.hero_image_url} alt="SONIQRA featured artwork" onError={() => setSiteSettings(current => ({ ...current, hero_image_url: null }))} /> : <><div className="orbit orbit-one" /><div className="orbit orbit-two" />
               <div className="hero-disc"><div className="disc-grooves" /><div className="disc-center"><AudioLines size={34} /></div></div>
               <div className="floating-note note-top"><AudioLines size={15} /><span>FUTURE SOUND</span></div>
               <div className="floating-note note-bottom"><span className="equalizer"><i /><i /><i /><i /><i /></span><span>PLAY YOUR NEXT</span></div>
