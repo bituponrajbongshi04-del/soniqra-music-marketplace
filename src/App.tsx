@@ -490,7 +490,7 @@ function App() {
                 <div className="track-info discover-track-info">
                   <div className="discover-track-heading"><div><h3>{track.title}</h3><p>{track.producerUsername ? <button type="button" className="creator-name-link" onClick={event => { event.stopPropagation(); openPublicProfile(track.producerUsername!) }}>{track.producer}</button> : <span className="creator-name-static">{track.producer}</span>} {track.producerVerified && <BadgeCheck size={13} />}</p></div></div>
                   <div className="discover-wave-row">
-                    <button type="button" className={playing === track.id ? 'discover-play-button is-playing' : 'discover-play-button'} onClick={event => { event.stopPropagation(); togglePreview(track) }} aria-label={playing === track.id ? 'Pause sound' : 'Play sound'}>{playing === track.id ? <AudioLines size={16} /> : <Play size={15} fill="currentColor" />}</button>
+                    <button type="button" disabled={!track.previewUrl} className={playing === track.id ? 'discover-play-button is-playing' : 'discover-play-button'} onClick={event => { event.stopPropagation(); togglePreview(track) }} aria-label={playing === track.id ? 'Pause sound' : track.previewUrl ? 'Play sound' : 'Preview unavailable'} title={track.previewUrl ? 'Play preview' : 'Preview not uploaded'}>{playing === track.id ? <AudioLines size={16} /> : <Play size={15} fill="currentColor" />}</button>
                     <div className={playing === track.id ? 'discover-waveform is-playing' : 'discover-waveform'} aria-label={playing === track.id ? 'Sound is playing' : 'Audio waveform'}>
                       {waveformBars(track.id).slice(0, 36).map((height, index) => <span key={index} style={{ height: height + '%' }} />)}
                     </div>
@@ -507,7 +507,7 @@ function App() {
       </main>
 
       {activeTrack && <section className="soniqra-now-playing" aria-label="Audio preview player">
-        <div className="soniqra-now-track"><img src={activeTrack.image} alt="" /><div><strong>{activeTrack.title}</strong><span>{activeTrack.producer} · PREVIEW</span></div></div>
+        <div className="soniqra-now-track">{activeTrack.image ? <img src={activeTrack.image} alt="" /> : <span className="soniqra-now-art-placeholder"><AudioLines size={20}/></span>}<div><strong>{activeTrack.title}</strong><span>{activeTrack.producer} · PREVIEW</span></div></div>
         <div className="soniqra-now-controls">
           <button type="button" className="soniqra-now-play" onClick={event => { event.preventDefault(); event.stopPropagation(); const audio = audioRef.current; if (!audio) return; if (audio.paused) { void audio.play().then(() => setPlaying(activeTrack.id)).catch(() => setCatalogueMessage('This preview could not be played. Please try again later.')) } else { audio.pause(); setPlaying(null) } }} aria-label={playing === activeTrack.id ? 'Pause preview' : 'Resume preview'}>{playing === activeTrack.id ? <AudioLines size={17}/> : <Play size={16} fill="currentColor"/>}</button>
           <span className="soniqra-time">{formatAudioTime(playbackTime)}</span>
