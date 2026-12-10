@@ -1481,3 +1481,23 @@ select:focus-visible {
 :root:not([data-motion="off"]) .theme-shortcut:hover{transform:translateY(-2px) rotate(-5deg)}
 @media(prefers-reduced-motion:reduce){.hero-panel,.hero-disc,.hero-disc .disc-center,.floating-note,.orbit-one,.orbit-two,.track-card,.creator-track-row,.collab-project-card,.challenge-card,.growth-panel,.moderation-card,.creator-directory-card{animation:none!important;transition:none!important}}
 @media(max-width:640px){.hero-disc{max-width:210px;max-height:210px}.hero-art{min-height:230px}}
+
+
+/* Unified custom dropdown — one clean control, one floating menu (no nested boxes) */
+.soniqra-select{position:relative;display:block;width:100%;min-width:0;font:inherit;isolation:isolate}
+.soniqra-select-trigger{appearance:none;-webkit-appearance:none;display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;min-height:40px;padding:9px 12px!important;margin:0!important;border:1px solid var(--line,rgba(130,120,160,.24))!important;border-radius:10px!important;background:var(--surface-2,#171622)!important;background-image:none!important;color:var(--text,#f4f1ff)!important;box-shadow:none!important;outline:none;cursor:pointer;text-align:left;font:inherit;line-height:1.35;transition:border-color .18s ease,background-color .18s ease,box-shadow .18s ease}
+.soniqra-select-trigger:hover:not(:disabled){border-color:rgba(151,122,255,.65)!important}
+.soniqra-select-trigger:focus-visible{border-color:#9878ff!important;box-shadow:0 0 0 3px rgba(151,122,255,.16)!important}
+.soniqra-select-trigger:disabled{opacity:.55;cursor:not-allowed}
+.soniqra-select-trigger>span:first-child{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.soniqra-select-placeholder{color:var(--muted,#9691a8)!important}
+.soniqra-select-chevron{flex:0 0 auto;opacity:.72;transition:transform .18s ease}
+.soniqra-select-chevron.is-open{transform:rotate(180deg)}
+.soniqra-select-menu{position:absolute;z-index:1000;top:calc(100% + 6px);left:0;right:0;max-height:min(280px,45vh);overflow-y:auto;overscroll-behavior:contain;padding:5px;border:1px solid var(--line,rgba(130,120,160,.24));border-radius:11px;background:var(--surface,#171622);color:var(--text,#f4f1ff);box-shadow:0 14px 38px rgba(0,0,0,.24);scrollbar-width:thin;animation:soniqra-select-in .14s ease-out}
+.soniqra-select-option{appearance:none;-webkit-appearance:none;display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:36px;padding:8px 10px!important;margin:1px 0!important;border:0!important;border-radius:7px!important;background:transparent!important;background-image:none!important;color:inherit!important;box-shadow:none!important;text-align:left;cursor:pointer;font:inherit;line-height:1.35;transition:background-color .14s ease,color .14s ease}
+.soniqra-select-option:hover:not(:disabled),.soniqra-select-option:focus-visible{background:rgba(151,122,255,.13)!important;color:var(--text,#f4f1ff)!important;outline:none}
+.soniqra-select-option.is-selected{background:rgba(151,122,255,.17)!important;color:#a992ff!important;font-weight:650}
+.soniqra-select-option:disabled{opacity:.4;cursor:not-allowed}
+.soniqra-select-required{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@keyframes soniqra-select-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.soniqra-select-trigger,.soniqra-select-chevron,.soniqra-select-option{transition:none}.soniqra-select-menu{animation:none}}
