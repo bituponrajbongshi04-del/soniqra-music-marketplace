@@ -36,7 +36,7 @@ function toLocalDateTimeInput(date: Date) { return new Date(date.getTime() - dat
 async function validateArtwork(file: File): Promise<string | null> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return 'Cover artwork must be JPG, PNG or WEBP.'
   if (file.size > 10 * 1024 * 1024) return 'Cover artwork must be no larger than 10 MB before cropping.'
-  try { await getArtworkDimensions(file); return null }
+  try { const dimensions = await getArtworkDimensions(file); if (dimensions.width !== 3000 || dimensions.height !== 3000) return 'Artwork must be exported at exactly 3000 × 3000 pixels. Please use the crop editor.'; return null }
   catch (error) { return error instanceof Error ? error.message : 'Artwork could not be checked.' }
 }
 
