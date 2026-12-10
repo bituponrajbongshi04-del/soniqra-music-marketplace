@@ -160,8 +160,10 @@ function App() {
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [showFilters, setShowFilters] = useState(false)
   const [sortBy, setSortBy] = useState('newest')
+  const [priceRange, setPriceRange] = useState('any')
   const [tempoRange, setTempoRange] = useState('any')
   const [musicalKey, setMusicalKey] = useState('any')
+  const [nonProfitOnly, setNonProfitOnly] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
@@ -318,16 +320,20 @@ function App() {
       const matchesGenre = genre === 'All sounds' || track.genre === genre
       const q = search.toLowerCase()
       const matchesSearch = !q || [track.title, track.producer, track.genre].some(value => value.toLowerCase().includes(q))
+      const matchesPrice = priceRange === 'any' || (priceRange === 'under500' && track.hasLicenses && track.price < 500) || (priceRange === '500-999' && track.price >= 500 && track.price < 1000) || (priceRange === '1000+' && track.price >= 1000)
       const matchesTempo = tempoRange === 'any' || (tempoRange === 'slow' && track.bpm > 0 && track.bpm <= 100) || (tempoRange === 'mid' && track.bpm > 100 && track.bpm <= 130) || (tempoRange === 'fast' && track.bpm > 130)
       const matchesKey = musicalKey === 'any' || track.key.trim().toLowerCase() === musicalKey.toLowerCase()
-      return matchesSaved && matchesReleaseType && matchesGenre && matchesSearch && matchesTempo && matchesKey
+      const matchesNonProfit = !nonProfitOnly || track.hasFreeNonProfit === true
+      return matchesSaved && matchesReleaseType && matchesGenre && matchesSearch && matchesPrice && matchesTempo && matchesKey && matchesNonProfit
     })
     if (sortBy === 'tempo') result.sort((a, b) => a.bpm - b.bpm)
+    if (sortBy === 'price-low') result.sort((a, b) => a.price - b.price)
+    if (sortBy === 'price-high') result.sort((a, b) => b.price - a.price)
     return result
-  }, [marketTracks, genre, search, sortBy, tempoRange, musicalKey, activeNav, saved])
+  }, [marketTracks, genre, search, sortBy, priceRange, tempoRange, musicalKey, nonProfitOnly, activeNav, saved])
 
-  const hasActiveFilters = genre !== 'All sounds' || tempoRange !== 'any' || musicalKey !== 'any' || sortBy !== 'newest' || search.trim().length > 0
-  const clearMarketplaceFilters = () => { setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest'); setSearch('') }
+  const hasActiveFilters = genre !== 'All sounds' || priceRange !== 'any' || tempoRange !== 'any' || musicalKey !== 'any' || nonProfitOnly || sortBy !== 'newest' || search.trim().length > 0
+  const clearMarketplaceFilters = () => { setGenre('All sounds'); setPriceRange('any'); setTempoRange('any'); setMusicalKey('any'); setNonProfitOnly(false); setSortBy('newest'); setSearch('') }
 
   const toggleSaved = (id: string | number) => {
     const removing = saved.includes(id)
@@ -471,7 +477,7 @@ function App() {
               <div className="genre-pills">{genres.map(item => <button key={item} className={genre === item ? 'genre-pill selected' : 'genre-pill'} onClick={() => setGenre(item)}>{item}</button>)}</div>
               <div className="market-filter-actions">{hasActiveFilters && <button type="button" className="clear-market-filters" onClick={clearMarketplaceFilters}>Clear filters</button>}<button className={showFilters ? 'filter-button filter-active' : 'filter-button'} onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}><SlidersHorizontal size={15} /> Filters</button></div>
             </div>
-            {showFilters && <div className="filter-panel"><label>Sort by<ThemedSelect value={sortBy} onChange={setSortBy} options={[{value:"newest",label:"Newest"},{value:"tempo",label:"Tempo"}]}/></label><label>Tempo<ThemedSelect value={tempoRange} onChange={setTempoRange} options={[{value:"any",label:"Any BPM"},{value:"slow",label:"Slow · 30–100"},{value:"mid",label:"Mid · 101–130"},{value:"fast",label:"Fast · 131+"}]}/></label><label>Musical key<ThemedSelect value={musicalKey} onChange={setMusicalKey} options={[{value:"any",label:"Any key"}, ...Array.from(new Set(marketTracks.map(track => track.key.trim()).filter(key => key && key !== '—'))).sort().map(key => ({value:key,label:key}))]}/></label></div>}
+            {showFilters && <div className="filter-panel"><label>Sort by<ThemedSelect value={sortBy} onChange={setSortBy} options={[{value:"newest",label:"Newest"},{value:"tempo",label:"Tempo"},{value:"price-low",label:"Price: low to high"},{value:"price-high",label:"Price: high to low"}]}/></label><label>Price<ThemedSelect value={priceRange} onChange={setPriceRange} options={[{value:"any",label:"Any price"},{value:"under500",label:"Under ₹500"},{value:"500-999",label:"₹500–₹999"},{value:"1000+",label:"₹1,000+"}]}/></label><label>Tempo<ThemedSelect value={tempoRange} onChange={setTempoRange} options={[{value:"any",label:"Any BPM"},{value:"slow",label:"Slow · 30–100"},{value:"mid",label:"Mid · 101–130"},{value:"fast",label:"Fast · 131+"}]}/></label><label>Musical key<ThemedSelect value={musicalKey} onChange={setMusicalKey} options={[{value:"any",label:"Any key"}, ...Array.from(new Set(marketTracks.map(track => track.key.trim()).filter(key => key && key !== '—'))).sort().map(key => ({value:key,label:key}))]}/></label><label className="filter-checkbox"><input type="checkbox" checked={nonProfitOnly} onChange={event => setNonProfitOnly(event.target.checked)}/><span>Free for non-profit</span></label></div>}
             {catalogueMessage && <div className="market-notice" role="status">{catalogueMessage}</div>}
             <div className="market-results-count" aria-live="polite">{filtered.length} {filtered.length === 1 ? 'sound' : 'sounds'} found</div>
             <div className="track-grid">
