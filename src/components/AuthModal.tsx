@@ -15,7 +15,16 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
   const [confirmPassword, setConfirmPassword] = useState('')
 
   useEffect(() => {
-    if (passwordRecovery) { setMode('reset'); setError(''); setNotice('') }
+    if (passwordRecovery) { setMode('reset'); setError(''); setNotice(''); return }
+    const callback = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    const oauthError = callback.get('error_description') || callback.get('error')
+    if (oauthError) {
+      const readable = oauthError.replace(/\+/g, ' ')
+      setError(readable.toLowerCase().includes('provider is not enabled')
+        ? 'Google sign-in is not enabled in the SONIQRA Supabase project yet. The project owner must add Google OAuth Client ID and Client Secret in Supabase Auth → Providers.'
+        : readable)
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+    }
   }, [passwordRecovery])
   const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -30,7 +39,14 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
         provider,
         options: { redirectTo: window.location.origin + window.location.pathname }
       })
-      if (authError) throw authError
+      if (authError) {
+        if (/provider is not enabled/i.test(authError.message)) {
+          throw new Error(provider === 'google'
+            ? 'Google sign-in is currently disabled in Supabase. Add the Google OAuth Client ID and Client Secret in Supabase Dashboard → Authentication → Providers, then retry.'
+            : provider.toUpperCase() + ' sign-in is not enabled in Supabase yet. Use email/password until its provider credentials are configured.')
+        }
+        throw authError
+      }
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Social sign-in could not start. Please try again.'); setBusy(false) }
   }
 
