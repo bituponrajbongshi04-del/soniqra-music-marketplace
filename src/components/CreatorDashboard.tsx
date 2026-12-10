@@ -187,8 +187,9 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   }, [])
 
   const loadTracks = useCallback(async (creatorId: string) => {
-    if (!supabase) return
-    const { data, error: queryError } = await supabase.from('tracks').select('id,title,description,genre,bpm,musical_key,release_type,status,created_at,cover_path,scheduled_at,archived_at').eq('creator_id', creatorId).is('archived_at', null).order('created_at', { ascending: false })
+    const client = supabase
+    if (!client) return
+    const { data, error: queryError } = await client.from('tracks').select('id,title,description,genre,bpm,musical_key,release_type,status,created_at,cover_path,scheduled_at,archived_at').eq('creator_id', creatorId).is('archived_at', null).order('created_at', { ascending: false })
     if (queryError) { setError(queryError.message); return }
     const tracks = ((data ?? []) as CreatorTrack[]).map(track => ({
       ...track,
@@ -196,7 +197,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       cover_path: track.cover_path?.startsWith('http')
         ? track.cover_path
         : track.cover_path
-          ? supabase.storage.from('track-covers').getPublicUrl(track.cover_path.replace(/^track-covers\//, '')).data.publicUrl
+          ? client.storage.from('track-covers').getPublicUrl(track.cover_path.replace(/^track-covers\//, '')).data.publicUrl
           : null,
     }))
     setMyTracks(tracks)
