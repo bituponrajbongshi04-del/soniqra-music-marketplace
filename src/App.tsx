@@ -386,8 +386,8 @@ function App() {
     <div className="app-shell" style={{ "--brand-accent": siteSettings.accent_color } as React.CSSProperties}>
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
         <a className="brand" href="#" onClick={() => setActiveNav('Discover')}>
-          {siteSettings.brand_logo_url ? <img className="brand-custom-logo" src={siteSettings.brand_logo_url} alt="SONIQRA logo" /> : <span className="brand-mark"><AudioLines size={21} strokeWidth={2.5} /></span>}
-          <span>SONIQRA<span className="brand-dot">.</span><small>CREATOR MUSIC ECONOMY</small></span>
+          {siteSettings.brand_logo_url ? <img className="brand-custom-logo" src={siteSettings.brand_logo_url} alt="SONIQRA logo" /> : <img className="brand-vector-logo" src="/soniqra-logo.svg" alt="SONIQRA" />}
+          <span className="brand-caption">CREATOR MUSIC ECONOMY</span>
         </a>
         <div className="side-label">WORKSPACE</div>
         <nav className="side-nav">
