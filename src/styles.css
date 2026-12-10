@@ -1602,3 +1602,68 @@ select:focus-visible {
 :root[data-theme="light"] .soniqra-now-art-placeholder {
   background:linear-gradient(135deg,#eee9ff,#e1deec);color:#7058c5;
 }
+
+
+/* SONIQRA responsive identity refresh — phone, tablet and desktop. */
+.brand {gap:0!important;padding:0 8px 30px!important;align-items:center!important;flex-wrap:wrap}
+.brand-vector-logo {display:block;width:190px;max-width:100%;height:auto;object-fit:contain}
+.brand-caption {display:block!important;width:100%;padding-left:5px;margin-top:5px;font:600 8px 'DM Sans',sans-serif!important;letter-spacing:2px!important;color:#8e89a5!important}
+.brand-custom-logo {max-width:190px;max-height:48px;object-fit:contain}
+:root[data-theme="light"] .brand-caption {color:#73778a!important}
+.app-shell {overflow-x:clip}
+.main-area {width:calc(100% - 250px);max-width:none;margin-right:0}
+.main-area > * {min-width:0}
+.main-area :is(section,article,header,footer) {min-width:0}
+.main-area img {max-width:100%}
+@media(max-width:1024px) {
+  .sidebar {width:min(300px,84vw);transform:translateX(-105%);transition:transform .26s cubic-bezier(.2,.8,.2,1);box-shadow:none}
+  .sidebar.sidebar-open {transform:translateX(0);box-shadow:24px 0 80px rgba(0,0,0,.22)}
+  .mobile-scrim {display:block;position:fixed;inset:0;background:rgba(4,5,12,.58);backdrop-filter:blur(3px);border:0;z-index:19}
+  .mobile-menu-btn {display:grid;flex:0 0 38px}
+  .main-area {width:100%;margin:0;padding:0 clamp(14px,3.4vw,30px)}
+  .topbar {position:sticky;top:0;z-index:12;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(18px);gap:12px}
+  .brand {padding-bottom:26px!important}
+}
+@media(max-width:760px) {
+  .main-area {padding:0 16px}
+  .topbar {height:62px}
+  .breadcrumb {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .top-actions {gap:7px}
+  .top-search {width:34px;flex:0 0 34px}
+  .top-search.mobile-search-open {position:absolute;left:56px;right:145px;width:auto;z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .top-search.mobile-search-open input {display:block;min-width:0}
+  .cart-button {min-height:36px}
+  .hero-panel {border:0;border-radius:18px}
+  .footer {gap:10px;flex-wrap:wrap}
+  .footer span:last-child {gap:12px;flex-wrap:wrap}
+}
+@media(max-width:420px) {
+  .main-area {padding:0 12px}
+  .topbar {gap:7px}
+  .top-actions {gap:5px}
+  .icon-button {width:33px;height:33px}
+  .user-pill {display:none}
+  .brand-vector-logo {width:176px}
+}
+/* Clean surface system: avoid nested outlined boxes and over-framed workspaces. */
+:root[data-theme="light"] .main-area :is(.creator-page,.growth-page,.rights-center-page,.moderation-page,.adminops-page) {
+  background:transparent!important;border:0!important;box-shadow:none!important;
+}
+:root[data-theme="light"] .main-area :is(.creator-profile-bar,.creator-plan-card,.creator-metrics>div,.creator-catalogue-insights,.creator-sales,.creator-track-row,.growth-panel,.rights-panel,.rights-section,.adminops-panel,.moderation-card) {
+  border-color:rgba(35,39,56,.07)!important;
+  box-shadow:0 8px 28px rgba(26,30,48,.045)!important;
+}
+:root[data-theme="light"] .main-area :is(.creator-release-status-note,.creator-empty,.growth-empty) {border-color:transparent!important;box-shadow:none!important}
+:root[data-theme="light"] .main-area :is(.creator-track-row,.creator-metrics>div,.creator-insight-panel) {border-radius:15px!important}
+:root[data-theme="light"] .main-area :is(.creator-page,.growth-page,.rights-center-page) :is(hr,.divider) {border-color:rgba(35,39,56,.07)!important}
+:root[data-theme="dark"] .main-area :is(.creator-profile-bar,.creator-plan-card,.creator-metrics>div,.creator-catalogue-insights,.creator-sales,.creator-track-row,.growth-panel,.rights-panel,.adminops-panel,.moderation-card) {border-color:rgba(255,255,255,.07)!important;box-shadow:0 10px 32px rgba(0,0,0,.12)!important}
+@media(prefers-reduced-motion:no-preference) {
+  .sidebar {will-change:transform}
+  .brand-vector-logo {transition:filter .25s ease,transform .25s ease}
+  .brand:hover .brand-vector-logo {filter:drop-shadow(0 0 12px rgba(133,99,255,.38));transform:translateY(-1px)}
+  .main-area .creator-track-row,.main-area .growth-panel,.main-area .rights-panel {transition:box-shadow .2s ease,transform .2s ease}
+  .main-area .creator-track-row:hover,.main-area .growth-panel:hover {transform:translateY(-2px)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .sidebar,.brand-vector-logo,.main-area .creator-track-row,.main-area .growth-panel {transition:none!important}
+}
