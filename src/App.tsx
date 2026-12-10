@@ -108,7 +108,7 @@ function App() {
   const [reportTrack, setReportTrack] = useState<{ id: string; title: string } | null>(null)
   const [legalSection, setLegalSection] = useState<LegalSection | null>(null)
   const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery')
-  const [authOpen, setAuthOpen] = useState(() => { const callback = new URLSearchParams(window.location.hash.slice(1)); return callback.get('type') === 'recovery' || Boolean(callback.get('error') || callback.get('error_description')) })
+  const [authOpen, setAuthOpen] = useState(() => { const callback = new URLSearchParams(window.location.hash.slice(1)); const query = new URLSearchParams(window.location.search); return callback.get('type') === 'recovery' || Boolean(callback.get('error') || callback.get('error_description') || query.get('error') || query.get('error_description')) })
   const [catalogueMessage, setCatalogueMessage] = useState('')
   const [refreshKey, setRefreshKey] = useState(0)
   const audioRef = useRef<HTMLAudioElement | null>(null)
