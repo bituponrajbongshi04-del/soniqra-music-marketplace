@@ -1179,7 +1179,6 @@ select:focus-visible {
 .discover-track-heading p{display:flex;align-items:center;gap:5px;margin:6px 0 0;color:#a7a2bb;font-size:11px}
 .discover-track-heading p svg{color:#a991ff}
 .creator-name-static{color:#aaa6bc}
-.discover-market-label{flex-shrink:0;border:1px solid #a991ff36;border-radius:5px;padding:5px 7px;color:#b9a9f7;background:#9b7cff10;font-size:8px;font-weight:800;letter-spacing:1.2px}
 .discover-wave-row{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:11px;border-top:1px solid var(--line)}
 .discover-play-button{width:31px;height:31px;flex-shrink:0;display:grid;place-items:center;border:1px solid #a991ff55;border-radius:50%;background:#9b7cff19;color:#d8cbff}
 .discover-play-button.is-playing{background:#9b7cff;color:white;box-shadow:0 0 18px #9b7cff55}
@@ -1188,9 +1187,8 @@ select:focus-visible {
 .discover-waveform.is-playing span{opacity:1;filter:drop-shadow(0 0 4px #a991ff);animation:discover-wave-pulse .72s ease-in-out infinite alternate}
 .discover-waveform.is-playing span:nth-child(3n){animation-delay:.12s}
 .discover-waveform.is-playing span:nth-child(4n){animation-delay:.24s}
-.discover-open-hint{flex-shrink:0;color:#79758e;font-size:8px;font-weight:800;letter-spacing:1.2px}
 @keyframes discover-wave-pulse{from{transform:scaleY(.72)}to{transform:scaleY(1.14)}}
-@media(max-width:760px){.discover-track-cover{height:auto;aspect-ratio:1/1}.discover-track-info{padding:11px 10px}.discover-track-heading h3{font-size:12px}.discover-track-heading p{font-size:9px}.discover-market-label{font-size:7px;padding:4px 5px}.discover-wave-row{gap:7px;margin-top:10px;padding-top:9px}.discover-play-button{width:28px;height:28px}.discover-waveform{height:25px;gap:1.5px}}
+@media(max-width:760px){.discover-track-cover{height:auto;aspect-ratio:1/1}.discover-track-info{padding:11px 10px}.discover-track-heading h3{font-size:12px}.discover-track-heading p{font-size:9px}.discover-wave-row{gap:7px;margin-top:10px;padding-top:9px}.discover-play-button{width:28px;height:28px}.discover-waveform{height:25px;gap:1.5px}}
 
 .handle-status{display:block;margin-top:5px;color:#a9a2c5;font-size:11px;line-height:1.45}.handle-status.is-error{color:#ff9eaa}
 
@@ -1509,3 +1507,13 @@ select:focus-visible {
 .main-area select:not(.soniqra-select-trigger) option{background:#171622;color:#f4f1ff}
 
 :root[data-theme="light"] .hero-proof-chip{background:#f5f2ff;border-color:#e3dcfb;color:#5a4b85}
+
+/* Marketplace polish: quieter cards, clearer artwork focus, restrained motion */
+.discover-track-card{overflow:hidden}
+.discover-track-card:hover .discover-cover-image{transform:scale(1.025)}
+.discover-cover-image{transition:transform .35s ease}
+.discover-track-heading{align-items:center}
+.discover-track-heading>div{min-width:0}
+.discover-track-heading h3{max-width:100%}
+.discover-track-card:focus-visible{outline:2px solid #a991ff;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.discover-cover-image{transition:none}.discover-track-card:hover .discover-cover-image{transform:none}}
