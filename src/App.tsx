@@ -25,7 +25,7 @@ import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell, ChartNoAxesCombined,
   ChevronDown, CircleHelp, Heart, LayoutDashboard, Music2, Trophy,
   Menu, Mic2, Play, Search, ShoppingBag, Settings2, Volume2,
-  SlidersHorizontal, Sparkles, Store, Users, ShieldCheck
+  SlidersHorizontal, Sparkles, Store, Users, ShieldCheck, Sun, Moon
 } from 'lucide-react'
 
 type LicenseOption = { id: string; tier: string; price: number; terms?: string; isFreeNonProfit?: boolean }
@@ -125,6 +125,15 @@ function App() {
   const [cartLoadedFor, setCartLoadedFor] = useState<string | null>(null)
   const cartOwnerKey = userId || 'guest'
 
+  const [siteSettings, setSiteSettings] = useState({hero_eyebrow:"THE SOUND OF WHAT'S NEXT",hero_title:'Your next sound',hero_highlight:'starts here.',hero_subtitle:'Discover original beats, connect with creators, and find the sound that moves your next project.',hero_image_url:null as string|null,brand_logo_url:null as string|null,announcement_badge:null as string|null,accent_color:'#9b7cff'})
+  useEffect(() => {
+    if (!supabase) return
+    let alive = true
+    void supabase.from('platform_site_settings').select('hero_eyebrow,hero_title,hero_highlight,hero_subtitle,hero_image_url,brand_logo_url,announcement_badge,accent_color').eq('singleton', true).maybeSingle().then(({data}) => {
+      if (alive && data) setSiteSettings(current => ({...current,...data}))
+    })
+    return () => { alive = false }
+  }, [])
   const [mobileMenu, setMobileMenu] = useState(false)
   const [theme, setTheme] = useState<SoniqraTheme>(() => { const saved = window.localStorage.getItem('soniqra:theme'); return saved === 'light' || saved === 'system' ? saved : 'dark' })
   useEffect(() => {
@@ -359,10 +368,10 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" style={{ "--brand-accent": siteSettings.accent_color } as React.CSSProperties}>
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
         <a className="brand" href="#" onClick={() => setActiveNav('Discover')}>
-          <span className="brand-mark"><AudioLines size={21} strokeWidth={2.5} /></span>
+          {siteSettings.brand_logo_url ? <img className="brand-custom-logo" src={siteSettings.brand_logo_url} alt="SONIQRA logo" /> : <span className="brand-mark"><AudioLines size={21} strokeWidth={2.5} /></span>}
           <span>SONIQRA<span className="brand-dot">.</span><small>CREATOR MUSIC ECONOMY</small></span>
         </a>
         <div className="side-label">WORKSPACE</div>
@@ -410,6 +419,7 @@ function App() {
           <div className="top-actions">
             {!['admin', 'moderator'].includes(userRole || '') && <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /></label>}
             {!['admin', 'moderator'].includes(userRole || '') && <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{visibleCart.length}</b></button>}
+            <button type="button" className="icon-button theme-shortcut" onClick={() => setTheme(current => current === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>{theme === 'light' ? <Moon size={17}/> : <Sun size={17}/>}</button>
             <button className="user-pill" onClick={() => userId ? openMyProfile() : setAuthOpen(true)} aria-label={userId ? 'Open profile and settings' : 'Account'}><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
           </div>
         </header>
@@ -417,9 +427,9 @@ function App() {
         {activeNav === 'Profile & settings' ? <ProfileSettings email={userEmail} userId={userId} role={userRole} theme={theme} onThemeChange={setTheme} onSignOut={() => { void supabase?.auth.signOut() }} onCreatorStudio={() => setActiveNav('My dashboard')} /> : activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} onAddToCart={addPublicTrackToCart} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Songs' || activeNav === 'Saved sounds' ? <>
           <section className="hero-panel">
             <div className="hero-copy">
-              <div className="eyebrow"><span className="pulse-dot" /> THE SOUND OF WHAT'S NEXT</div>
-              <h1>Your next sound<br />starts <em>here.</em></h1>
-              <p>Discover original beats, connect with creators, and find the sound that moves your next project.</p>
+              <div className="eyebrow"><span className="pulse-dot" /> {siteSettings.hero_eyebrow}</div>
+              <h1>{siteSettings.hero_title}<br /><em>{siteSettings.hero_highlight}</em></h1>
+              <p>{siteSettings.hero_subtitle}</p>
               <div className="hero-actions">
                 <button className="primary-btn" onClick={() => setActiveNav('Beats')}>Explore marketplace <ArrowRight size={16} /></button>
                 <button className="ghost-btn" onClick={() => setActiveNav('Collab Exchange')}><Users size={16} /> Find collaborators</button>
@@ -427,11 +437,11 @@ function App() {
               <div className="hero-proof"><div className="proof-avatars"><span>J</span><span>M</span><span>K</span><span>+</span></div><span><strong>Creators build here.</strong> Join the movement.</span></div>
             </div>
             <div className="hero-art">
-              <div className="orbit orbit-one" /><div className="orbit orbit-two" />
+              {siteSettings.hero_image_url ? <img className="hero-custom-image" src={siteSettings.hero_image_url} alt="SONIQRA featured artwork" /> : <><div className="orbit orbit-one" /><div className="orbit orbit-two" />
               <div className="hero-disc"><div className="disc-grooves" /><div className="disc-center"><AudioLines size={34} /></div></div>
               <div className="floating-note note-top"><AudioLines size={15} /><span>FUTURE SOUND</span></div>
               <div className="floating-note note-bottom"><span className="equalizer"><i /><i /><i /><i /><i /></span><span>PLAY YOUR NEXT</span></div>
-              <div className="art-glow" />
+              <div className="art-glow" /></>}
             </div>
             <div className="hero-index"><span>01</span> / 04</div>
           </section>
