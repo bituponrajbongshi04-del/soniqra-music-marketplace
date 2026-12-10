@@ -1501,3 +1501,9 @@ select:focus-visible {
 .soniqra-select-required{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 @keyframes soniqra-select-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.soniqra-select-trigger,.soniqra-select-chevron,.soniqra-select-option{transition:none}.soniqra-select-menu{animation:none}}
+
+
+/* Native select controls: remove browser inset/bevel treatment and normalize sizing */
+.main-area select:not(.soniqra-select-trigger){appearance:none;-webkit-appearance:none;min-height:38px;padding:8px 34px 8px 11px!important;border:1px solid var(--line,rgba(130,120,160,.24))!important;border-radius:9px!important;background-color:var(--surface-2,#171622)!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23aaa2c3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 11px center!important;color:var(--text,#f4f1ff)!important;box-shadow:none!important;outline:none}
+.main-area select:not(.soniqra-select-trigger):focus{border-color:#9878ff!important;box-shadow:0 0 0 3px rgba(151,122,255,.14)!important}
+.main-area select:not(.soniqra-select-trigger) option{background:#171622;color:#f4f1ff}
