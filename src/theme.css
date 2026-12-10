@@ -106,3 +106,102 @@
 :root[data-theme="light"] .creator-track-copy .status-pill{color:#5a48a0}
 :root[data-theme="light"] .creator-sales .creator-list-heading .sales-total{color:#5c49b1}
 :root[data-theme="light"] .creator-release-status-note{background:#f8f7fc!important}
+
+
+/* Consistent light surfaces across every marketplace workspace */
+:root[data-theme="light"] .moderation-card,
+:root[data-theme="light"] .moderation-ai-panel,
+:root[data-theme="light"] .moderation-detail-panel,
+:root[data-theme="light"] .moderation-reject-modal,
+:root[data-theme="light"] .adminops-panel,
+:root[data-theme="light"] .adminops-announcement-form,
+:root[data-theme="light"] .adminops-control-row,
+:root[data-theme="light"] .challenge-card,
+:root[data-theme="light"] .challenge-review-row,
+:root[data-theme="light"] .agreement-card,
+:root[data-theme="light"] .milestone-card,
+:root[data-theme="light"] .collab-application-card,
+:root[data-theme="light"] .collab-create-form,
+:root[data-theme="light"] .collab-project-card,
+:root[data-theme="light"] .growth-hero,
+:root[data-theme="light"] .growth-panel,
+:root[data-theme="light"] .growth-metrics>div,
+:root[data-theme="light"] .growth-top-track,
+:root[data-theme="light"] .matchmaking-card,
+:root[data-theme="light"] .copyright-report-card,
+:root[data-theme="light"] .my-purchases-panel,
+:root[data-theme="light"] .my-purchase-row,
+:root[data-theme="light"] .profile-upgrade-panel,
+:root[data-theme="light"] .profile-customize-panel,
+:root[data-theme="light"] .public-profile-section,
+:root[data-theme="light"] .profile-followers-modal,
+:root[data-theme="light"] .profile-follower-row,
+:root[data-theme="light"] .storefront-track-row,
+:root[data-theme="light"] .creator-directory-card,
+:root[data-theme="light"] .notifications-page .notification-item,
+:root[data-theme="light"] .manual-payment-modal,
+:root[data-theme="light"] .admin-manual-payments,
+:root[data-theme="light"] .manual-admin-preview,
+:root[data-theme="light"] .cart-line,
+:root[data-theme="light"] .placeholder-page .cart-line{
+  background:#fff!important;background-image:none!important;color:#202331!important;
+  border-color:#e2e5ed!important;box-shadow:0 7px 22px rgba(24,32,52,.055);
+}
+:root[data-theme="light"] .moderation-card :is(h1,h2,h3,strong),
+:root[data-theme="light"] .adminops-page :is(h1,h2,h3,strong),
+:root[data-theme="light"] .challenge-page :is(h1,h2,h3,strong),
+:root[data-theme="light"] .collab-page :is(h1,h2,h3,strong),
+:root[data-theme="light"] .growth-page :is(h1,h2,h3,strong),
+:root[data-theme="light"] .matchmaking-section :is(h1,h2,h3,strong),
+:root[data-theme="light"] .public-profile-page :is(h1,h2,h3,strong),
+:root[data-theme="light"] .storefront-page :is(h1,h2,h3,strong),
+:root[data-theme="light"] .notifications-page :is(h1,h2,h3,strong),
+:root[data-theme="light"] .copyright-report-card :is(h1,h2,h3,strong),
+:root[data-theme="light"] .adminops-panel :is(h1,h2,h3,strong),
+:root[data-theme="light"] .growth-panel :is(h1,h2,h3,strong){color:#202331!important}
+:root[data-theme="light"] .moderation-page :is(p,small,span),
+:root[data-theme="light"] .adminops-page :is(p,small,span),
+:root[data-theme="light"] .challenge-page :is(p,small,span),
+:root[data-theme="light"] .collab-page :is(p,small,span),
+:root[data-theme="light"] .growth-page :is(p,small,span),
+:root[data-theme="light"] .matchmaking-section :is(p,small,span),
+:root[data-theme="light"] .public-profile-page :is(p,small,span),
+:root[data-theme="light"] .storefront-page :is(p,small,span),
+:root[data-theme="light"] .notifications-page :is(p,small,span){color:#687080}
+:root[data-theme="light"] .main-area :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select){
+  background:#fff!important;color:#202331!important;border-color:#dfe2e9!important;
+}
+:root[data-theme="light"] .main-area :is(input,textarea,select)::placeholder{color:#8b91a0!important}
+:root[data-theme="light"] .main-area :is(label,legend){color:#454b5a}
+:root[data-theme="light"] .main-area .outline-small,
+:root[data-theme="light"] .main-area .ps-security-card button,
+:root[data-theme="light"] .main-area .manual-admin-form button:not(.primary-btn){
+  color:#5e4bb0;border-color:#d9d3ed;background:#f7f5ff;
+}
+:root[data-theme="light"] .main-area .primary-btn{color:#fff!important}
+:root[data-theme="light"] .main-area .eyebrow,
+:root[data-theme="light"] .main-area .muted-eyebrow{color:#7154d8}
+:root[data-theme="light"] .main-area .empty-state,
+:root[data-theme="light"] .main-area .creator-empty,
+:root[data-theme="light"] .main-area .growth-empty{color:#73798a}
+:root[data-theme="light"] .main-area .empty-state strong,
+:root[data-theme="light"] .main-area .creator-empty strong{color:#202331}
+:root[data-theme="light"] .modal-backdrop,
+:root[data-theme="light"] .moderation-modal-backdrop{background:rgba(25,30,48,.48)}
+:root[data-theme="light"] .upload-modal,
+:root[data-theme="light"] .copyright-modal,
+:root[data-theme="light"] .moderation-reject-modal{background:#fff;color:#202331;border-color:#e0d9f2}
+:root[data-theme="light"] .upload-modal :is(h1,h2,h3,strong),
+:root[data-theme="light"] .copyright-modal :is(h1,h2,h3,strong),
+:root[data-theme="light"] .moderation-reject-modal :is(h1,h2,h3,strong){color:#202331}
+:root[data-theme="light"] .upload-modal p,
+:root[data-theme="light"] .copyright-modal p,
+:root[data-theme="light"] .moderation-reject-modal p{color:#687080}
+:root[data-theme="light"] .admin-site-settings{background:#fff!important;background-image:none!important;color:#202331}
+:root[data-theme="light"] .admin-site-field input,:root[data-theme="light"] .admin-site-field textarea{background:#fff;color:#202331;border-color:#dfe2e9}
+:root[data-theme="light"] .manual-payment-instructions,
+:root[data-theme="light"] .manual-payment-warning,
+:root[data-theme="light"] .manual-admin-proof-main span,
+:root[data-theme="light"] .manual-admin-proof-main small{color:#626b7d}
+:root[data-theme="light"] .manual-payment-proof-form label,
+:root[data-theme="light"] .manual-admin-form label{color:#303747}
