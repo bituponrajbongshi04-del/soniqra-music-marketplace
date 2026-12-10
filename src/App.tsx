@@ -432,7 +432,7 @@ function App() {
                 <button className="primary-btn" onClick={() => setActiveNav('Beats')}>Explore marketplace <ArrowRight size={16} /></button>
                 <button className="ghost-btn" onClick={() => setActiveNav('Collab Exchange')}><Users size={16} /> Find collaborators</button>
               </div>
-              <div className="hero-proof"><div className="proof-avatars"><span>J</span><span>M</span><span>K</span><span>+</span></div><span><strong>Creators build here.</strong> Join the movement.</span></div>
+              <div className="hero-proof" aria-label="SONIQRA platform features"><span className="hero-proof-chip">Original beats</span><span className="hero-proof-chip">Artist releases</span><span className="hero-proof-chip">Creator collabs</span></div>
             </div>
             <div className="hero-art">
               {siteSettings.hero_image_url ? <img className="hero-custom-image" src={siteSettings.hero_image_url} alt="SONIQRA featured artwork" /> : <><div className="orbit orbit-one" /><div className="orbit orbit-two" />
