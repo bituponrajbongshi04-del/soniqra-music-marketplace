@@ -16,6 +16,7 @@ import PublicProfile from './components/PublicProfile'
 import PublicTrackPage from './components/PublicTrackPage'
 import ManualCheckout from './components/ManualCheckout'
 import MyPurchases from './components/MyPurchases'
+import ProfileSettings, { type SoniqraTheme } from './components/ProfileSettings'
 import { shortCodeToTrackId } from './lib/shareLinks'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
@@ -123,6 +124,15 @@ function App() {
   const cartOwnerKey = userId || 'guest'
 
   const [mobileMenu, setMobileMenu] = useState(false)
+  const [theme, setTheme] = useState<SoniqraTheme>(() => { const saved = window.localStorage.getItem('soniqra:theme'); return saved === 'light' || saved === 'system' ? saved : 'dark' })
+  useEffect(() => {
+    const apply = () => { const resolved = theme === 'system' ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : theme; document.documentElement.dataset.theme = resolved; document.documentElement.style.colorScheme = resolved }
+    apply()
+    const media = window.matchMedia('(prefers-color-scheme: light)')
+    media.addEventListener?.('change', apply)
+    window.localStorage.setItem('soniqra:theme', theme)
+    return () => media.removeEventListener?.('change', apply)
+  }, [theme])
   useEffect(() => {
     if (!userId && ['Admin Operations', 'Moderation'].includes(activeNav)) setActiveNav('Discover')
     else if (userRole === 'admin' && !['Admin Operations', 'Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Admin Operations')
@@ -321,7 +331,7 @@ function App() {
   }
   const addPublicTrackToCart = (trackId: string, license: { id: string; tier: string; price: number }, meta: { title: string; producer: string }) => { setCart(current => current.some(item => item.trackId === trackId && item.licenseId === license.id) ? current : [...current, { trackId, licenseId: license.id, tier: license.tier, price: license.price, title: meta.title, producer: meta.producer }]); setCatalogueMessage('License added to your cart.') }
   const openPublicTrack = (trackId: string | number) => { const id=String(trackId); setPublicTrackId(id); setProfileUsername(null); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?track=${encodeURIComponent(id)}`); window.scrollTo({top:0,behavior:'smooth'}) }
-  const openMyProfile = async () => { if (!supabase || !userId) { setAuthOpen(true); return } const { data } = await supabase.from('profiles').select('username').eq('id', userId).maybeSingle(); const username = (data as {username?:string}|null)?.username; if (username) openPublicProfile(username); else setCatalogueMessage('Set a public username in your profile before sharing it.') }
+  const openMyProfile = () => { setActiveNav('Profile & settings'); setMobileMenu(false); window.history.pushState({}, '', window.location.pathname + '?settings=profile'); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   const openPublicProfile = (username: string) => { setPublicTrackId(null); const clean = username.trim().toLowerCase(); if (!clean) return; setProfileUsername(clean); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?profile=${encodeURIComponent(clean)}`); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
@@ -381,10 +391,10 @@ function App() {
                       <p>Launch your own creator storefront and grow your sound.</p>
                       <button onClick={() => setActiveNav('My dashboard')}>Open creator studio <ArrowRight size={14} /></button>
                     </div> }
-          <button className="nav-link" onClick={() => setAuthOpen(true)}><CircleHelp size={18} /><span>{userEmail ? 'Account settings' : 'Sign in / Sign up'}</span></button>
-          <div className="profile-mini">
-            <div className="avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><div><strong>{userEmail || 'Iced Zeno'}</strong><small>{userEmail ? 'Signed-in account' : 'Preview profile'}</small></div><ChevronDown size={15} />
-          </div>
+          <button className="nav-link" onClick={() => userId ? openMyProfile() : setAuthOpen(true)}><CircleHelp size={18} /><span>{userEmail ? 'Profile & settings' : 'Sign in / Sign up'}</span></button>
+          <button className="profile-mini profile-mini-button" onClick={() => userId ? openMyProfile() : setAuthOpen(true)} aria-label="Open profile and settings">
+            <div className="avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><div><strong>{userEmail || 'Iced Zeno'}</strong><small>{userEmail ? 'Profile & settings' : 'Preview profile'}</small></div><ChevronDown size={15} />
+          </button>
         </div>
       </aside>
 
@@ -398,11 +408,11 @@ function App() {
           <div className="top-actions">
             {!['admin', 'moderator'].includes(userRole || '') && <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /></label>}
             {!['admin', 'moderator'].includes(userRole || '') && <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{visibleCart.length}</b></button>}
-            <button className="user-pill" onClick={() => userId ? void openMyProfile() : setAuthOpen(true)} aria-label={userId ? 'Open public profile' : 'Account'}><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
+            <button className="user-pill" onClick={() => userId ? openMyProfile() : setAuthOpen(true)} aria-label={userId ? 'Open profile and settings' : 'Account'}><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
           </div>
         </header>
 
-        {activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} onAddToCart={addPublicTrackToCart} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Songs' || activeNav === 'Saved sounds' ? <>
+        {activeNav === 'Profile & settings' ? <ProfileSettings email={userEmail} userId={userId} role={userRole} theme={theme} onThemeChange={setTheme} onSignOut={() => { void supabase?.auth.signOut() }} onCreatorStudio={() => setActiveNav('My dashboard')} /> : activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} onAddToCart={addPublicTrackToCart} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Songs' || activeNav === 'Saved sounds' ? <>
           <section className="hero-panel">
             <div className="hero-copy">
               <div className="eyebrow"><span className="pulse-dot" /> THE SOUND OF WHAT'S NEXT</div>
