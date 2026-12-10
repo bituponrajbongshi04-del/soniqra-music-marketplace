@@ -404,24 +404,34 @@
 .copyright-history-event small{font-size:8px;color:#858095}
 
 
-/* SONIQRA global dropdown theme — keep native selects consistent with the dark glass UI. */
-:root {
-  color-scheme: dark;
-  accent-color: #a58aff;
-}
-select,
-select:focus,
-select:active {
+/* Native controls follow the active app theme instead of forcing dark menus. */
+:root { accent-color: #a58aff; }
+:root:not([data-theme="light"]) select,
+:root:not([data-theme="light"]) select:focus,
+:root:not([data-theme="light"]) select:active {
   color-scheme: dark;
   color: #f1edff;
   background-color: #171622;
   border-color: rgba(165, 138, 255, .28);
   outline-color: #a58aff;
 }
-select option,
-select optgroup {
+:root:not([data-theme="light"]) select option,
+:root:not([data-theme="light"]) select optgroup {
   color: #f1edff;
   background-color: #171622;
+}
+:root[data-theme="light"] select,
+:root[data-theme="light"] select:focus,
+:root[data-theme="light"] select:active {
+  color-scheme: light;
+  color: #202331;
+  background-color: #fff;
+  border-color: #dfe2e9;
+}
+:root[data-theme="light"] select option,
+:root[data-theme="light"] select optgroup {
+  color: #202331;
+  background-color: #fff;
 }
 select option:checked {
   color: #ffffff;
@@ -1527,3 +1537,33 @@ select:focus-visible {
 
 /* On phones, keep genre chips on one swipeable rail instead of stacking */
 @media(max-width:760px){.filter-row{min-width:0;align-items:center}.genre-pills{min-width:0;flex:1;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 1px 5px}.genre-pills::-webkit-scrollbar{display:none}.genre-pill{flex:0 0 auto;white-space:nowrap}.market-filter-actions{align-self:center}}
+
+
+/* Light theme foundations for custom glass dropdowns and missing-artwork cards. */
+:root[data-theme="light"] {
+  --surface: #ffffff;
+  --surface-2: #f2f3f7;
+  --text: #202331;
+  --muted: #707584;
+  --line: rgba(22,27,40,.12);
+  --panel: #ffffff;
+}
+:root[data-theme="light"] .soniqra-select-trigger,
+:root[data-theme="light"] .soniqra-select-menu {
+  color: #202331 !important;
+  background: #ffffff !important;
+  border-color: #dfe2e9 !important;
+}
+:root[data-theme="light"] .soniqra-select-option.is-selected {
+  color: #5b43b1 !important;
+  background: #eee9ff !important;
+}
+.discover-cover-placeholder {
+  width:100%;height:100%;min-height:120px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;
+  color:#b9a8ff;background:radial-gradient(circle at 50% 35%,#34294f 0%,#171622 65%,#101018 100%);
+}
+.discover-cover-placeholder span {font-size:9px;letter-spacing:2px;font-weight:800;opacity:.72}
+:root[data-theme="light"] .discover-cover-placeholder {
+  color:#7058c5;background:radial-gradient(circle at 50% 35%,#f0ebff 0%,#e7e5f0 65%,#dcdae6 100%);
+}
