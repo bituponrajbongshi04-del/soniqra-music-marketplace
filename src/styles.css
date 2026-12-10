@@ -1524,3 +1524,6 @@ select:focus-visible {
 .clear-market-filters:hover{text-decoration:underline}
 .market-results-count{margin:-5px 0 13px;color:#817d93;font-size:9px;letter-spacing:.02em}
 @media(max-width:760px){.market-filter-actions{gap:8px}.clear-market-filters{font-size:8px;padding:7px 0}.market-results-count{margin-top:-3px}}
+
+/* On phones, keep genre chips on one swipeable rail instead of stacking */
+@media(max-width:760px){.filter-row{min-width:0;align-items:center}.genre-pills{min-width:0;flex:1;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:2px 1px 5px}.genre-pills::-webkit-scrollbar{display:none}.genre-pill{flex:0 0 auto;white-space:nowrap}.market-filter-actions{align-self:center}}
