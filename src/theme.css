@@ -274,3 +274,90 @@
 
 :root[data-theme="light"] .market-results-count{color:#747887}
 :root[data-theme="light"] .clear-market-filters{color:#6749d0}
+
+
+/* SONIQRA LIGHT SURFACE SYSTEM — unify remaining creator, collaboration and public pages. */
+:root[data-theme="light"] .main-area :is(
+  .collab-hero,.collab-inbox,.license-select-row,.storefront-directory-hero,
+  .storefront-profile-hero,.agreement-workspace,.agreement-create,.moderation-summary,
+  .workspace-project-select,.workspace-compose,.workspace-message-list,.workspace-file,
+  .copyright-form,.copyright-queue,.workspace-revision-note,.challenge-hero,
+  .growth-toolbar,.adminops-hero,.adminops-workspaces,.copyright-queue-filters,
+  .adminops-announcement-item,.platform-announcement,.public-profile-hero,
+  .public-release-detail,.public-release-player,.profile-followers-modal,
+  .creator-profile-photo-preview
+) {
+  background-color:#fff !important;
+  background-image:none !important;
+  color:#202331 !important;
+  border-color:#e2e5ed !important;
+  box-shadow:0 8px 24px rgba(24,32,52,.055);
+}
+:root[data-theme="light"] .main-area :is(
+  .collab-hero,.collab-inbox,.agreement-workspace,.agreement-create,
+  .moderation-summary,.workspace-compose,.workspace-message-list,.copyright-form,
+  .copyright-queue,.challenge-hero,.growth-toolbar,.adminops-hero,
+  .adminops-workspaces,.copyright-queue-filters,.adminops-announcement-item,
+  .public-profile-hero,.public-release-detail,.public-release-player
+) :is(h1,h2,h3,h4,strong,b) { color:#202331 !important; }
+:root[data-theme="light"] .main-area :is(
+  .collab-hero,.collab-inbox,.agreement-workspace,.agreement-create,
+  .moderation-summary,.workspace-compose,.workspace-message-list,.copyright-form,
+  .copyright-queue,.challenge-hero,.growth-toolbar,.adminops-hero,
+  .adminops-workspaces,.copyright-queue-filters,.adminops-announcement-item,
+  .public-profile-hero,.public-release-detail,.public-release-player
+) :is(p,small,label,span) { color:#687080; }
+:root[data-theme="light"] .main-area :is(
+  .collab-create-form,.agreement-create,.workspace-compose,.copyright-form,
+  .copyright-queue-filters,.adminops-filters,.adminops-role-editor
+) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea) {
+  background:#fff !important;color:#202331 !important;border-color:#d9dce6 !important;
+}
+:root[data-theme="light"] .main-area :is(.collab-hero,.challenge-hero,.growth-toolbar,.adminops-hero) button:not(.primary-btn),
+:root[data-theme="light"] .main-area :is(.public-profile-hero,.public-release-detail) .profile-share-btn,
+:root[data-theme="light"] .main-area .profile-privacy-controls button {
+  background:#f6f4fc;color:#55458f;border-color:#ded9ec;
+}
+:root[data-theme="light"] .main-area .public-profile-cover {
+  background:radial-gradient(ellipse at 75% 10%,rgba(113,91,255,.16),transparent 45%),radial-gradient(ellipse at 20% 40%,rgba(28,189,174,.10),transparent 50%),linear-gradient(110deg,#eeecf7,#f8f8fc);
+}
+:root[data-theme="light"] .main-area .public-profile-avatar {
+  border-color:#fff;background:linear-gradient(135deg,#d9d0f7,#d9e0f5);
+}
+:root[data-theme="light"] .main-area .public-track-card,
+:root[data-theme="light"] .main-area .release-license-list>div,
+:root[data-theme="light"] .main-area .profile-privacy-controls {
+  background:#fff !important;border-color:#e2e5ed !important;color:#202331;
+}
+:root[data-theme="light"] .main-area .public-track-art,
+:root[data-theme="light"] .main-area .public-release-art,
+:root[data-theme="light"] .main-area .discover-track-cover,
+:root[data-theme="light"] .main-area .discover-cover-placeholder {
+  background:#f0eef7 !important;color:#6b5ba4;
+}
+:root[data-theme="light"] .main-area .discover-cover-image,
+:root[data-theme="light"] .main-area .public-release-art img {
+  background:#f0eef7 !important;
+}
+:root[data-theme="light"] .main-area .track-tag,
+:root[data-theme="light"] .main-area .cover-duration,
+:root[data-theme="light"] .main-area .public-track-art>span {
+  background:rgba(35,31,54,.78);color:#fff;
+}
+:root[data-theme="light"] .main-area .storefront-track-progress { background:#e8e5f0; }
+:root[data-theme="light"] .main-area .storefront-track-waveform span { background:#8875c8; }
+:root[data-theme="light"] .main-area .creator-profile-avatar,
+:root[data-theme="light"] .main-area .creator-directory-avatar,
+:root[data-theme="light"] .main-area .storefront-avatar,
+:root[data-theme="light"] .main-area .profile-follower-avatar { color:#fff; }
+:root[data-theme="light"] .main-area .platform-announcement.announcement-warning { background:#fff7e9!important;color:#76511d!important;border-color:#eed9b5!important; }
+:root[data-theme="light"] .main-area .platform-announcement.announcement-success { background:#effaf3!important;color:#286b49!important;border-color:#ccebd8!important; }
+:root[data-theme="light"] .main-area .platform-announcement.announcement-info { background:#f3f0ff!important;color:#55458f!important;border-color:#ded6fb!important; }
+:root[data-theme="light"] .main-area .image-crop-dialog { background:#fff!important;color:#202331!important;border-color:#e2e5ed!important; }
+:root[data-theme="light"] .main-area .image-crop-dialog :is(h1,h2,h3,strong) { color:#202331!important; }
+:root[data-theme="light"] .main-area .image-crop-dialog footer { background:#fff!important; }
+:root[data-theme="light"] .main-area .image-crop-dialog .image-crop-canvas { background:#171827!important; }
+:root[data-theme="light"] .main-area .soniqra-now-playing { background:rgba(255,255,255,.96)!important;color:#202331!important;border-color:#dedfea!important;box-shadow:0 12px 40px rgba(28,30,48,.16); }
+:root[data-theme="light"] .main-area .soniqra-now-playing :is(strong,span,button) { color:#202331; }
+:root[data-theme="light"] .main-area .soniqra-now-playing button { background:#f2effa;border-color:#ded9ec; }
+:root[data-theme="light"] .main-area .soniqra-now-art-placeholder { background:#eee9fa;color:#6652ad; }
