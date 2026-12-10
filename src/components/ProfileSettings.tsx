@@ -20,6 +20,7 @@ function readPrefs() {
 
 export default function ProfileSettings({ email, userId, role, theme, onThemeChange, onSignOut, onCreatorStudio }: Props) {
   const [section, setSection] = useState('account')
+  const [settingsExpanded, setSettingsExpanded] = useState(true)
   const [prefs, setPrefs] = useState<Record<string, boolean>>(readPrefs)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
@@ -37,10 +38,19 @@ export default function ProfileSettings({ email, userId, role, theme, onThemeCha
     <div className="ps-heading"><div><span className="ps-eyebrow">YOUR SONIQRA SPACE</span><h1>Profile <em>& settings.</em></h1><p>One place for your account, preferences and creative identity.</p></div><div className="ps-status"><span /> ACCOUNT CENTER</div></div>
     <div className="ps-layout">
       <nav className="ps-nav" aria-label="Profile settings">
-        <div className="ps-user-card"><div className="ps-avatar">{email?.slice(0,1).toUpperCase() || 'S'}</div><div><strong>{email || 'Guest account'}</strong><small>{role ? role.replace(/^./, c => c.toUpperCase()) : 'Not signed in'}</small></div></div>
-        {sections.map(item => { const ItemIcon = item.icon; return <button key={item.id} className={section === item.id ? 'ps-nav-item active' : 'ps-nav-item'} onClick={() => { setSection(item.id); setMessage('') }}><ItemIcon size={17}/><span><strong>{item.label}</strong><small>{item.note}</small></span><ChevronRight size={15}/></button> })}
-        <div className="ps-nav-divider"/>
-        <button className="ps-nav-item" onClick={onCreatorStudio}><SlidersHorizontal size={17}/><span><strong>Creator studio</strong><small>Storefront and creator tools</small></span><ChevronRight size={15}/></button>
+        <button type="button" className="ps-user-card" aria-expanded={settingsExpanded} onClick={() => setSettingsExpanded(value => !value)}>
+          <span className="ps-avatar">{email?.slice(0,1).toUpperCase() || 'S'}</span><span className="ps-user-meta"><strong>{email || 'Guest account'}</strong><small>{role ? role.replace(/^./, c => c.toUpperCase()) : 'Not signed in'}</small></span><ChevronRight className={settingsExpanded ? 'ps-user-chevron expanded' : 'ps-user-chevron'} size={16}/>
+        </button>
+        <div className="ps-quick-themes" aria-label="Quick theme switch">
+          <button type="button" className={theme === 'light' ? 'ps-quick-theme active' : 'ps-quick-theme'} onClick={() => onThemeChange('light')} aria-label="Switch to light mode" title="Light mode"><Sun size={15}/></button>
+          <button type="button" className={theme === 'dark' ? 'ps-quick-theme active' : 'ps-quick-theme'} onClick={() => onThemeChange('dark')} aria-label="Switch to dark mode" title="Dark mode"><Moon size={15}/></button>
+          <button type="button" className={theme === 'system' ? 'ps-quick-theme active' : 'ps-quick-theme'} onClick={() => onThemeChange('system')} aria-label="Use system theme" title="System theme"><Monitor size={15}/></button>
+        </div>
+        {settingsExpanded && <>
+          {sections.map(item => { const ItemIcon = item.icon; return <button key={item.id} className={section === item.id ? 'ps-nav-item active' : 'ps-nav-item'} onClick={() => { setSection(item.id); setMessage('') }}><ItemIcon size={17}/><span><strong>{item.label}</strong><small>{item.note}</small></span><ChevronRight size={15}/></button> })}
+          <div className="ps-nav-divider"/>
+          <button className="ps-nav-item" onClick={onCreatorStudio}><SlidersHorizontal size={17}/><span><strong>Creator studio</strong><small>Storefront and creator tools</small></span><ChevronRight size={15}/></button>
+        </>}
       </nav>
       <div className="ps-content" key={section}>
         <div className="ps-content-title"><div className="ps-section-icon"><Icon size={20}/></div><div><h2>{active.label}</h2><p>{active.note}</p></div></div>
