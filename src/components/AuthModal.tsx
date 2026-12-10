@@ -19,12 +19,18 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
   useEffect(() => {
     if (passwordRecovery) { setMode('reset'); setError(''); setNotice(''); return }
     const callback = new URLSearchParams(window.location.hash.replace(/^#/, ''))
-    const oauthError = callback.get('error_description') || callback.get('error')
+    const query = new URLSearchParams(window.location.search)
+    const oauthError = callback.get('error_description') || callback.get('error') || query.get('error_description') || query.get('error')
     if (oauthError) {
       const readable = oauthError.replace(/\+/g, ' ')
-      setError(readable.toLowerCase().includes('provider is not enabled')
-        ? 'Google sign-in is not enabled in the SONIQRA Supabase project yet. The project owner must add Google OAuth Client ID and Client Secret in Supabase Auth → Providers.'
-        : readable)
+      const lower = readable.toLowerCase()
+      if (lower.includes('invalid_client') || lower.includes('client secret is invalid') || lower.includes('unable to exchange external code')) {
+        setError('Google sign-in reached Supabase, but its Google Client Secret is invalid or outdated. The project owner must create a new Web OAuth Client Secret in Google Cloud and replace the secret in Supabase → Authentication → Providers → Google. Do not share the secret in chat.')
+      } else if (lower.includes('provider is not enabled')) {
+        setError('Google sign-in is not enabled in Supabase yet. Enable Google and add its Web Client ID and Client Secret in Authentication → Providers.')
+      } else {
+        setError('Google sign-in could not be completed: ' + readable)
+      }
       window.history.replaceState({}, document.title, window.location.pathname)
     }
   }, [passwordRecovery])
@@ -39,7 +45,7 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
     try {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: window.location.origin + window.location.pathname }
+        options: { redirectTo: window.location.origin + window.location.pathname, queryParams: provider === 'google' ? { prompt: 'select_account' } : undefined }
       })
       if (authError) {
         if (/provider is not enabled/i.test(authError.message)) {
