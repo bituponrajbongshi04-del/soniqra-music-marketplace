@@ -441,7 +441,6 @@ function App() {
               <div className="floating-note note-bottom"><span className="equalizer"><i /><i /><i /><i /><i /></span><span>PLAY YOUR NEXT</span></div>
               <div className="art-glow" /></>}
             </div>
-            <div className="hero-index"><span>01</span> / 04</div>
           </section>
 
           <section className="stats-strip">
@@ -470,13 +469,12 @@ function App() {
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={event => { event.stopPropagation(); toggleSaved(track.id) }} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
                 </div>
                 <div className="track-info discover-track-info">
-                  <div className="discover-track-heading"><div><h3>{track.title}</h3><p>{track.producerUsername ? <button type="button" className="creator-name-link" onClick={event => { event.stopPropagation(); openPublicProfile(track.producerUsername!) }}>{track.producer}</button> : <span className="creator-name-static">{track.producer}</span>} {track.producerVerified && <BadgeCheck size={13} />}</p></div><span className="discover-market-label">SONIQRA</span></div>
+                  <div className="discover-track-heading"><div><h3>{track.title}</h3><p>{track.producerUsername ? <button type="button" className="creator-name-link" onClick={event => { event.stopPropagation(); openPublicProfile(track.producerUsername!) }}>{track.producer}</button> : <span className="creator-name-static">{track.producer}</span>} {track.producerVerified && <BadgeCheck size={13} />}</p></div></div>
                   <div className="discover-wave-row">
                     <button type="button" className={playing === track.id ? 'discover-play-button is-playing' : 'discover-play-button'} onClick={event => { event.stopPropagation(); togglePreview(track) }} aria-label={playing === track.id ? 'Pause sound' : 'Play sound'}>{playing === track.id ? <AudioLines size={16} /> : <Play size={15} fill="currentColor" />}</button>
                     <div className={playing === track.id ? 'discover-waveform is-playing' : 'discover-waveform'} aria-label={playing === track.id ? 'Sound is playing' : 'Audio waveform'}>
                       {waveformBars(track.id).slice(0, 36).map((height, index) => <span key={index} style={{ height: height + '%' }} />)}
                     </div>
-                    <span className="discover-open-hint">OPEN</span>
                   </div>
                 </div>
               </article>)}
