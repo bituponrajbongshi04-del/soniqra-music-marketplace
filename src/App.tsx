@@ -149,6 +149,7 @@ function App() {
     try { window.localStorage.setItem('soniqra:theme', theme) } catch { /* Theme still works for this session if storage is unavailable. */ }
     return () => media.removeEventListener?.('change', apply)
   }, [theme])
+  const isLightTheme = theme === 'light' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches)
   useEffect(() => {
     if (!userId && ['Admin Operations', 'Moderation'].includes(activeNav)) setActiveNav('Discover')
     else if (userRole === 'admin' && !['Admin Operations', 'Moderation', 'Challenges', 'Notifications', 'Profile & settings'].includes(activeNav)) setActiveNav('Admin Operations')
