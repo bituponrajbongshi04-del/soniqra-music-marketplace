@@ -347,7 +347,7 @@ function App() {
         setSaved(current => removing ? [...new Set([...current, id])] : current.filter(item => item !== id))
         setCatalogueMessage('Your saved sound could not sync. The previous saved state has been restored. Please try again.')
       }
-    }).catch(() => {
+    }, () => {
       setSaved(current => removing ? [...new Set([...current, id])] : current.filter(item => item !== id))
       setCatalogueMessage('Network issue while saving this sound. Your previous saved state has been restored.')
     })
