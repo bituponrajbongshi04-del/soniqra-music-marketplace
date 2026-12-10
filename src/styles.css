@@ -1589,3 +1589,16 @@ select:focus-visible {
   .filter-panel > label:not(.filter-checkbox) {min-width:min(100%,145px);flex:1 1 135px}
   .filter-panel .filter-checkbox {flex:1 1 auto}
 }
+
+
+/* Honest preview affordances: unavailable audio cannot look playable. */
+.discover-play-button:disabled {
+  opacity:.38;cursor:not-allowed;filter:grayscale(.35);
+}
+.soniqra-now-art-placeholder {
+  width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;
+  border-radius:8px;background:linear-gradient(135deg,#32264f,#171622);color:#b9a8ff;
+}
+:root[data-theme="light"] .soniqra-now-art-placeholder {
+  background:linear-gradient(135deg,#eee9ff,#e1deec);color:#7058c5;
+}
