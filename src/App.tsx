@@ -51,14 +51,6 @@ type Track = {
   licenses?: LicenseOption[]
 }
 
-const demoTracks: Track[] = [
-  { id: 1, title: 'MIDNIGHT RUN', producer: 'prod. by kxro', genre: 'Trap', bpm: 142, key: 'F min', price: 499, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-1-mp3', tier: 'mp3', price: 499 }, { id: 'demo-1-wav', tier: 'wav', price: 899 }, { id: 'demo-1-trackout', tier: 'trackout', price: 1899 }] },
-  { id: 2, title: 'NEON HEARTS', producer: 'Luca Saint', genre: 'R&B', bpm: 94, key: 'C min', price: 699, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=-25', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-2-mp3', tier: 'mp3', price: 699 }, { id: 'demo-2-wav', tier: 'wav', price: 1099 }, { id: 'demo-2-trackout', tier: 'trackout', price: 2099 }] },
-  { id: 3, title: 'AFTER HOURS', producer: 'NØIR.wav', genre: 'Drill', bpm: 136, key: 'D min', price: 599, image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=700&q=85&sat=20', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-3-mp3', tier: 'mp3', price: 599 }, { id: 'demo-3-wav', tier: 'wav', price: 999 }, { id: 'demo-3-trackout', tier: 'trackout', price: 1999 }] },
-  { id: 4, title: 'SLOW MOTION', producer: 'Mila Beats', genre: 'Afro', bpm: 108, key: 'A min', price: 799, image: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=700&q=85', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-4-mp3', tier: 'mp3', price: 799 }, { id: 'demo-4-wav', tier: 'wav', price: 1199 }, { id: 'demo-4-trackout', tier: 'trackout', price: 2199 }] },
-  { id: 5, title: 'BLUE LIGHTS', producer: 'Juno.wav', genre: 'R&B', bpm: 88, key: 'E♭ maj', price: 899, image: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=700&q=85', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-5-mp3', tier: 'mp3', price: 899 }, { id: 'demo-5-wav', tier: 'wav', price: 1299 }, { id: 'demo-5-trackout', tier: 'trackout', price: 2299 }] },
-  { id: 6, title: 'NO SIGNAL', producer: '808Mason', genre: 'Trap', bpm: 150, key: 'G min', price: 549, image: 'https://images.unsplash.com/photo-1506157786151-b8491531f063?w=700&q=85', tag: 'DEMO', hasLicenses: true, licenses: [{ id: 'demo-6-mp3', tier: 'mp3', price: 549 }, { id: 'demo-6-wav', tier: 'wav', price: 949 }, { id: 'demo-6-trackout', tier: 'trackout', price: 1949 }] },
-]
 
 const isTrackUuid = (value: string | number): value is string => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
 
@@ -98,7 +90,7 @@ function App() {
   const initialParams = new URLSearchParams(window.location.search)
   const initialTrackId = initialParams.get('track') || shortCodeToTrackId(initialParams.get('s'))
   const [activeNav, setActiveNav] = useState(() => initialParams.has('settings') ? 'Profile & settings' : (initialParams.has('profile') || initialTrackId) ? 'Public Profile' : window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
-  const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
+  const [marketTracks, setMarketTracks] = useState<Track[]>([])
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [profileUsername, setProfileUsername] = useState<string | null>(() => new URLSearchParams(window.location.search).get('profile'))
   const [publicTrackId, setPublicTrackId] = useState<string | null>(() => initialTrackId)
@@ -135,13 +127,26 @@ function App() {
     return () => { alive = false }
   }, [])
   const [mobileMenu, setMobileMenu] = useState(false)
-  const [theme, setTheme] = useState<SoniqraTheme>(() => { const saved = window.localStorage.getItem('soniqra:theme'); return saved === 'light' || saved === 'system' ? saved : 'dark' })
+  const [theme, setTheme] = useState<SoniqraTheme>(() => {
+    try {
+      const saved = window.localStorage.getItem('soniqra:theme')
+      return saved === 'light' || saved === 'system' || saved === 'dark' ? saved : 'dark'
+    } catch { return 'dark' }
+  })
   useEffect(() => {
-    const apply = () => { const resolved = theme === 'system' ? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : theme; document.documentElement.dataset.theme = resolved; document.documentElement.style.colorScheme = resolved }
-    apply()
+    const root = document.documentElement
     const media = window.matchMedia('(prefers-color-scheme: light)')
+    const apply = () => {
+      const resolved = theme === 'system' ? (media.matches ? 'light' : 'dark') : theme
+      root.dataset.theme = resolved
+      root.dataset.themePreference = theme
+      root.style.colorScheme = resolved
+      const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+      themeColor?.setAttribute('content', resolved === 'light' ? '#f5f6fa' : '#0b0b12')
+    }
+    apply()
     media.addEventListener?.('change', apply)
-    window.localStorage.setItem('soniqra:theme', theme)
+    try { window.localStorage.setItem('soniqra:theme', theme) } catch { /* Theme still works for this session if storage is unavailable. */ }
     return () => media.removeEventListener?.('change', apply)
   }, [theme])
   useEffect(() => {
@@ -186,7 +191,7 @@ function App() {
           genre: String(row.genre ?? 'Other'), bpm: Number(row.bpm ?? 0),
           key: String(row.musical_key ?? '—'), price: availablePrices.length ? Math.min(...availablePrices) : 0,
           hasLicenses: availableLicenses.length > 0, hasFreeNonProfit: availableLicenses.some(license => license.isFreeNonProfit), licenses: availableLicenses,
-          image: coverPath.startsWith('http') ? coverPath : demoTracks[index % demoTracks.length].image,
+          image: coverPath.startsWith('http') ? coverPath : '',
           tag: row.release_type === 'song' ? 'SONG RELEASE' : index === 0 ? 'LATEST BEAT' : 'BEAT UPLOAD',
           previewUrl: previewPath.startsWith('http') ? previewPath : null,
         }
@@ -450,7 +455,7 @@ function App() {
           </section>
 
           <section className="stats-strip">
-            <div><strong>{isSupabaseConfigured ? marketTracks.length : 'Preview'}</strong><small>{isSupabaseConfigured ? 'Published sounds' : 'Sample catalogue'}</small></div>
+            <div><strong>{marketTracks.length}</strong><small>Published sounds</small></div>
             <div><strong>Creator-first</strong><small>Built for independent music</small></div>
             <div><strong>Clear</strong><small>Tiered license options</small></div>
             <div className="stats-note"><Activity size={17} /><span>Original sound.<br /><b>Built to collaborate.</b></span></div>
@@ -458,7 +463,7 @@ function App() {
 
           <section className="market-section">
             <div className="section-heading">
-              <div><div className="eyebrow muted-eyebrow">CURATED FOR YOUR CREATIVE FLOW</div><h2>{activeNav === 'Saved sounds' ? 'Your saved sounds' : activeNav === 'Beats' ? 'Explore beats' : 'Sounds worth discovering'}</h2><p>{activeNav === 'Saved sounds' ? (userId ? 'Your saved sounds sync with your account.' : 'Your personal shortlist is saved on this device. Sign in to sync across devices.') : 'Fresh production. Original energy. Your next favorite is here.'}</p>{!isSupabaseConfigured && <small className="demo-notice">Preview catalogue · connect the Supabase environment to load real creator uploads.</small>}</div>
+              <div><div className="eyebrow muted-eyebrow">CURATED FOR YOUR CREATIVE FLOW</div><h2>{activeNav === 'Saved sounds' ? 'Your saved sounds' : activeNav === 'Beats' ? 'Explore beats' : 'Sounds worth discovering'}</h2><p>{activeNav === 'Saved sounds' ? (userId ? 'Your saved sounds sync with your account.' : 'Your personal shortlist is saved on this device. Sign in to sync across devices.') : 'Fresh production. Original energy. Your next favorite is here.'}</p></div>
               {activeNav === 'Saved sounds' ? <button className="text-link" onClick={() => { clearSavedTracks(); setActiveNav('Discover') }}>Clear saved list <ArrowRight size={15} /></button> : <button className="text-link" onClick={() => setActiveNav('Beats')}>View all sounds <ArrowRight size={15} /></button>}
             </div>
             <div className="filter-row">
@@ -471,7 +476,7 @@ function App() {
             <div className="track-grid">
               {filtered.map(track => <article className="track-card discover-track-card" key={track.id} role="button" tabIndex={0} onClick={() => openPublicTrack(track.id)} onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPublicTrack(track.id) } }}>
                 <div className="track-cover discover-track-cover">
-                  <img className="discover-cover-image" src={track.image} alt={track.title + ' cover artwork'} loading="lazy" />
+                  {track.image ? <img className="discover-cover-image" src={track.image} alt={track.title + ' cover artwork'} loading="lazy" /> : <div className="discover-cover-placeholder" aria-label="No cover artwork uploaded"><AudioLines size={34}/><span>SONIQRA</span></div>}
                   <span className="track-tag">SONIQRA · {track.releaseType === 'song' ? 'SONG' : 'BEAT'}</span>
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={event => { event.stopPropagation(); toggleSaved(track.id) }} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
                 </div>
@@ -488,7 +493,7 @@ function App() {
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : activeNav === 'Songs' ? 'No songs released yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest') }}>Clear filters</button></div>}
             </div>
           </section>
-        </> : activeNav === 'Notifications' ? <NotificationsCenter userId={userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{visibleCart.length ? `${visibleCart.length} license(s) selected. Pay by UPI and submit proof for manual verification.` : 'Your cart is waiting for its first sound.'}</p>{visibleCart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{visibleCart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{visibleCart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t && !item.title) return null; const license = t?.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t?.price ?? 0; const title = t?.title || item.title || 'SONIQRA sound'; const tier = item.tier || license?.tier || 'License'; const canCheckout = !!item.licenseId && isTrackUuid(item.trackId) && price > 0; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{title} <small>by {t?.producer || item.producer || 'Independent creator'} · {tier.toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button>{canCheckout && <button className="primary-btn cart-pay-button" onClick={() => { if (!userId) { setAuthOpen(true); return } setManualCheckoutItem({item,title,tier,amount:price}) }}>Pay by UPI</button>}</div> })}<div className="cart-checkout-note"><strong>Manual payment verification</strong><span>Pay using the configured SONIQRA QR, submit your UPI reference and screenshot, then wait for an administrator to verify it. Downloads unlock only after approval.</span></div>{userId ? <MyPurchases userId={userId}/> : <button className="outline-small" onClick={() => setAuthOpen(true)}>Sign in to view purchases</button>}</section> : activeNav === 'Storefronts' ? <StorefrontDirectory onOpenTrack={openPublicTrack} /> : activeNav === 'Rights Center' ? <RightsCenter userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Challenges' ? <Challenges userId={userId} userRole={userRole} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Growth Studio' ? <CreatorGrowthStudio userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Admin Operations' ? <AdminOperations userId={userId || ''} onNavigate={setActiveNav} /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
+        </> : activeNav === 'Notifications' ? <NotificationsCenter userId={userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{visibleCart.length ? `${visibleCart.length} license(s) selected. Pay by UPI and submit proof for manual verification.` : 'Your cart is waiting for its first sound.'}</p>{visibleCart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{visibleCart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{visibleCart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId); if (!t && !item.title) return null; const license = t?.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t?.price ?? 0; const title = t?.title || item.title || 'SONIQRA sound'; const tier = item.tier || license?.tier || 'License'; const canCheckout = !!item.licenseId && isTrackUuid(item.trackId) && price > 0; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{title} <small>by {t?.producer || item.producer || 'Independent creator'} · {tier.toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button>{canCheckout && <button className="primary-btn cart-pay-button" onClick={() => { if (!userId) { setAuthOpen(true); return } setManualCheckoutItem({item,title,tier,amount:price}) }}>Pay by UPI</button>}</div> })}<div className="cart-checkout-note"><strong>Manual payment verification</strong><span>Pay using the configured SONIQRA QR, submit your UPI reference and screenshot, then wait for an administrator to verify it. Downloads unlock only after approval.</span></div>{userId ? <MyPurchases userId={userId}/> : <button className="outline-small" onClick={() => setAuthOpen(true)}>Sign in to view purchases</button>}</section> : activeNav === 'Storefronts' ? <StorefrontDirectory onOpenTrack={openPublicTrack} /> : activeNav === 'Rights Center' ? <RightsCenter userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Challenges' ? <Challenges userId={userId} userRole={userRole} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Growth Studio' ? <CreatorGrowthStudio userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Admin Operations' ? <AdminOperations userId={userId || ''} onNavigate={setActiveNav} /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
         </Suspense>
 
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href={`${import.meta.env.BASE_URL}terms-of-service.html`} target="_blank" rel="noreferrer">Terms of Service</a><a href={`${import.meta.env.BASE_URL}privacy-policy.html`} target="_blank" rel="noreferrer">Privacy Policy</a><button type="button" onClick={() => setLegalSection('copyright')}>Copyright</button></span></footer>
