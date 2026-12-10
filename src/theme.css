@@ -361,3 +361,56 @@
 :root[data-theme="light"] .main-area .soniqra-now-playing :is(strong,span,button) { color:#202331; }
 :root[data-theme="light"] .main-area .soniqra-now-playing button { background:#f2effa;border-color:#ded9ec; }
 :root[data-theme="light"] .main-area .soniqra-now-art-placeholder { background:#eee9fa;color:#6652ad; }
+
+
+/* Creator Growth Studio: complete light surfaces, readable values and visible boundaries. */
+:root[data-theme="light"] .main-area .growth-page .growth-hero,
+:root[data-theme="light"] .main-area .growth-page .growth-toolbar,
+:root[data-theme="light"] .main-area .growth-page .growth-metrics>article,
+:root[data-theme="light"] .main-area .growth-page .growth-panel,
+:root[data-theme="light"] .main-area .growth-page .growth-rec-grid article,
+:root[data-theme="light"] .main-area .growth-page .growth-footnote,
+:root[data-theme="light"] .main-area .growth-page .growth-empty,
+:root[data-theme="light"] .main-area .growth-page .growth-loading {
+  background:#fff!important;
+  background-image:none!important;
+  color:#202331!important;
+  border:1px solid #e1e4ed!important;
+  box-shadow:0 8px 24px rgba(25,31,50,.055)!important;
+}
+:root[data-theme="light"] .main-area .growth-page .growth-hero {
+  background:radial-gradient(ellipse at 85% 0%,rgba(132,105,226,.13),transparent 48%),linear-gradient(120deg,#fff,#f5f2ff)!important;
+  border-color:#e3ddf5!important;
+}
+:root[data-theme="light"] .main-area .growth-page :is(h1,h2,h3,strong,b) {color:#202331!important}
+:root[data-theme="light"] .main-area .growth-page :is(p,small,label,.growth-hero-foot,.growth-toolbar small,.growth-metrics article span,.growth-metrics article small,.growth-genre small,.growth-top-track small,.growth-rec-grid article p,.growth-footnote,.growth-footer-actions,.growth-empty) {color:#687080!important}
+:root[data-theme="light"] .main-area .growth-page .growth-metrics article strong {color:#4f3c9c!important}
+:root[data-theme="light"] .main-area .growth-page .growth-toolbar .soniqra-select-trigger {background:#fff!important;color:#202331!important;border-color:#d9dce6!important}
+:root[data-theme="light"] .main-area .growth-page .growth-bar {background:#e9e6f1!important}
+:root[data-theme="light"] .main-area .growth-page .growth-top-track {border-color:#e6e7ed!important}
+:root[data-theme="light"] .main-area .growth-page .growth-rec-grid article {background:#faf9ff!important;border-color:#e5e0f2!important}
+:root[data-theme="light"] .main-area .growth-page .growth-rec-grid article>svg,
+:root[data-theme="light"] .main-area .growth-page .growth-panel-heading>svg {color:#7154d8!important}
+:root[data-theme="light"] .main-area .growth-page .growth-rec-number {color:#8a849b!important}
+:root[data-theme="light"] .main-area .growth-page .growth-error {background:#fff1f1!important;color:#a12b36!important;border:1px solid #f1c8cc!important}
+:root[data-theme="light"] .main-area .growth-page .growth-loading {color:#687080!important}
+
+
+/* Keep empty and status boxes visible instead of flattening them into the page. */
+:root[data-theme="light"] .main-area .creator-page .creator-empty {
+  background:#fbfbfe!important;border:1px dashed #d9dce7!important;color:#7154d8!important;
+}
+:root[data-theme="light"] .main-area .creator-page .creator-release-status-note {
+  background:#faf9fe!important;border:1px solid #e2dff0!important;color:#596174!important;
+}
+:root[data-theme="light"] .main-area .creator-page .creator-insight-panel {
+  background:#fff!important;border:1px solid #e2e5ed!important;box-shadow:0 4px 16px rgba(25,31,50,.035)!important;
+}
+:root[data-theme="light"] .main-area .creator-page .creator-metrics>div,
+:root[data-theme="light"] .main-area .creator-page .creator-profile-bar,
+:root[data-theme="light"] .main-area .creator-page .creator-plan-card,
+:root[data-theme="light"] .main-area .creator-page .creator-catalogue-insights,
+:root[data-theme="light"] .main-area .creator-page .creator-sales,
+:root[data-theme="light"] .main-area .creator-page .creator-track-row {
+  border-color:#e0e4ed!important;
+}
