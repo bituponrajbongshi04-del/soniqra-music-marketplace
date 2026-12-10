@@ -1249,3 +1249,28 @@ select:focus-visible {
 .manual-admin-proof-main{display:grid;gap:5px;min-width:0}.manual-admin-proof-main span,.manual-admin-proof-main small{color:#a3abc0;font-size:11px}.manual-admin-proof-main code{color:#c6d3ff;font-size:12px}.manual-admin-proof-main a{font-size:12px;color:#a8c0ff}
 .manual-admin-proof-actions{display:flex;gap:8px;flex-shrink:0}.manual-admin-proof-actions button{display:inline-flex;align-items:center;gap:6px}
 @media(max-width:680px){.manual-payment-modal{padding:18px;border-radius:18px}.manual-payment-head h2{font-size:21px}.my-purchase-row{grid-template-columns:1fr auto;gap:8px}.my-purchase-row .my-purchase-status{justify-self:start}.my-purchase-row button{justify-self:start}.manual-admin-settings{grid-template-columns:1fr}.manual-admin-proof{align-items:flex-start;flex-direction:column}.manual-admin-proof-actions{width:100%}.manual-admin-proof-actions button{flex:1;justify-content:center}.cart-pay-button{margin-left:0}.manual-payment-payment-actions{align-items:stretch;flex-direction:column}.manual-payment-payment-actions .primary-btn{justify-content:center}}
+
+/* SONIQRA authentication refresh */
+.auth-divider{display:flex;align-items:center;gap:12px;margin:20px 0 13px;color:#77748a;font-size:8px;font-weight:700;letter-spacing:1.2px}
+.auth-divider:before,.auth-divider:after{content:'';height:1px;flex:1;background:#ffffff16}
+.auth-social-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.auth-social-grid button{height:42px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid #ffffff1c;border-radius:8px;background:#ffffff07;color:#e8e5f1;font-size:10px;font-weight:650;transition:background .2s,border-color .2s,transform .2s}
+.auth-social-grid button:hover:not(:disabled){background:#9b7cff19;border-color:#a58aff72;transform:translateY(-1px)}
+.auth-social-grid button:disabled{opacity:.5;cursor:wait}
+.auth-remember{display:flex;align-items:center;gap:9px;margin:17px 0 0;color:#a09caf;font-size:9px;cursor:pointer}
+.auth-remember input{appearance:none;width:16px;height:16px;flex:0 0 16px;margin:0;border:1px solid #ffffff35;border-radius:4px;background:#0e0e17;cursor:pointer}
+.auth-remember input:checked{background:#9477ef;border-color:#a58aff}
+.auth-remember input:checked:after{content:'✓';display:block;text-align:center;color:#fff;font-size:11px;line-height:14px}
+.auth-remember>svg{margin-left:auto;color:#9c83ff;opacity:0;transition:opacity .2s}
+.auth-remember:has(input:checked)>svg{opacity:1}
+.auth-modal{animation:auth-pop .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes auth-pop{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){.auth-social-grid{gap:7px}.auth-social-grid button{height:40px}}
+:root[data-theme="light"] .auth-modal{background:radial-gradient(ellipse at 90% 0%,#ebe5ff,transparent 42%),linear-gradient(145deg,#fff,#f7f7fb);border-color:#ddd6f4;color:#171923}
+:root[data-theme="light"] .auth-modal h2,:root[data-theme="light"] .auth-form>label{color:#171923}
+:root[data-theme="light"] .auth-subtitle,:root[data-theme="light"] .auth-switch,:root[data-theme="light"] .auth-remember{color:#707584}
+:root[data-theme="light"] .auth-form input,:root[data-theme="light"] .auth-form select.auth-account-type,:root[data-theme="light"] .auth-remember input{background:#fff;color:#171923;border-color:#dfe1e8}
+:root[data-theme="light"] .auth-form select.auth-account-type option{background:#fff;color:#171923}
+:root[data-theme="light"] .auth-social-grid button{background:#fff;color:#252633;border-color:#dfe1e8}
+:root[data-theme="light"] .auth-divider:before,:root[data-theme="light"] .auth-divider:after{background:#dfe1e8}
+:root[data-theme="light"] .auth-divider{color:#777b88}
