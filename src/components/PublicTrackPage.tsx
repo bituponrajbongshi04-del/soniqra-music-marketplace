@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { ArrowLeft, AudioLines, BadgeCheck, Copy, Music2, Pause, Play, Share2 } from 'lucide-react'
+import { ArrowLeft, AudioLines, BadgeCheck, CalendarDays, Copy, FileCheck2, Music2, Pause, Play, ShieldCheck, Share2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { trackIdToShortCode } from '../lib/shareLinks'
 
@@ -94,6 +94,19 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
         </div>
       </div>
     </article>
+    <section className="release-passport" aria-label="SONIQRA release passport">
+      <div className="release-passport-heading">
+        <span className="release-passport-icon"><ShieldCheck size={19}/></span>
+        <div><span>SONIQRA CREATOR TRUST</span><h2>Release Passport</h2><p>A clear snapshot of the release details recorded on SONIQRA.</p></div>
+      </div>
+      <div className="release-passport-facts">
+        <div><FileCheck2 size={16}/><span><b>Uploader record</b><small>Creator account attached</small></span></div>
+        <div>{track.profiles?.is_verified?<BadgeCheck size={16}/>:<ShieldCheck size={16}/>}<span><b>{track.profiles?.is_verified?'Verified creator profile':'Creator profile'}</b><small>{track.profiles?.is_verified?'Profile verification is active':'Profile is not marked as verified'}</small></span></div>
+        <div><CalendarDays size={16}/><span><b>Published record</b><small>{new Date(track.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</small></span></div>
+        <div><Music2 size={16}/><span><b>{isBeat?'Beat release':'Song release'}</b><small>{track.track_licenses.length} available license option{track.track_licenses.length===1?'':'s'}</small></span></div>
+      </div>
+      <p className="release-passport-note">This passport summarizes platform account and release metadata. It is not a copyright certificate, legal ownership determination or guarantee that third-party rights have been cleared.</p>
+    </section>
     <section className="public-profile-section">
       <div className="profile-section-title"><div><span>LICENSE & PURCHASE</span><h2>{track.track_licenses.length?'Available license options':isBeat?'Beat details':'Release details'}</h2></div></div>
       {track.track_licenses.length?<div className="release-license-list">{track.track_licenses.map(item=><div key={item.id}>
