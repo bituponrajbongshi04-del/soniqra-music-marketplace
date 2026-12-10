@@ -17,8 +17,6 @@ import PublicTrackPage from './components/PublicTrackPage'
 import ManualCheckout from './components/ManualCheckout'
 import MyPurchases from './components/MyPurchases'
 import ProfileSettings, { type SoniqraTheme } from './components/ProfileSettings'
-import './theme.css'
-import './motion.css'
 import { shortCodeToTrackId } from './lib/shareLinks'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
