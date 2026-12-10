@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AudioLines, Eye, EyeOff, X, Chrome, Check } from 'lucide-react'
+import { AudioLines, Eye, EyeOff, X, Check } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Props = { onClose: () => void; email?: string | null; onSignedOut: () => void; passwordRecovery?: boolean; onPasswordUpdated?: () => void }
 
+function GoogleMark() { return <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.46 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.97 46.98 31.84 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.55 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.55-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> }
+
 export default function AuthModal({ onClose, email, onSignedOut, passwordRecovery = false, onPasswordUpdated }: Props) {
-  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot' | 'reset'>('signin')
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot' | 'reset' | 'magic'>('signin')
   const [displayName, setDisplayName] = useState('')
   const [accountType, setAccountType] = useState<'listener' | 'creator'>('listener')
   const [creatorType, setCreatorType] = useState<'producer' | 'artist'>('producer')
@@ -23,7 +25,7 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
       setError(readable.toLowerCase().includes('provider is not enabled')
         ? 'Google sign-in is not enabled in the SONIQRA Supabase project yet. The project owner must add Google OAuth Client ID and Client Secret in Supabase Auth → Providers.'
         : readable)
-      window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
+      window.history.replaceState({}, document.title, window.location.pathname)
     }
   }, [passwordRecovery])
   const [showPassword, setShowPassword] = useState(false)
@@ -56,7 +58,7 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
     setBusy(true); setError(''); setNotice('')
     try { if (rememberEmail && mode !== 'reset') localStorage.setItem('soniqra:saved-email', address.trim()); else if (!rememberEmail) localStorage.removeItem('soniqra:saved-email') } catch { /* Private browsing may block local storage. */ }
     try {
-      if (mode === 'forgot') {
+      if (mode === 'magic') {\n        const { error: authError } = await supabase.auth.signInWithOtp({ email: address.trim(), options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}`, shouldCreateUser: true } })\n        if (authError) throw authError\n        setNotice('Secure sign-in link sent. Check your email inbox and spam folder.');\n      } else if (mode === 'forgot') {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(address.trim(), {
           redirectTo: `${window.location.origin}${window.location.pathname}`,
         })
@@ -114,7 +116,7 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
           <button className="primary-btn full-btn" type="submit" disabled={busy}>{busy ? 'Updating…' : 'Update password'}</button>
         </form>
       </> : email ? <><div className="eyebrow">YOUR ACCOUNT</div><h2 id="auth-title">You're signed in.</h2><p className="auth-subtitle">{email}</p><button className="primary-btn full-btn" disabled={busy} onClick={signOut}>{busy ? 'Please wait…' : 'Sign out'}</button></> : <>
-        <div className="eyebrow">THE CREATOR MUSIC ECONOMY</div><h2 id="auth-title">{mode === 'signup' ? 'Create your account.' : mode === 'forgot' ? 'Reset your password.' : 'Welcome back.'}</h2><p className="auth-subtitle">{mode === 'signup' ? 'Join independent creators building on SONIQRA.' : mode === 'forgot' ? 'We’ll email you a secure link to choose a new password.' : 'Sign in and get back to your sound.'}</p>
+        <div className="eyebrow">THE CREATOR MUSIC ECONOMY</div><h2 id="auth-title">{mode === 'signup' ? 'Create your account.' : mode === 'forgot' ? 'Reset your password.' : mode === 'magic' ? 'Sign in with a secure link.' : 'Welcome back.'}</h2><p className="auth-subtitle">{mode === 'signup' ? 'Join independent creators building on SONIQRA.' : mode === 'forgot' ? 'We’ll email you a secure link to choose a new password.' : mode === 'magic' ? 'We’ll email you a one-time sign-in link. No password needed.' : 'Sign in and get back to your sound.'}</p>
         <form onSubmit={submit} className="auth-form">
           {mode === 'signup' && <>
             <label>Your name<input autoComplete="name" value={displayName} onChange={event => setDisplayName(event.target.value)} placeholder="Display name" maxLength={60} /></label>
@@ -124,16 +126,16 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
           <label>Email address<input type="email" autoComplete="email" required value={address} onChange={event => setAddress(event.target.value)} placeholder="you@example.com" /></label>
           {mode !== 'forgot' && <label>Password<span className="password-wrap"><input type={showPassword ? 'text' : 'password'} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required minLength={mode === 'signup' ? 8 : 6} value={password} onChange={event => setPassword(event.target.value)} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></span></label>}
           {error && <div className="auth-message auth-error" role="alert">{error}</div>}{notice && <div className="auth-message auth-success" role="status">{notice}</div>}
-          <button className="primary-btn full-btn" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}</button>
+          <button className="primary-btn full-btn" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : mode === 'magic' ? 'Send secure sign-in link' : 'Send reset link'}</button>
         </form>
-        {mode !== 'forgot' && <div className="auth-divider"><span>OR CONTINUE WITH</span></div>}
+        {mode !== 'forgot' && mode !== 'magic' && <div className="auth-divider"><span>OR CONTINUE WITH</span></div>}
         {mode !== 'forgot' && <div className="auth-social-grid auth-google-only">
           <button type="button" disabled={busy} onClick={() => void signInWithProvider('google')}><Chrome size={18}/> Continue with Google</button>
         </div>}
         {mode !== 'forgot' && <p className="auth-provider-note">More sign-in options will appear when their providers are configured.</p>}
         {mode === 'signin' && <label className="auth-remember"><input type="checkbox" checked={rememberEmail} onChange={event => setRememberEmail(event.target.checked)}/><span>Remember my email on this device</span><Check size={14}/></label>}
         {mode === 'signin' && <p className="auth-switch"><button onClick={() => { setMode('forgot'); setError(''); setNotice('') }}>Forgot password?</button></p>}
-        <p className="auth-switch">{mode === 'signup' ? 'Already have an account?' : mode === 'forgot' ? 'Remembered your password?' : 'New to SONIQRA?'} <button onClick={() => { setMode(mode === 'signup' || mode === 'forgot' ? 'signin' : 'signup'); setError(''); setNotice(''); setPassword('') }}>{mode === 'signup' || mode === 'forgot' ? 'Sign in' : 'Create account'}</button></p>
+        <p className="auth-switch">{mode === 'signup' ? 'Already have an account?' : mode === 'forgot' || mode === 'magic' ? 'Back to sign in?' : 'New to SONIQRA?'} <button onClick={() => { setMode(mode === 'signup' || mode === 'forgot' || mode === 'magic' ? 'signin' : 'signup'); setError(''); setNotice(''); setPassword('') }}>{mode === 'signup' || mode === 'forgot' || mode === 'magic' ? 'Sign in' : 'Create account'}</button></p>
       </>}
     </section>
   </div>
