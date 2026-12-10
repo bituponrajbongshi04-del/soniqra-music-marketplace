@@ -1827,3 +1827,70 @@ select:focus-visible {
 :root[data-theme="light"] .main-area .discover-track-cover {background:#eeedf5!important}
 :root[data-theme="light"] .main-area .discover-cover-placeholder {background:linear-gradient(145deg,#f1eef9,#e9edf5)!important;color:#7565aa!important}
 :root[data-theme="light"] .main-area .market-notice {background:#fff9ed;color:#75551f;border-color:#efdfbd}
+
+
+/* 2026 interface polish: single-layer selects, reliable artwork fallbacks and calmer workspace surfaces. */
+.soniqra-select { z-index: auto; }
+.soniqra-select:has(.soniqra-select-menu) { z-index: 30; }
+.soniqra-select-trigger,
+.soniqra-select-trigger:hover:not(:disabled),
+.soniqra-select-trigger[aria-expanded="true"] {
+  box-shadow: none!important;
+  background-image: none!important;
+}
+.soniqra-select-menu {
+  z-index: 120;
+  border: 1px solid var(--line,rgba(130,120,160,.24));
+  background: var(--surface,#171622);
+  box-shadow: 0 16px 36px rgba(0,0,0,.28);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.soniqra-select-option,
+.soniqra-select-option:hover,
+.soniqra-select-option:focus-visible {
+  border: 0!important;
+  box-shadow: none!important;
+}
+:root[data-theme="light"] .soniqra-select-trigger {
+  background: #fff!important;
+  color: #202331!important;
+  border-color: #dfe2e9!important;
+}
+:root[data-theme="light"] .soniqra-select-menu {
+  background: #fff!important;
+  color: #202331!important;
+  border-color: #e1e3eb!important;
+  box-shadow: 0 16px 36px rgba(25,31,50,.14);
+}
+:root[data-theme="light"] .soniqra-select-option:hover,
+:root[data-theme="light"] .soniqra-select-option:focus-visible {
+  background: #f3f0fc!important;
+  color: #29243b!important;
+}
+.discover-track-cover { overflow: hidden; isolation: isolate; }
+.discover-cover-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: center;
+  background: var(--surface-2,#171622);
+}
+.hero-custom-image {
+  display: block;
+  width: min(100%,440px);
+  height: min(100%,300px);
+  min-height: 180px;
+  object-fit: cover;
+  object-position: center;
+}
+:root[data-theme="light"] .discover-track-cover { background:#f0eef7; }
+@media(max-width:760px) {
+  .soniqra-select-menu { max-height: min(260px,42vh); }
+  .hero-custom-image { width: min(100%,300px); height: 180px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .soniqra-select-menu { animation:none!important; }
+}
