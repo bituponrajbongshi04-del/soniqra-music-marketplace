@@ -428,7 +428,7 @@ function App() {
           <div className="top-actions">
             {!['admin', 'moderator'].includes(userRole || '') && <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /></label>}
             {!['admin', 'moderator'].includes(userRole || '') && <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{visibleCart.length}</b></button>}
-            <button type="button" className="icon-button theme-shortcut" onClick={() => setTheme(current => current === 'light' ? 'dark' : 'light')} aria-label={theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme'} title={theme === 'light' ? 'Dark mode' : 'Light mode'}>{theme === 'light' ? <Moon size={17}/> : <Sun size={17}/>}</button>
+            <button type="button" className="icon-button theme-shortcut" onClick={() => setTheme(isLightTheme ? 'dark' : 'light')} aria-label={isLightTheme ? 'Switch to dark theme' : 'Switch to light theme'} title={isLightTheme ? 'Dark mode' : 'Light mode'}>{isLightTheme ? <Moon size={17}/> : <Sun size={17}/>}</button>
             <button className="user-pill" onClick={() => userId ? openMyProfile() : setAuthOpen(true)} aria-label={userId ? 'Open profile and settings' : 'Account'}><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
           </div>
         </header>
