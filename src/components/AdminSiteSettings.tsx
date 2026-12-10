@@ -9,10 +9,14 @@ export default function AdminSiteSettings({adminId}:{adminId:string}){
  const [settings,setSettings]=useState<Settings>(defaults)
  const [heroFile,setHeroFile]=useState<File|null>(null)
  const [logoFile,setLogoFile]=useState<File|null>(null)
+ const [heroPreview,setHeroPreview]=useState('')
+ const [logoPreview,setLogoPreview]=useState('')
  const [loading,setLoading]=useState(true)
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
+ useEffect(()=>{if(!heroFile){setHeroPreview('');return}const url=URL.createObjectURL(heroFile);setHeroPreview(url);return()=>URL.revokeObjectURL(url)},[heroFile])
+ useEffect(()=>{if(!logoFile){setLogoPreview('');return}const url=URL.createObjectURL(logoFile);setLogoPreview(url);return()=>URL.revokeObjectURL(url)},[logoFile])
  useEffect(()=>{let alive=true;const load=async()=>{if(!supabase){setLoading(false);return}const {data,error}=await supabase.from('platform_site_settings').select('hero_eyebrow,hero_title,hero_highlight,hero_subtitle,hero_image_url,brand_logo_url,announcement_badge,accent_color').eq('singleton',true).maybeSingle();if(!alive)return;if(error)setError('Could not load homepage settings: '+error.message);else if(data)setSettings({...defaults,...data} as Settings);setLoading(false)};void load();return()=>{alive=false}},[])
  const upload=async(file:File,kind:AssetKind)=>{if(!supabase)throw new Error('Supabase is not configured.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Use JPG, PNG or WEBP images.');if(file.size>5*1024*1024)throw new Error('Image must be 5 MB or smaller.');const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=adminId+'/'+kind+'-'+crypto.randomUUID()+'.'+ext;const {error}=await supabase.storage.from('site-assets').upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;return supabase.storage.from('site-assets').getPublicUrl(path).data.publicUrl}
  const save=async()=>{if(!supabase||saving)return;setSaving(true);setError('');setNotice('');try{let hero=settings.hero_image_url||'';let logo=settings.brand_logo_url||'';if(heroFile)hero=await upload(heroFile,'hero');if(logoFile)logo=await upload(logoFile,'logo');const {data,error}=await supabase.rpc('admin_update_site_settings',{p_hero_eyebrow:settings.hero_eyebrow,p_hero_title:settings.hero_title,p_hero_highlight:settings.hero_highlight,p_hero_subtitle:settings.hero_subtitle,p_hero_image_url:hero||null,p_brand_logo_url:logo||null,p_announcement_badge:settings.announcement_badge||null,p_accent_color:settings.accent_color});if(error)throw error;setSettings({...defaults,...data} as Settings);setHeroFile(null);setLogoFile(null);setNotice('Homepage content and artwork saved. Refresh the public homepage to see the update.')}catch(cause){setError(cause instanceof Error?cause.message:'Could not save homepage settings.')}finally{setSaving(false)}}
@@ -31,7 +35,7 @@ export default function AdminSiteSettings({adminId}:{adminId:string}){
     <label className="admin-site-field">Homepage hero picture<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setHeroFile(e.target.files?.[0]||null)}/><small>{heroFile?.name||'JPG, PNG, WEBP · up to 5 MB'}</small></label>
     <label className="admin-site-field">Brand logo picture<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setLogoFile(e.target.files?.[0]||null)}/><small>{logoFile?.name||'Transparent PNG recommended · up to 5 MB'}</small></label>
    </div>
-   <div className="admin-site-previews">{(heroFile||settings.hero_image_url)&&<div><span>Homepage artwork preview</span><img src={heroFile?URL.createObjectURL(heroFile):settings.hero_image_url||''} alt="Homepage artwork preview"/></div>}{(logoFile||settings.brand_logo_url)&&<div><span>Brand logo preview</span><img className="admin-site-logo-preview" src={logoFile?URL.createObjectURL(logoFile):settings.brand_logo_url||''} alt="Brand logo preview"/></div>}</div>
+   <div className="admin-site-previews">{(heroFile||settings.hero_image_url)&&<div><span>Homepage artwork preview</span><img src={heroFile?heroPreview:settings.hero_image_url||''} alt="Homepage artwork preview"/></div>}{(logoFile||settings.brand_logo_url)&&<div><span>Brand logo preview</span><img className="admin-site-logo-preview" src={logoFile?logoPreview:settings.brand_logo_url||''} alt="Brand logo preview"/></div>}</div>
    {error&&<div className="adminops-error">{error}</div>}{notice&&<div className="adminops-success">{notice}</div>}
    <button className="primary-btn" disabled={saving} onClick={()=>void save()}>{saving?<LoaderCircle className="spin" size={15}/>:<Save size={15}/>} Save & publish homepage</button>
   </>}
