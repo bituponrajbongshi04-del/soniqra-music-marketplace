@@ -1,3 +1,4 @@
+.profile-mini-button{width:100%;border:0;background:transparent;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:background .2s,border-color .2s}.profile-mini-button:hover{background:#ffffff09;border-radius:9px}
 :root[data-theme="light"]{color-scheme:light;--bg:#f5f6fa;--panel:#fff;--muted:#6c7180;--line:rgba(22,27,40,.12);--purple:#7154d8;--blue:#4268d8;--text:#171923}
 :root[data-theme="light"] body,:root[data-theme="light"] .app-shell{background:#f5f6fa;color:#171923}
 :root[data-theme="light"] .app-shell{background:radial-gradient(ellipse at 70% 0%,rgba(113,84,216,.07),transparent 36%),#f5f6fa}
