@@ -1711,3 +1711,44 @@ select:focus-visible {
   .main-area :is(.creator-track-copy,.creator-profile-info,.growth-panel) {min-width:0}
   .main-area :is(.creator-track-copy strong,.creator-track-copy span,.growth-panel p) {overflow-wrap:anywhere}
 }
+
+
+/* Always-visible account entry: guests should never have to find the hidden sidebar. */
+.auth-entry-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;
+  padding:0 13px;border:1px solid rgba(174,151,255,.48);border-radius:10px;
+  color:#fff;background:linear-gradient(115deg,#8f6df0,#625fd4);
+  box-shadow:0 5px 18px rgba(113,89,215,.22);font-size:11px;font-weight:750;white-space:nowrap;
+}
+.auth-entry-button span {opacity:.65}
+.auth-entry-button:focus-visible {outline:3px solid rgba(155,124,255,.45);outline-offset:3px}
+.auth-free-note {
+  display:flex;align-items:center;gap:7px;margin:-10px 0 17px;padding:9px 11px;
+  border:1px solid rgba(83,190,140,.18);border-radius:9px;
+  color:#78c99d;background:rgba(83,190,140,.07);font-size:11px;font-weight:650;
+}
+.auth-free-note svg {flex:0 0 auto}
+@media(max-width:760px) {
+  .topbar {min-width:0}
+  .top-actions {gap:6px;min-width:0}
+  .auth-entry-button {min-height:35px;padding:0 9px;font-size:10px}
+  .user-pill {display:flex;flex:0 0 auto}
+  .breadcrumb {flex:1;min-width:0}
+}
+@media(max-width:420px) {
+  .auth-entry-button {min-height:33px;padding:0 7px;font-size:9px;letter-spacing:-.1px}
+  .topbar {gap:6px}
+  .top-actions {gap:4px}
+}
+@media(max-width:360px) {
+  .top-search {display:none}
+  .auth-entry-button {padding:0 6px;font-size:9px}
+}
+/* Authentication stays inside the visible phone viewport, including browser safe areas. */
+.auth-backdrop {padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));overflow-y:auto}
+.auth-modal {max-height:calc(100svh - max(24px,env(safe-area-inset-top)) - max(24px,env(safe-area-inset-bottom)))}
+@media(max-width:480px) {
+  .auth-modal {width:100%;max-width:440px;padding:22px 18px}
+  .auth-form {gap:12px}
+  .auth-form input,.auth-form select.auth-account-type {min-height:44px}
+}
