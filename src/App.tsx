@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
-const AuthModal = lazy(() => import('./components/AuthModal'))
+import AuthModal from './components/AuthModal'
 import ThemedSelect from './components/ThemedSelect'
 const CopyrightReportModal = lazy(() => import('./components/CopyrightReportModal'))
 import type { LegalSection } from './components/LegalModal'
@@ -386,7 +386,7 @@ function App() {
     <div className="app-shell" style={{ "--brand-accent": siteSettings.accent_color } as React.CSSProperties}>
       <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
         <a className="brand" href="#" onClick={() => setActiveNav('Discover')}>
-          {siteSettings.brand_logo_url ? <img className="brand-custom-logo" src={siteSettings.brand_logo_url} alt="SONIQRA logo" /> : <img className="brand-vector-logo" src="/soniqra-logo.svg" alt="SONIQRA" />}
+          {siteSettings.brand_logo_url ? <img className="brand-custom-logo" src={siteSettings.brand_logo_url} alt="SONIQRA logo" /> : <img className="brand-vector-logo" src={`${import.meta.env.BASE_URL}soniqra-logo.svg`} alt="SONIQRA" />}
           <span className="brand-caption">CREATOR MUSIC ECONOMY</span>
         </a>
         <div className="side-label">WORKSPACE</div>
@@ -435,7 +435,7 @@ function App() {
             {!['admin', 'moderator'].includes(userRole || '') && <label className={`top-search ${mobileSearchOpen ? 'mobile-search-open' : ''}`} onClick={() => setMobileSearchOpen(true)}><Search size={17} /><input value={search} onFocus={() => setMobileSearchOpen(true)} onBlur={() => setMobileSearchOpen(false)} onChange={e => setSearch(e.target.value)} placeholder="Search beats, creators..." /></label>}
             {!['admin', 'moderator'].includes(userRole || '') && <button className="cart-button" onClick={() => setActiveNav('Your cart')}><ShoppingBag size={17} /><span>Cart</span><b>{visibleCart.length}</b></button>}
             <button type="button" className="icon-button theme-shortcut" onClick={() => setTheme(isLightTheme ? 'dark' : 'light')} aria-label={isLightTheme ? 'Switch to dark theme' : 'Switch to light theme'} title={isLightTheme ? 'Dark mode' : 'Light mode'}>{isLightTheme ? <Moon size={17}/> : <Sun size={17}/>}</button>
-            <button className="user-pill" onClick={() => userId ? openMyProfile() : setAuthOpen(true)} aria-label={userId ? 'Open profile and settings' : 'Account'}><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'IZ'}</div><ChevronDown size={14} /></button>
+            {userId ? <button className="user-pill" onClick={openMyProfile} aria-label="Open profile and settings"><div className="avatar small-avatar">{userEmail ? userEmail.slice(0, 1).toUpperCase() : 'S'}</div><ChevronDown size={14} /></button> : <button type="button" className="auth-entry-button" onClick={() => setAuthOpen(true)}>Sign in <span>·</span> Join free</button>}
           </div>
         </header>
 
@@ -448,7 +448,7 @@ function App() {
               <p>{siteSettings.hero_subtitle}</p>
               <div className="hero-actions">
                 <button className="primary-btn" onClick={() => setActiveNav('Beats')}>Explore marketplace <ArrowRight size={16} /></button>
-                <button className="ghost-btn" onClick={() => setActiveNav('Collab Exchange')}><Users size={16} /> Find collaborators</button>
+                <button className="ghost-btn" onClick={() => userId ? setActiveNav('Collab Exchange') : setAuthOpen(true)}>{userId ? <Users size={16} /> : <Sparkles size={16} />}{userId ? 'Find collaborators' : 'Create free account'}</button>
               </div>
               <div className="hero-proof" aria-label="SONIQRA platform features"><span className="hero-proof-chip">Original beats</span><span className="hero-proof-chip">Artist releases</span><span className="hero-proof-chip">Creator collabs</span></div>
             </div>
@@ -522,7 +522,7 @@ function App() {
       </section>}
       {legalSection && <Suspense fallback={null}><LegalModal section={legalSection} onClose={() => setLegalSection(null)} /></Suspense>}
       {reportTrack && userId && <Suspense fallback={null}><CopyrightReportModal trackId={reportTrack.id} trackTitle={reportTrack.title} userId={userId} onClose={() => setReportTrack(null)} /></Suspense>}
-      {authOpen && <Suspense fallback={null}><AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => { setUserEmail(null); setUserId(null); setUserRole(null); setCart([]); setCartLoadedFor(null) }} passwordRecovery={passwordRecovery} onPasswordUpdated={() => { setPasswordRecovery(false); setAuthOpen(false); window.history.replaceState({}, document.title, window.location.pathname) }} /></Suspense>}
+      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => { setUserEmail(null); setUserId(null); setUserRole(null); setCart([]); setCartLoadedFor(null) }} passwordRecovery={passwordRecovery} onPasswordUpdated={() => { setPasswordRecovery(false); setAuthOpen(false); window.history.replaceState({}, document.title, window.location.pathname) }} />}
       {manualCheckoutItem && userId && <Suspense fallback={null}><ManualCheckout userId={userId} licenseId={manualCheckoutItem.item.licenseId || ''} trackTitle={manualCheckoutItem.title} licenseTier={manualCheckoutItem.tier} amount={manualCheckoutItem.amount} onClose={() => setManualCheckoutItem(null)} onSubmitted={() => { setManualCheckoutItem(null); setCatalogueMessage('Payment proof submitted. Check My purchases for the order status.') }} /></Suspense>}
     </div>
   )
