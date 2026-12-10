@@ -58,7 +58,14 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
     setBusy(true); setError(''); setNotice('')
     try { if (rememberEmail && mode !== 'reset') localStorage.setItem('soniqra:saved-email', address.trim()); else if (!rememberEmail) localStorage.removeItem('soniqra:saved-email') } catch { /* Private browsing may block local storage. */ }
     try {
-      if (mode === 'magic') {\n        const { error: authError } = await supabase.auth.signInWithOtp({ email: address.trim(), options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}`, shouldCreateUser: true } })\n        if (authError) throw authError\n        setNotice('Secure sign-in link sent. Check your email inbox and spam folder.');\n      } else if (mode === 'forgot') {
+      if (mode === 'magic') {
+        const { error: authError } = await supabase.auth.signInWithOtp({
+          email: address.trim(),
+          options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}`, shouldCreateUser: true },
+        })
+        if (authError) throw authError
+        setNotice('Secure sign-in link sent. Check your email inbox and spam folder.')
+      } else if (mode === 'forgot') {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(address.trim(), {
           redirectTo: `${window.location.origin}${window.location.pathname}`,
         })
@@ -129,10 +136,10 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
           <button className="primary-btn full-btn" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : mode === 'magic' ? 'Send secure sign-in link' : 'Send reset link'}</button>
         </form>
         {mode !== 'forgot' && mode !== 'magic' && <div className="auth-divider"><span>OR CONTINUE WITH</span></div>}
-        {mode !== 'forgot' && <div className="auth-social-grid auth-google-only">
-          <button type="button" disabled={busy} onClick={() => void signInWithProvider('google')}><Chrome size={18}/> Continue with Google</button>
+        {mode !== 'forgot' && mode !== 'magic' && <div className="auth-social-grid auth-google-only">
+          <button type="button" disabled={busy} onClick={() => void signInWithProvider('google')}><GoogleMark/> Continue with Google</button>
         </div>}
-        {mode !== 'forgot' && <p className="auth-provider-note">More sign-in options will appear when their providers are configured.</p>}
+        {mode === 'signin' && <button className="auth-email-link" type="button" disabled={busy} onClick={() => { setMode('magic'); setError(''); setNotice('') }}>Continue with email link</button>}
         {mode === 'signin' && <label className="auth-remember"><input type="checkbox" checked={rememberEmail} onChange={event => setRememberEmail(event.target.checked)}/><span>Remember my email on this device</span><Check size={14}/></label>}
         {mode === 'signin' && <p className="auth-switch"><button onClick={() => { setMode('forgot'); setError(''); setNotice('') }}>Forgot password?</button></p>}
         <p className="auth-switch">{mode === 'signup' ? 'Already have an account?' : mode === 'forgot' || mode === 'magic' ? 'Back to sign in?' : 'New to SONIQRA?'} <button onClick={() => { setMode(mode === 'signup' || mode === 'forgot' || mode === 'magic' ? 'signin' : 'signup'); setError(''); setNotice(''); setPassword('') }}>{mode === 'signup' || mode === 'forgot' || mode === 'magic' ? 'Sign in' : 'Create account'}</button></p>
