@@ -1,1 +1,25 @@
-:root[data-motion="off"] *, :root[data-motion="off"] *:before, :root[data-motion="off"] *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+/* SONIQRA motion system: restrained, purposeful and battery-conscious. */
+.hero-disc{animation:soniqra-float 8s ease-in-out infinite}
+.disc-grooves{animation:soniqra-groove 42s linear infinite}
+.orbit-one{animation:soniqra-orbit 34s linear infinite}
+.orbit-two{animation:soniqra-orbit 48s linear infinite reverse}
+.art-glow{animation:soniqra-breathe 7s ease-in-out infinite}
+.hero-panel{isolation:isolate}
+.hero-panel:before{content:'';position:absolute;inset:-35%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 30% 50%,rgba(164,135,255,.09),transparent 45%);animation:soniqra-ambient 16s ease-in-out infinite alternate}
+.hero-copy,.hero-art{z-index:1}
+.track-card,.discover-track-card{transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease}
+.track-card:hover,.discover-track-card:hover{transform:translateY(-3px);border-color:rgba(169,145,255,.28)}
+.discover-waveform span{transform-origin:center;animation:soniqra-wave 1.2s ease-in-out infinite alternate}
+.discover-waveform span:nth-child(3n){animation-delay:-.35s}.discover-waveform span:nth-child(4n){animation-delay:-.7s}
+.discover-waveform:not(.is-playing) span{animation-play-state:paused}
+.page-loading{min-height:45vh;display:grid;place-content:center;justify-items:center;gap:10px;color:var(--text,#f5f4fb);text-align:center}
+.page-loading strong{font:600 15px 'Space Grotesk',sans-serif}.page-loading small{color:var(--muted,#9291a5);font-size:11px}
+.loading-orbit{width:34px;height:34px;border:2px solid rgba(169,145,255,.2);border-top-color:#a991ff;border-radius:50%;animation:soniqra-groove .8s linear infinite}
+@keyframes soniqra-float{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-10px) rotate(-3deg)}}
+@keyframes soniqra-groove{to{transform:rotate(360deg)}}
+@keyframes soniqra-orbit{to{transform:rotate(338deg) scaleY(.45)}}
+@keyframes soniqra-breathe{0%,100%{opacity:.55;transform:scale(.94)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes soniqra-ambient{0%{transform:translate3d(-2%,0,0)}100%{transform:translate3d(2%,2%,0)}}
+@keyframes soniqra-wave{from{transform:scaleY(.72);opacity:.68}to{transform:scaleY(1.08);opacity:1}}
+@media(prefers-reduced-motion:reduce){.hero-disc,.disc-grooves,.orbit-one,.orbit-two,.art-glow,.hero-panel:before,.discover-waveform span,.loading-orbit{animation:none!important}.track-card,.discover-track-card{transition:none!important}.track-card:hover,.discover-track-card:hover{transform:none}}
+@media(max-width:760px){.hero-panel:before{inset:-10%;opacity:.6}.discover-track-card:hover{transform:none}}
