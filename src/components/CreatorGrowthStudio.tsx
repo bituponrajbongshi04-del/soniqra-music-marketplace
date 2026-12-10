@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowUpRight, AudioLines, BadgeCheck, ChartNoAxesCombined, CircleHelp, Clock3, Compass, Lightbulb, LoaderCircle, Music2, Sparkles, Target, Trophy } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import ThemedSelect from './ThemedSelect'
@@ -15,25 +15,46 @@ export default function CreatorGrowthStudio({ userId, onSignIn }: { userId: stri
   const [error, setError] = useState('')
   const [period, setPeriod] = useState<'30' | '90' | 'all'>('30')
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const requestId = useRef(0)
 
   const load = useCallback(async () => {
+    const currentRequest = ++requestId.current
     const client = supabase
-    if (!client || !userId) { setLoading(false); return }
-    setLoading(true); setError('')
-    const [trackResult, saleResult, collabResult] = await Promise.all([
-      client.from('tracks').select('id,title,genre,bpm,status,created_at').eq('creator_id', userId).order('created_at', { ascending: false }).limit(200),
-      client.from('purchases').select('id,amount_cents,currency,created_at,track_licenses(tier,tracks(id,title,genre))').eq('creator_id', userId).eq('payment_status', 'paid').eq('currency', 'INR').order('created_at', { ascending: false }).limit(200),
-      client.from('collab_applications').select('id,status,created_at').eq('applicant_id', userId).order('created_at', { ascending: false }).limit(100),
-    ])
-    if (trackResult.error) setError('Your catalogue analytics could not be loaded. Please refresh.')
-    else setTracks((trackResult.data ?? []) as TrackRow[])
-    if (saleResult.error) setError('Some verified sales data could not be loaded.')
-    else setSales((saleResult.data ?? []) as unknown as SaleRow[])
-    if (!collabResult.error) setCollabs((collabResult.data ?? []) as CollabRow[])
-    setLastUpdated(new Date()); setLoading(false)
+    if (!client || !userId) {
+      setTracks([]); setSales([]); setCollabs([]); setLoading(false)
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      const [trackResult, saleResult, collabResult] = await Promise.all([
+        client.from('tracks').select('id,title,genre,bpm,status,created_at').eq('creator_id', userId).order('created_at', { ascending: false }).limit(200),
+        client.from('purchases').select('id,amount_cents,currency,created_at,track_licenses(tier,tracks(id,title,genre))').eq('creator_id', userId).eq('payment_status', 'paid').eq('currency', 'INR').order('created_at', { ascending: false }).limit(200),
+        client.from('collab_applications').select('id,status,created_at').eq('applicant_id', userId).order('created_at', { ascending: false }).limit(100),
+      ])
+      if (currentRequest !== requestId.current) return
+      const errors: string[] = []
+      if (trackResult.error) errors.push('Catalogue analytics could not be loaded.')
+      else setTracks((trackResult.data ?? []) as TrackRow[])
+      if (saleResult.error) errors.push('Verified sales data could not be loaded.')
+      else setSales((saleResult.data ?? []) as unknown as SaleRow[])
+      if (collabResult.error) errors.push('Collaboration activity could not be loaded.')
+      else setCollabs((collabResult.data ?? []) as CollabRow[])
+      setError(errors.join(' '))
+      setLastUpdated(new Date())
+    } catch (cause) {
+      if (currentRequest !== requestId.current) return
+      console.error('Could not load creator growth insights:', cause)
+      setError('Growth insights could not be loaded. Check your connection and try again.')
+    } finally {
+      if (currentRequest === requestId.current) setLoading(false)
+    }
   }, [userId])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    return () => { requestId.current += 1 }
+  }, [load])
 
   const since = period === 'all' ? 0 : Date.now() - Number(period) * 86400000
   const periodSales = useMemo(() => sales.filter(sale => new Date(sale.created_at).getTime() >= since), [sales, since])
