@@ -964,7 +964,7 @@ select:focus-visible {
 
 .track-title-open{border:0;background:none;color:inherit;padding:0;text-align:left;font:inherit;font-weight:inherit;cursor:pointer}.track-title-open:hover{color:#a69bff}
 .public-release-detail{display:grid;grid-template-columns:minmax(220px,390px) 1fr;gap:32px;align-items:center;border:1px solid rgba(255,255,255,.09);border-radius:24px;padding:24px;background:linear-gradient(145deg,#191a2b,#10111c)}
-.public-release-art{width:100%;aspect-ratio:1;border-radius:17px;background:linear-gradient(135deg,#34345d,#121321);background-size:cover;background-position:center;display:grid;place-items:center;color:#a69bff}
+.public-release-art{width:100%;aspect-ratio:1;border-radius:17px;background:linear-gradient(135deg,#34345d,#121321);display:grid;place-items:center;overflow:hidden;color:#a69bff}.public-release-art img{display:block;width:100%;height:100%;object-fit:contain;background:#090910}
 .public-release-copy h1{font-size:clamp(30px,5vw,52px);line-height:1.05;margin:10px 0 17px}.public-release-copy>p{color:#b5b6c7;line-height:1.75;max-width:620px}.release-creator-link{display:inline-flex;align-items:center;gap:9px;border:0;background:none;padding:0;color:#d8d8e4;cursor:pointer}.release-creator-link img,.release-creator-link span{width:28px;height:28px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#333451}.release-creator-link svg{color:#a69bff}
 .release-metadata{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.release-metadata span{padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.07);color:#b9bbcd;font-size:12px}
 .release-license-list{display:grid;gap:10px}.release-license-list>div{display:grid;grid-template-columns:110px 1fr auto;gap:15px;align-items:center;padding:15px 17px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.025)}.release-license-list b{font-size:12px;letter-spacing:1px}.release-license-list span{font-size:12px;color:#9b9daf;line-height:1.5}.release-license-list strong{white-space:nowrap}
@@ -1172,7 +1172,7 @@ select:focus-visible {
 /* Audio-first discovery cards: price and license data live on the release detail page. */
 .discover-track-card{cursor:pointer;outline:none;transition:transform .2s,border-color .2s,box-shadow .2s}
 .discover-track-card:focus-visible{border-color:#b5a2ff;box-shadow:0 0 0 3px #9b7cff35}
-.discover-track-cover{height:176px}
+.discover-track-cover{height:auto;aspect-ratio:1/1;position:relative;overflow:hidden;background:#10101a;display:grid;place-items:center}.discover-cover-image{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain;background:#0b0b12}
 .discover-track-info{padding:15px 14px 13px}
 .discover-track-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;min-width:0}
 .discover-track-heading h3{margin:0;color:#f6f3ff;font:600 15px 'Space Grotesk',sans-serif;letter-spacing:.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1190,7 +1190,7 @@ select:focus-visible {
 .discover-waveform.is-playing span:nth-child(4n){animation-delay:.24s}
 .discover-open-hint{flex-shrink:0;color:#79758e;font-size:8px;font-weight:800;letter-spacing:1.2px}
 @keyframes discover-wave-pulse{from{transform:scaleY(.72)}to{transform:scaleY(1.14)}}
-@media(max-width:760px){.discover-track-cover{height:132px}.discover-track-info{padding:11px 10px}.discover-track-heading h3{font-size:12px}.discover-track-heading p{font-size:9px}.discover-market-label{font-size:7px;padding:4px 5px}.discover-wave-row{gap:7px;margin-top:10px;padding-top:9px}.discover-play-button{width:28px;height:28px}.discover-waveform{height:25px;gap:1.5px}}
+@media(max-width:760px){.discover-track-cover{height:auto;aspect-ratio:1/1}.discover-track-info{padding:11px 10px}.discover-track-heading h3{font-size:12px}.discover-track-heading p{font-size:9px}.discover-market-label{font-size:7px;padding:4px 5px}.discover-wave-row{gap:7px;margin-top:10px;padding-top:9px}.discover-play-button{width:28px;height:28px}.discover-waveform{height:25px;gap:1.5px}}
 
 .handle-status{display:block;margin-top:5px;color:#a9a2c5;font-size:11px;line-height:1.45}.handle-status.is-error{color:#ff9eaa}
 
