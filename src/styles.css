@@ -1766,3 +1766,41 @@ select:focus-visible {
 :root[data-theme="light"] .discover-track-heading .creator-name-static { color:#687080; }
 :root[data-theme="light"] .discover-waveform { background:#e9e5f3; }
 :root[data-theme="light"] .discover-waveform span { background:linear-gradient(180deg,#9c87e4,#6855b7); }
+
+
+/* SONIQRA Release Passport — factual, creator-first release transparency. */
+.release-passport {
+  margin:18px 0 26px;padding:20px 22px;border:1px solid rgba(165,145,255,.24);
+  border-radius:16px;background:linear-gradient(135deg,rgba(130,103,220,.10),rgba(37,37,61,.34));
+  box-shadow:0 12px 34px rgba(0,0,0,.08);
+}
+.release-passport-heading {display:flex;align-items:center;gap:12px;margin-bottom:17px}
+.release-passport-icon {width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:rgba(143,115,236,.16);color:#bcaaff}
+.release-passport-heading>div>span {font-size:8px;letter-spacing:1.4px;font-weight:800;color:#a991ff}
+.release-passport-heading h2 {margin:4px 0;font:650 19px 'Space Grotesk',sans-serif}
+.release-passport-heading p {margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.release-passport-facts {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.release-passport-facts>div {display:flex;align-items:flex-start;gap:9px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.035)}
+.release-passport-facts>div>svg {flex:0 0 auto;margin-top:2px;color:#a991ff}
+.release-passport-facts b,.release-passport-facts small {display:block}
+.release-passport-facts b {font-size:10px;color:var(--text,#f5f4fb)}
+.release-passport-facts small {margin-top:4px;color:var(--muted);font-size:9px;line-height:1.45}
+.release-passport-note {margin:13px 0 0;padding-top:11px;border-top:1px solid var(--line);color:var(--muted);font-size:9px;line-height:1.6}
+@media(max-width:760px) {
+  .release-passport {padding:15px;border-radius:13px}
+  .release-passport-facts {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:380px) {
+  .release-passport-facts {grid-template-columns:1fr}
+}
+:root[data-theme="light"] .release-passport {
+  background:linear-gradient(135deg,#fff,#f5f2ff);
+  border-color:#e1daf5;box-shadow:0 10px 28px rgba(38,31,65,.06);
+}
+:root[data-theme="light"] .release-passport-heading h2,
+:root[data-theme="light"] .release-passport-facts b {color:#202331}
+:root[data-theme="light"] .release-passport-heading p,
+:root[data-theme="light"] .release-passport-facts small,
+:root[data-theme="light"] .release-passport-note {color:#687080}
+:root[data-theme="light"] .release-passport-facts>div {background:#fff;border-color:#e4e2ed}
+:root[data-theme="light"] .release-passport-icon {background:#eee9ff;color:#7154d8}
