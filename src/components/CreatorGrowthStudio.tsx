@@ -21,7 +21,10 @@ export default function CreatorGrowthStudio({ userId, onSignIn }: { userId: stri
     const currentRequest = ++requestId.current
     const client = supabase
     if (!client || !userId) {
-      setTracks([]); setSales([]); setCollabs([]); setLoading(false)
+      setTracks([]); setSales([]); setCollabs([])
+      setError('')
+      setLastUpdated(null)
+      setLoading(false)
       return
     }
     setLoading(true)
@@ -34,17 +37,27 @@ export default function CreatorGrowthStudio({ userId, onSignIn }: { userId: stri
       ])
       if (currentRequest !== requestId.current) return
       const errors: string[] = []
-      if (trackResult.error) errors.push('Catalogue analytics could not be loaded.')
-      else setTracks((trackResult.data ?? []) as TrackRow[])
-      if (saleResult.error) errors.push('Verified sales data could not be loaded.')
-      else setSales((saleResult.data ?? []) as unknown as SaleRow[])
-      if (collabResult.error) errors.push('Collaboration activity could not be loaded.')
-      else setCollabs((collabResult.data ?? []) as CollabRow[])
+      if (trackResult.error) {
+        errors.push('Catalogue analytics could not be loaded.')
+        setTracks([])
+      } else setTracks((trackResult.data ?? []) as TrackRow[])
+      if (saleResult.error) {
+        errors.push('Verified sales data could not be loaded.')
+        setSales([])
+      } else setSales((saleResult.data ?? []) as unknown as SaleRow[])
+      if (collabResult.error) {
+        errors.push('Collaboration activity could not be loaded.')
+        setCollabs([])
+      } else setCollabs((collabResult.data ?? []) as CollabRow[])
       setError(errors.join(' '))
       setLastUpdated(new Date())
     } catch (cause) {
       if (currentRequest !== requestId.current) return
       console.error('Could not load creator growth insights:', cause)
+      setTracks([])
+      setSales([])
+      setCollabs([])
+      setLastUpdated(null)
       setError('Growth insights could not be loaded. Check your connection and try again.')
     } finally {
       if (currentRequest === requestId.current) setLoading(false)
@@ -86,7 +99,7 @@ export default function CreatorGrowthStudio({ userId, onSignIn }: { userId: stri
   return <section className="growth-page">
     <div className="growth-hero"><div className="eyebrow"><span className="pulse-dot"/> SONIQRA CREATOR INTELLIGENCE</div><h1>Grow with <em>clarity.</em></h1><p>Understand your real catalogue activity, verified sales and next best moves. No made-up plays, reach or earnings.</p><div className="growth-hero-foot"><span><BadgeCheck size={14}/> Verified sales only</span><span><Activity size={14}/> Live account data</span><span><Lightbulb size={14}/> Actionable insights</span></div></div>
     <div className="growth-toolbar"><div><div className="eyebrow muted-eyebrow">YOUR PERFORMANCE</div><h2>Creator overview</h2><small>{lastUpdated ? 'Updated '+lastUpdated.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : 'Account insights'}</small></div><ThemedSelect value={period} onChange={value=>setPeriod(value as '30'|'90'|'all')} options={[{value:"30",label:"Last 30 days"},{value:"90",label:"Last 90 days"},{value:"all",label:"All available time"}]}/></div>
-    {error && <div className="growth-error">{error}</div>}
+    {error && <div className="growth-error" role="alert">{error} <button type="button" className="outline-small" onClick={() => void load()}>Try again</button></div>}
     <div className="growth-metrics">
       <article><span>VERIFIED REVENUE</span><strong>{(revenue/100).toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0})}</strong><small>From paid purchases only</small></article>
       <article><span>PAID LICENSES</span><strong>{periodSales.length}</strong><small>Completed paid transactions</small></article>
