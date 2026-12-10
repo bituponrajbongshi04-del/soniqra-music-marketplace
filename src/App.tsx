@@ -17,6 +17,7 @@ import PublicTrackPage from './components/PublicTrackPage'
 import ManualCheckout from './components/ManualCheckout'
 import MyPurchases from './components/MyPurchases'
 import ProfileSettings, { type SoniqraTheme } from './components/ProfileSettings'
+import './theme.css'
 import { shortCodeToTrackId } from './lib/shareLinks'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
@@ -95,7 +96,7 @@ function waveformBars(seed: string | number) {
 function App() {
   const initialParams = new URLSearchParams(window.location.search)
   const initialTrackId = initialParams.get('track') || shortCodeToTrackId(initialParams.get('s'))
-  const [activeNav, setActiveNav] = useState(() => (initialParams.has('profile') || initialTrackId) ? 'Public Profile' : window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
+  const [activeNav, setActiveNav] = useState(() => (initialParams.has('settings') ? 'Profile & settings' : initialParams.has('profile') || initialTrackId) ? 'Public Profile' : window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [profileUsername, setProfileUsername] = useState<string | null>(() => new URLSearchParams(window.location.search).get('profile'))
@@ -335,7 +336,7 @@ function App() {
 
   const openPublicProfile = (username: string) => { setPublicTrackId(null); const clean = username.trim().toLowerCase(); if (!clean) return; setProfileUsername(clean); setActiveNav('Public Profile'); window.history.pushState({}, '', `${window.location.pathname}?profile=${encodeURIComponent(clean)}`); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
-  useEffect(() => { const onPopState = () => { const params=new URLSearchParams(window.location.search); const name=params.get('profile'); const track=params.get('track') || shortCodeToTrackId(params.get('s')); setProfileUsername(name); setPublicTrackId(track); if (name||track) setActiveNav('Public Profile'); else setActiveNav('Discover') }; window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState) }, [])
+  useEffect(() => { const onPopState = () => { const params=new URLSearchParams(window.location.search); const name=params.get('profile'); const track=params.get('track') || shortCodeToTrackId(params.get('s')); setProfileUsername(name); setPublicTrackId(track); if (params.has('settings')) setActiveNav('Profile & settings'); else if (name||track) setActiveNav('Public Profile'); else setActiveNav('Discover') }; window.addEventListener('popstate', onPopState); return () => window.removeEventListener('popstate', onPopState) }, [])
 
   const togglePreview = (track: Track) => {
     if (!track.previewUrl) { setCatalogueMessage('A preview is not available for this sound yet.'); return }
