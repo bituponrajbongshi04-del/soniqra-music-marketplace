@@ -256,3 +256,14 @@
   background:#fff!important;color:#202331!important;border-color:#d9dce6!important;
 }
 :root[data-theme="light"] .main-area :is(.adminops-page,.moderation-page,.collab-page,.challenge-page,.growth-page,.public-profile-page,.storefront-page,.notifications-page,.profile-settings-page) :is(input,textarea)::placeholder{color:#8b91a0!important}
+
+
+/* Theme-aware custom dropdowns */
+:root[data-theme="light"] .soniqra-select-trigger{background:#fff!important;color:#202331!important;border-color:#dfe2e9!important;box-shadow:none!important}
+:root[data-theme="light"] .soniqra-select-trigger:hover:not(:disabled),:root[data-theme="light"] .soniqra-select-trigger:focus-visible{border-color:#9a82ee!important}
+:root[data-theme="light"] .soniqra-select-placeholder{color:#858b99!important}
+:root[data-theme="light"] .soniqra-select-menu{background:#fff!important;color:#202331!important;border-color:#e0e3eb!important;box-shadow:0 14px 36px rgba(25,32,55,.14)!important}
+:root[data-theme="light"] .soniqra-select-option{background:transparent!important;color:#303443!important}
+:root[data-theme="light"] .soniqra-select-option:hover:not(:disabled),:root[data-theme="light"] .soniqra-select-option:focus-visible{background:#f2efff!important;color:#33265f!important}
+:root[data-theme="light"] .soniqra-select-option.is-selected{background:#eee9ff!important;color:#6749d0!important}
+:root[data-theme="dark"] .soniqra-select-menu{background:#171622!important;color:#f4f1ff!important}
