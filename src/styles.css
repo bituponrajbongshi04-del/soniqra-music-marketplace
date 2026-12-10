@@ -1567,3 +1567,25 @@ select:focus-visible {
 :root[data-theme="light"] .discover-cover-placeholder {
   color:#7058c5;background:radial-gradient(circle at 50% 35%,#f0ebff 0%,#e7e5f0 65%,#dcdae6 100%);
 }
+
+
+/* Marketplace filter panel: compact, readable controls on desktop and mobile. */
+.filter-panel > label:not(.filter-checkbox) {
+  display:grid;align-items:stretch;gap:6px;min-width:132px;color:var(--muted,#9291a5);
+}
+.filter-panel .filter-checkbox {
+  display:flex;align-items:center;gap:8px;min-height:38px;padding:7px 10px;
+  border:1px solid var(--line);border-radius:8px;background:var(--surface-2,#171622);
+  color:var(--text,#f4f1ff);white-space:nowrap;cursor:pointer;
+}
+.filter-panel .filter-checkbox input {
+  width:15px;height:15px;margin:0;accent-color:#8d70ed;flex:0 0 auto;
+}
+.filter-panel .filter-checkbox span {font-size:9px;font-weight:650}
+:root[data-theme="light"] .filter-panel .filter-checkbox {
+  background:#f7f5ff;border-color:#e0d9f2;color:#343044;
+}
+@media(max-width:760px) {
+  .filter-panel > label:not(.filter-checkbox) {min-width:min(100%,145px);flex:1 1 135px}
+  .filter-panel .filter-checkbox {flex:1 1 auto}
+}
