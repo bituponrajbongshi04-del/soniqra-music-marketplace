@@ -343,7 +343,13 @@ function App() {
       ? supabase.from('saved_tracks').delete().eq('user_id', userId).eq('track_id', id)
       : supabase.from('saved_tracks').upsert({ user_id: userId, track_id: id }, { onConflict: 'user_id,track_id', ignoreDuplicates: true })
     void request.then(({ error }) => {
-      if (error) setCatalogueMessage('A saved sound could not sync. Please try again.')
+      if (error) {
+        setSaved(current => removing ? [...new Set([...current, id])] : current.filter(item => item !== id))
+        setCatalogueMessage('Your saved sound could not sync. The previous saved state has been restored. Please try again.')
+      }
+    }).catch(() => {
+      setSaved(current => removing ? [...new Set([...current, id])] : current.filter(item => item !== id))
+      setCatalogueMessage('Network issue while saving this sound. Your previous saved state has been restored.')
     })
   }
 
