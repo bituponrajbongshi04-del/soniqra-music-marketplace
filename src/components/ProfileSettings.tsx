@@ -23,7 +23,7 @@ export default function ProfileSettings({ email, userId, role, theme, onThemeCha
   const [prefs, setPrefs] = useState<Record<string, boolean>>(readPrefs)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => { localStorage.setItem('soniqra:preferences', JSON.stringify(prefs)) }, [prefs])
+  useEffect(() => { localStorage.setItem('soniqra:preferences', JSON.stringify(prefs)); document.documentElement.dataset.motion = (prefs.motion ?? true) ? 'on' : 'off' }, [prefs])
   const toggle = (key: string) => setPrefs(current => ({ ...current, [key]: !(current[key] ?? true) }))
   const resetPassword = async () => {
     if (!supabase || !email) { setMessage('Password recovery is unavailable until you sign in.'); return }
