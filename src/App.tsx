@@ -1,22 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import AuthModal from './components/AuthModal'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+const AuthModal = lazy(() => import('./components/AuthModal'))
 import ThemedSelect from './components/ThemedSelect'
-import CopyrightReportModal from './components/CopyrightReportModal'
-import LegalModal, { type LegalSection } from './components/LegalModal'
-import CreatorDashboard from './components/CreatorDashboard'
-import CollabExchange from './components/CollabExchange'
-import StorefrontDirectory from './components/StorefrontDirectory'
-import AdminModeration from './components/AdminModeration'
-import NotificationsCenter from './components/NotificationsCenter'
-import RightsCenter from './components/RightsCenter'
-import Challenges from './components/Challenges'
-import CreatorGrowthStudio from './components/CreatorGrowthStudio'
-import AdminOperations from './components/AdminOperations'
-import PublicProfile from './components/PublicProfile'
-import PublicTrackPage from './components/PublicTrackPage'
-import ManualCheckout from './components/ManualCheckout'
-import MyPurchases from './components/MyPurchases'
-import ProfileSettings, { type SoniqraTheme } from './components/ProfileSettings'
+const CopyrightReportModal = lazy(() => import('./components/CopyrightReportModal'))
+import type { LegalSection } from './components/LegalModal'
+const LegalModal = lazy(() => import('./components/LegalModal'))
+const CreatorDashboard = lazy(() => import('./components/CreatorDashboard'))
+const CollabExchange = lazy(() => import('./components/CollabExchange'))
+const StorefrontDirectory = lazy(() => import('./components/StorefrontDirectory'))
+const AdminModeration = lazy(() => import('./components/AdminModeration'))
+const NotificationsCenter = lazy(() => import('./components/NotificationsCenter'))
+const RightsCenter = lazy(() => import('./components/RightsCenter'))
+const Challenges = lazy(() => import('./components/Challenges'))
+const CreatorGrowthStudio = lazy(() => import('./components/CreatorGrowthStudio'))
+const AdminOperations = lazy(() => import('./components/AdminOperations'))
+const PublicProfile = lazy(() => import('./components/PublicProfile'))
+const PublicTrackPage = lazy(() => import('./components/PublicTrackPage'))
+const ManualCheckout = lazy(() => import('./components/ManualCheckout'))
+const MyPurchases = lazy(() => import('./components/MyPurchases'))
+import type { SoniqraTheme } from './components/ProfileSettings'
+const ProfileSettings = lazy(() => import('./components/ProfileSettings'))
 import { shortCodeToTrackId } from './lib/shareLinks'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import {
@@ -425,6 +427,7 @@ function App() {
           </div>
         </header>
 
+        <Suspense fallback={<section className="page-loading" role="status"><span className="loading-orbit" /><strong>Opening your workspace</strong><small>Preparing your music tools…</small></section>}>
         {activeNav === 'Profile & settings' ? <ProfileSettings email={userEmail} userId={userId} role={userRole} theme={theme} onThemeChange={setTheme} onSignOut={() => { void supabase?.auth.signOut() }} onCreatorStudio={() => setActiveNav('My dashboard')} /> : activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} onAddToCart={addPublicTrackToCart} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Songs' || activeNav === 'Saved sounds' ? <>
           <section className="hero-panel">
             <div className="hero-copy">
@@ -486,6 +489,7 @@ function App() {
             </div>
           </section>
         </> : activeNav === 'Notifications' ? <NotificationsCenter userId={userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Collab Exchange' ? <CollabExchange onSignIn={() => setAuthOpen(true)} /> : activeNav === 'My dashboard' ? <CreatorDashboard onUploaded={() => setRefreshKey(value => value + 1)} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Your cart' ? <section className="placeholder-page compact-page cart-page"><div className="eyebrow">YOUR SELECTION</div><h1>Your <em>cart.</em></h1><p>{visibleCart.length ? `${visibleCart.length} license(s) selected. Pay by UPI and submit proof for manual verification.` : 'Your cart is waiting for its first sound.'}</p>{visibleCart.length > 0 && <div className="cart-summary"><span>Subtotal</span><strong>₹{visibleCart.reduce((sum, item) => sum + (Number(item.price) || 0), 0).toLocaleString('en-IN')}</strong></div>}{visibleCart.map((item, index) => { const t = marketTracks.find(x => x.id === item.trackId) ?? demoTracks.find(x => x.id === item.trackId); if (!t && !item.title) return null; const license = t?.licenses?.find(x => x.id === item.licenseId); const price = item.price ?? license?.price ?? t?.price ?? 0; const title = t?.title || item.title || 'SONIQRA sound'; const tier = item.tier || license?.tier || 'License'; const canCheckout = !!item.licenseId && isTrackUuid(item.trackId) && price > 0; return <div className="cart-line" key={`${item.trackId}-${item.licenseId || index}`}><span>{title} <small>by {t?.producer || item.producer || 'Independent creator'} · {tier.toUpperCase()} license</small></span><strong>₹{price.toLocaleString('en-IN')}</strong><button onClick={() => setCart(current => current.filter((_, i) => i !== index))}>Remove</button>{canCheckout && <button className="primary-btn cart-pay-button" onClick={() => { if (!userId) { setAuthOpen(true); return } setManualCheckoutItem({item,title,tier,amount:price}) }}>Pay by UPI</button>}</div> })}<div className="cart-checkout-note"><strong>Manual payment verification</strong><span>Pay using the configured SONIQRA QR, submit your UPI reference and screenshot, then wait for an administrator to verify it. Downloads unlock only after approval.</span></div>{userId ? <MyPurchases userId={userId}/> : <button className="outline-small" onClick={() => setAuthOpen(true)}>Sign in to view purchases</button>}</section> : activeNav === 'Storefronts' ? <StorefrontDirectory onOpenTrack={openPublicTrack} /> : activeNav === 'Rights Center' ? <RightsCenter userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Challenges' ? <Challenges userId={userId} userRole={userRole} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Growth Studio' ? <CreatorGrowthStudio userId={userId} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Admin Operations' ? <AdminOperations userId={userId || ''} onNavigate={setActiveNav} /> : activeNav === 'Moderation' ? <AdminModeration userId={userId || ''} /> : <section className="placeholder-page compact-page"><div className="eyebrow">SONIQRA WORKSPACE</div><h1>{activeNav}<em>.</em></h1><p>This workspace section is being prepared for the next release.</p></section>}
+        </Suspense>
 
         <footer className="footer"><span>© 2026 SONIQRA. Built for the ones who create.</span><span><a href={`${import.meta.env.BASE_URL}terms-of-service.html`} target="_blank" rel="noreferrer">Terms of Service</a><a href={`${import.meta.env.BASE_URL}privacy-policy.html`} target="_blank" rel="noreferrer">Privacy Policy</a><button type="button" onClick={() => setLegalSection('copyright')}>Copyright</button></span></footer>
       </main>
@@ -504,10 +508,10 @@ function App() {
         <div className="soniqra-now-volume"><Volume2 size={15}/><input type="range" min="0" max="1" step="0.05" value={playbackVolume} onChange={event => { const value = Number(event.target.value); setPlaybackVolume(value); if (audioRef.current) audioRef.current.volume = value }} aria-label="Preview volume"/></div>
         <button type="button" className="soniqra-now-close" onClick={() => { audioRef.current?.pause(); audioRef.current = null; setPlaying(null); setActiveTrack(null); setPlaybackTime(0); setPlaybackDuration(0) }} aria-label="Close player">×</button>
       </section>}
-      {legalSection && <LegalModal section={legalSection} onClose={() => setLegalSection(null)} />}
-      {reportTrack && userId && <CopyrightReportModal trackId={reportTrack.id} trackTitle={reportTrack.title} userId={userId} onClose={() => setReportTrack(null)} />}
-      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => { setUserEmail(null); setUserId(null); setUserRole(null); setCart([]); setCartLoadedFor(null) }} passwordRecovery={passwordRecovery} onPasswordUpdated={() => { setPasswordRecovery(false); setAuthOpen(false); window.history.replaceState({}, document.title, window.location.pathname) }} />}
-      {manualCheckoutItem && userId && <ManualCheckout userId={userId} licenseId={manualCheckoutItem.item.licenseId || ''} trackTitle={manualCheckoutItem.title} licenseTier={manualCheckoutItem.tier} amount={manualCheckoutItem.amount} onClose={() => setManualCheckoutItem(null)} onSubmitted={() => { setManualCheckoutItem(null); setCatalogueMessage('Payment proof submitted. Check My purchases for the order status.') }} />}
+      {legalSection && <Suspense fallback={null}><LegalModal section={legalSection} onClose={() => setLegalSection(null)} /></Suspense>}
+      {reportTrack && userId && <Suspense fallback={null}><CopyrightReportModal trackId={reportTrack.id} trackTitle={reportTrack.title} userId={userId} onClose={() => setReportTrack(null)} /></Suspense>}
+      {authOpen && <Suspense fallback={null}><AuthModal onClose={() => setAuthOpen(false)} email={userEmail} onSignedOut={() => { setUserEmail(null); setUserId(null); setUserRole(null); setCart([]); setCartLoadedFor(null) }} passwordRecovery={passwordRecovery} onPasswordUpdated={() => { setPasswordRecovery(false); setAuthOpen(false); window.history.replaceState({}, document.title, window.location.pathname) }} /></Suspense>}
+      {manualCheckoutItem && userId && <Suspense fallback={null}><ManualCheckout userId={userId} licenseId={manualCheckoutItem.item.licenseId || ''} trackTitle={manualCheckoutItem.title} licenseTier={manualCheckoutItem.tier} amount={manualCheckoutItem.amount} onClose={() => setManualCheckoutItem(null)} onSubmitted={() => { setManualCheckoutItem(null); setCatalogueMessage('Payment proof submitted. Check My purchases for the order status.') }} /></Suspense>}
     </div>
   )
 }
