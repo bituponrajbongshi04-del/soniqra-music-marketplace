@@ -318,6 +318,9 @@ function App() {
     return result
   }, [marketTracks, genre, search, sortBy, tempoRange, musicalKey, activeNav, saved])
 
+  const hasActiveFilters = genre !== 'All sounds' || tempoRange !== 'any' || musicalKey !== 'any' || sortBy !== 'newest' || search.trim().length > 0
+  const clearMarketplaceFilters = () => { setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest'); setSearch('') }
+
   const toggleSaved = (id: string | number) => {
     const removing = saved.includes(id)
     setSaved(current => removing ? current.filter(item => item !== id) : [...current, id])
@@ -457,10 +460,11 @@ function App() {
             </div>
             <div className="filter-row">
               <div className="genre-pills">{genres.map(item => <button key={item} className={genre === item ? 'genre-pill selected' : 'genre-pill'} onClick={() => setGenre(item)}>{item}</button>)}</div>
-              <button className={showFilters ? 'filter-button filter-active' : 'filter-button'} onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={15} /> Filters</button>
+              <div className="market-filter-actions">{hasActiveFilters && <button type="button" className="clear-market-filters" onClick={clearMarketplaceFilters}>Clear filters</button>}<button className={showFilters ? 'filter-button filter-active' : 'filter-button'} onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}><SlidersHorizontal size={15} /> Filters</button></div>
             </div>
             {showFilters && <div className="filter-panel"><label>Sort by<ThemedSelect value={sortBy} onChange={setSortBy} options={[{value:"newest",label:"Newest"},{value:"tempo",label:"Tempo"}]}/></label><label>Tempo<ThemedSelect value={tempoRange} onChange={setTempoRange} options={[{value:"any",label:"Any BPM"},{value:"slow",label:"Slow · 30–100"},{value:"mid",label:"Mid · 101–130"},{value:"fast",label:"Fast · 131+"}]}/></label><label>Musical key<ThemedSelect value={musicalKey} onChange={setMusicalKey} options={[{value:"any",label:"Any key"}, ...Array.from(new Set(marketTracks.map(track => track.key.trim()).filter(key => key && key !== '—'))).sort().map(key => ({value:key,label:key}))]}/></label></div>}
             {catalogueMessage && <div className="market-notice" role="status">{catalogueMessage}</div>}
+            <div className="market-results-count" aria-live="polite">{filtered.length} {filtered.length === 1 ? 'sound' : 'sounds'} found</div>
             <div className="track-grid">
               {filtered.map(track => <article className="track-card discover-track-card" key={track.id} role="button" tabIndex={0} onClick={() => openPublicTrack(track.id)} onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPublicTrack(track.id) } }}>
                 <div className="track-cover discover-track-cover">
