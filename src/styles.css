@@ -1302,3 +1302,11 @@ select:focus-visible {
 :root[data-theme="light"] .admin-site-field{color:#4d5060}
 :root[data-theme="light"] .admin-site-field input,:root[data-theme="light"] .admin-site-field textarea{background:#fff;color:#20222b;border-color:#dfe2e9}
 @media(max-width:640px){.admin-site-grid{grid-template-columns:1fr}.admin-site-wide{grid-column:auto}.theme-shortcut{flex:0 0 34px}.hero-custom-image{max-height:240px}}
+
+
+/* Authentication provider branding and passwordless email action */
+.auth-google-only button{display:flex;align-items:center;justify-content:center;gap:10px}
+.auth-google-only button svg{flex:0 0 18px}
+.auth-email-link{width:100%;margin-top:10px;min-height:40px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text,#e9e7f4);font-size:12px;font-weight:650;transition:background .18s,border-color .18s}
+.auth-email-link:hover{background:#9b7cff14;border-color:#9b7cff88}
+.auth-email-link:disabled{opacity:.55;cursor:not-allowed}
