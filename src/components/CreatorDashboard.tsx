@@ -202,7 +202,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     }))
     setMyTracks(tracks)
     if (!tracks.length) { setRejectionReasons({}); setAiScreenings({}); return }
-    const { data: screenings, error: screeningError } = await supabase
+    const { data: screenings, error: screeningError } = await client
       .from('track_ai_screenings')
       .select('track_id,status,is_ai,ai_score,detected_model,error_code,updated_at')
       .in('track_id', tracks.map(track => track.id))
@@ -210,7 +210,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     const screeningMap: Record<string, TrackAiScreening> = {}
     for (const screening of (screenings ?? []) as TrackAiScreening[]) screeningMap[screening.track_id] = screening
     setAiScreenings(screeningMap)
-    const { data: decisions, error: decisionError } = await supabase
+    const { data: decisions, error: decisionError } = await client
       .from('track_review_decisions')
       .select('track_id,decision,reason,created_at')
       .in('track_id', tracks.map(track => track.id))
