@@ -88,7 +88,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [preview, setPreview] = useState<File | null>(null)
   const [original, setOriginal] = useState<File | null>(null)
   const [cover, setCover] = useState<File | null>(null)
-  const [cropRequest, setCropRequest] = useState<{ file: File; target: 'cover' | 'editCover' } | null>(null)
+  const [cropRequest, setCropRequest] = useState<{ file: File; target: 'cover' | 'editCover' | 'avatar' } | null>(null)
   const [coverPreviewUrl, setCoverPreviewUrl] = useState('')
 
   useEffect(() => {
