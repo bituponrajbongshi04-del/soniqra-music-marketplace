@@ -69,6 +69,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [usernameAvailability, setUsernameAvailability] = useState('')
   const [bio, setBio] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [savingProfile, setSavingProfile] = useState(false)
   const [releaseControls,setReleaseControls] = useState<ReleaseControls>({moderation_enabled:true,ai_detection_enabled:true})
   const [loading, setLoading] = useState(true)
@@ -333,15 +334,25 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (existingHandle) { setError('That username is already taken. Choose another one.'); return }
     if (!displayName.trim()) { setError('Display name is required.'); return }
     setSavingProfile(true); setError(''); setNotice('')
+    let uploadedAvatarPath: string | null = null
     try {
+      let nextAvatarUrl = avatarUrl.trim() || null
+      if (avatarFile) {
+        const extension = avatarFile.type === 'image/png' ? 'png' : 'jpg'
+        uploadedAvatarPath = user.id + '/avatar-' + crypto.randomUUID() + '.' + extension
+        const { error: avatarUploadError } = await supabase.storage.from('track-covers').upload(uploadedAvatarPath, avatarFile, { contentType: avatarFile.type, upsert: false })
+        if (avatarUploadError) throw new Error('Profile photo upload failed: ' + avatarUploadError.message)
+        nextAvatarUrl = supabase.storage.from('track-covers').getPublicUrl(uploadedAvatarPath).data.publicUrl
+      }
       const { data, error: updateError } = await supabase.from('profiles').update({
         display_name: displayName.trim(), username: cleanUsername || null,
-        bio: bio.trim() || null, avatar_url: avatarUrl.trim() || null,
+        bio: bio.trim() || null, avatar_url: nextAvatarUrl,
       }).eq('id', user.id).select('display_name,username,bio,avatar_url,storefront_enabled,creator_type,moderation_override').single()
-      if (updateError) { setError(updateError.code === '23505' ? 'That username is already taken. Choose another one.' : updateError.message); return }
-      setProfile(data as CreatorProfile); setNotice('Creator profile saved.')
+      if (updateError) throw new Error(updateError.code === '23505' ? 'That username is already taken. Choose another one.' : updateError.message)
+      setProfile(data as CreatorProfile); setAvatarUrl(data.avatar_url || ''); setAvatarFile(null); setNotice('Creator profile saved.')
       setProfileOpen(false)
     } catch (cause) {
+      if (uploadedAvatarPath) await supabase.storage.from('track-covers').remove([uploadedAvatarPath])
       setError(cause instanceof Error ? cause.message : 'Network error while saving your creator profile.')
     } finally { setSavingProfile(false) }
   }
@@ -605,7 +616,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   return <section className="creator-page">
     <div className="creator-heading-row"><div><div className="eyebrow"><span className="pulse-dot" /> CREATOR WORKSPACE</div><h1>Your {profile?.creator_type === 'artist' ? 'artist' : 'creator'} <em>studio.</em></h1><p>{profile?.creator_type === 'artist' ? 'Release your music, build your artist identity and grow your listeners.' : 'Manage beats, licenses, releases and grow your producer catalogue.'}</p></div><button className="primary-btn" onClick={() => { setShowForm(value => !value); setError(''); setNotice('') }}><Plus size={16} /> Upload a sound</button></div>
     <div className="creator-profile-bar"><div className="creator-profile-avatar">{profile?.avatar_url ? <img src={profile.avatar_url} alt="Creator avatar" /> : (profile?.display_name || user.email || 'C').slice(0,1).toUpperCase()}</div><div className="creator-profile-info"><strong>{profile?.display_name || 'Creator profile'}</strong>{profile?.username ? <a className="creator-profile-handle" href={window.location.pathname + '?profile=' + encodeURIComponent(profile.username)}>@{profile.username}</a> : <span>Choose a username for your creator identity</span>}</div><span className={storefrontAccess ? 'storefront-state active' : 'storefront-state'}>{storefrontAccess ? 'STOREFRONT ACTIVE' : 'STOREFRONT · PRO PLAN'}</span><button className="outline-small" onClick={() => setProfileOpen(value => !value)}>{profileOpen ? 'Close profile' : 'Edit profile'}</button></div>
-    {profileOpen && <form className="creator-profile-form" onSubmit={saveProfile}><div className="eyebrow">CREATOR IDENTITY</div><div className="creator-form-grid"><label>Display name<input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={60} required /></label><label>Unique username<input value={username} onChange={event => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} maxLength={24} minLength={3} required placeholder="yourname"/><small className={usernameAvailability.includes('taken')||usernameAvailability.includes('Could not')||usernameAvailability.includes('Use 3')?'handle-status is-error':'handle-status'}>{usernameAvailability||'3–24 characters · lowercase letters, numbers or underscores'}</small></label><label className="wide-field">Avatar image URL<input type="url" value={avatarUrl} onChange={event => setAvatarUrl(event.target.value)} placeholder="https://…" /></label><label className="wide-field">Creator bio<textarea rows={3} maxLength={500} value={bio} onChange={event => setBio(event.target.value)} placeholder="Tell listeners about your sound…" /></label></div><div className="creator-form-actions"><span>Public creator profiles can be discovered by listeners. Paid storefront controls remain locked until subscription verification.</span><button className="primary-btn" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button></div></form>}
+    {profileOpen && <form className="creator-profile-form" onSubmit={saveProfile}><div className="eyebrow">CREATOR IDENTITY</div><div className="creator-profile-photo-editor"><div className="creator-profile-photo-preview">{avatarFile ? <img src={URL.createObjectURL(avatarFile)} alt="New profile photo preview" /> : avatarUrl ? <img src={avatarUrl} alt="Current profile photo" /> : <span>{(displayName || user.email || 'C').slice(0,1).toUpperCase()}</span>}</div><div className="creator-profile-photo-copy"><strong>Profile photo</strong><small>Choose a picture from your phone gallery. Square crop recommended.</small><label className="outline-small creator-photo-pick">Change photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { const file = event.target.files?.[0]; if (file) setCropRequest({ file, target: 'avatar' }); event.currentTarget.value = '' }} /></label>{avatarFile && <button type="button" className="creator-photo-remove" onClick={() => setAvatarFile(null)}>Discard new photo</button>}</div></div><div className="creator-form-grid"><label>Display name<input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={60} required /></label><label>Unique username<input value={username} onChange={event => setUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))} maxLength={24} minLength={3} required placeholder="yourname"/><small className={usernameAvailability.includes('taken')||usernameAvailability.includes('Could not')||usernameAvailability.includes('Use 3')?'handle-status is-error':'handle-status'}>{usernameAvailability||'3–24 characters · lowercase letters, numbers or underscores'}</small></label><label className="wide-field">Creator bio<textarea rows={3} maxLength={500} value={bio} onChange={event => setBio(event.target.value)} placeholder="Tell listeners about your sound…" /></label></div><div className="creator-form-actions"><span>Your public profile is visible to listeners. Your private account details stay private.</span><button className="primary-btn" type="submit" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button></div></form>}
     <div className="creator-plan-card">
       <div><div className="eyebrow">CREATOR PLAN</div><strong>{subscription?.plan_code ? subscription.plan_code.replace(/[_-]/g, ' ').toUpperCase() : 'Free creator profile'}</strong><span className={subscription?.status === 'active' && storefrontAccess ? 'storefront-state active' : 'storefront-state'}>{subscription?.status || 'No active subscription'}</span></div>
       <p>{subscription?.current_period_end ? 'Current period ends ' + new Date(subscription.current_period_end).toLocaleDateString() : 'A verified subscription unlocks your customizable personal storefront.'}</p>
@@ -808,6 +819,6 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
          <button type="button" onClick={() => setShowForm(true)}>Upload first sound <Plus size={14} /></button>
        </div>
      )}
-    {cropRequest && <ImageCropper file={cropRequest.file} aspect={1} outputWidth={3000} outputHeight={3000} title={cropRequest.target === 'cover' ? 'Crop release artwork' : 'Crop replacement artwork'} onCancel={() => setCropRequest(null)} onComplete={file => { if (cropRequest.target === 'cover') setCover(file); else setEditCover(file); setCropRequest(null); setError(''); setNotice('Artwork cropped and ready to upload.') }} />}
+    {cropRequest && <ImageCropper file={cropRequest.file} aspect={1} outputWidth={cropRequest.target === 'avatar' ? 600 : 3000} outputHeight={cropRequest.target === 'avatar' ? 600 : 3000} title={cropRequest.target === 'avatar' ? 'Crop profile photo' : cropRequest.target === 'cover' ? 'Crop release artwork' : 'Crop replacement artwork'} onCancel={() => setCropRequest(null)} onComplete={file => { if (cropRequest.target === 'cover') setCover(file); else if (cropRequest.target === 'editCover') setEditCover(file); else setAvatarFile(file); setCropRequest(null); setError(''); setNotice(cropRequest.target === 'avatar' ? 'Profile photo ready. Save your profile to apply it.' : 'Artwork cropped and ready to upload.') }} />}
   </section>
 }
