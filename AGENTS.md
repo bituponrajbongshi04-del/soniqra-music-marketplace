@@ -25,3 +25,7 @@ Inspect the existing application before changing it. Improve and maintain the ac
 
 ## Product design direction
 Keep Soniqra premium, clean, modern, music-focused, and consistent across desktop and mobile. Prefer clear hierarchy, readable typography, intentional spacing, useful feedback states, and subtle motion. Avoid nested boxes in dropdowns and unnecessary visual clutter.
+
+
+## Detailed product mission
+Before implementation, read `docs/SONIQRA_PRODUCT_BRIEF.md`. It documents the existing product capabilities, user-reported defects, prioritized improvements, launch-readiness gaps, security boundaries and definition of done. Treat it as the authoritative task brief for this work. Do not stop after writing an audit; implement the fixes in small tested batches.
