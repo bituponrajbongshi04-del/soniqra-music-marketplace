@@ -96,7 +96,7 @@ function waveformBars(seed: string | number) {
 function App() {
   const initialParams = new URLSearchParams(window.location.search)
   const initialTrackId = initialParams.get('track') || shortCodeToTrackId(initialParams.get('s'))
-  const [activeNav, setActiveNav] = useState(() => (initialParams.has('settings') ? 'Profile & settings' : initialParams.has('profile') || initialTrackId) ? 'Public Profile' : window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
+  const [activeNav, setActiveNav] = useState(() => initialParams.has('settings') ? 'Profile & settings' : (initialParams.has('profile') || initialTrackId) ? 'Public Profile' : window.location.pathname.includes('/store/') ? 'Storefronts' : 'Discover')
   const [marketTracks, setMarketTracks] = useState<Track[]>(isSupabaseConfigured ? [] : demoTracks)
   const [userEmail, setUserEmail] = useState<string | null>(null)
   const [profileUsername, setProfileUsername] = useState<string | null>(() => new URLSearchParams(window.location.search).get('profile'))
@@ -136,8 +136,8 @@ function App() {
   }, [theme])
   useEffect(() => {
     if (!userId && ['Admin Operations', 'Moderation'].includes(activeNav)) setActiveNav('Discover')
-    else if (userRole === 'admin' && !['Admin Operations', 'Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Admin Operations')
-    else if (userRole === 'moderator' && !['Moderation', 'Challenges', 'Notifications'].includes(activeNav)) setActiveNav('Moderation')
+    else if (userRole === 'admin' && !['Admin Operations', 'Moderation', 'Challenges', 'Notifications', 'Profile & settings'].includes(activeNav)) setActiveNav('Admin Operations')
+    else if (userRole === 'moderator' && !['Moderation', 'Challenges', 'Notifications', 'Profile & settings'].includes(activeNav)) setActiveNav('Moderation')
     else if (userRole === 'listener' && ['My dashboard', 'Growth Studio', 'Rights Center'].includes(activeNav)) setActiveNav('Discover')
   }, [userId, userRole, activeNav])
 
