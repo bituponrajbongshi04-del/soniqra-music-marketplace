@@ -41,6 +41,7 @@ const rootElement = document.getElementById('root')
 if (!rootElement) {
   document.body.innerHTML = '<main style="padding:24px;font:16px system-ui;color:#fff;background:#090910;min-height:100vh">SONIQRA could not find its app root element. Please reload this page.</main>'
 } else {
+  rootElement.dataset.appMounted = 'true'
   ReactDOM.createRoot(rootElement).render(
     <React.StrictMode>
       <StartupErrorBoundary>
