@@ -489,7 +489,7 @@ function App() {
             <div className="track-grid">
               {filtered.map(track => <article className="track-card discover-track-card" key={track.id} role="button" tabIndex={0} onClick={() => openPublicTrack(track.id)} onKeyDown={event => { if (event.target !== event.currentTarget) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPublicTrack(track.id) } }}>
                 <div className="track-cover discover-track-cover">
-                  {track.image ? <img className="discover-cover-image" src={track.image} alt={track.title + ' cover artwork'} loading="lazy" /> : <div className="discover-cover-placeholder" aria-label="No cover artwork uploaded"><AudioLines size={34}/><span>SONIQRA</span></div>}
+                  {track.image ? <img className="discover-cover-image" src={track.image} alt={track.title + ' cover artwork'} loading="lazy" decoding="async" onError={() => setMarketTracks(current => current.map(item => item.id === track.id ? { ...item, image: '' } : item))} /> : <div className="discover-cover-placeholder" aria-label="No cover artwork uploaded"><AudioLines size={34}/><span>SONIQRA</span></div>}
                   <span className="track-tag">SONIQRA · {track.releaseType === 'song' ? 'SONG' : 'BEAT'}</span>
                   <button className={saved.includes(track.id) ? 'save-track saved' : 'save-track'} onClick={event => { event.stopPropagation(); toggleSaved(track.id) }} aria-label="Save track"><Heart size={17} fill={saved.includes(track.id) ? 'currentColor' : 'none'} /></button>
                 </div>
