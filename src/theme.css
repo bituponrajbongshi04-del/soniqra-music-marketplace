@@ -271,3 +271,6 @@
 
 :root[data-theme="light"] .main-area select:not(.soniqra-select-trigger){background-color:#fff!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b6382' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;color:#202331!important;border-color:#dfe2e9!important}
 :root[data-theme="light"] .main-area select:not(.soniqra-select-trigger) option{background:#fff;color:#202331}
+
+:root[data-theme="light"] .market-results-count{color:#747887}
+:root[data-theme="light"] .clear-market-filters{color:#6749d0}
