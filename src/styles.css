@@ -1434,3 +1434,50 @@ select:focus-visible {
  .creator-release-card-tools{grid-column:2;grid-row:1}
  .creator-card-icon-btn{width:28px;height:28px;flex-basis:28px}
 }
+
+
+/* Profile photo gallery picker */
+.creator-profile-photo-editor{display:flex;align-items:center;gap:16px;padding:15px;margin:12px 0 18px;border:1px solid var(--line);border-radius:13px;background:rgba(255,255,255,.025)}
+.creator-profile-photo-preview{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:linear-gradient(135deg,#9b7cff,#5277e8);color:#fff;font-size:25px;font-weight:800}
+.creator-profile-photo-preview img{width:100%;height:100%;object-fit:cover}
+.creator-profile-photo-copy{display:flex;align-items:flex-start;flex-direction:column;gap:7px;min-width:0}
+.creator-profile-photo-copy strong{font-size:12px}
+.creator-profile-photo-copy small{font-size:10px;color:var(--muted);line-height:1.5}
+.creator-photo-pick{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:10px;font-weight:700;color:var(--purple);cursor:pointer;overflow:hidden}
+.creator-photo-pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.creator-photo-remove{border:0;background:transparent;color:#d46c7a;font-size:10px;padding:2px 0}
+@media(max-width:480px){.creator-profile-photo-editor{align-items:flex-start;padding:12px}.creator-profile-photo-preview{width:64px;height:64px;flex-basis:64px}}
+
+/* SONIQRA motion system: subtle page entrances, tactile cards and a living homepage hero */
+@keyframes sq-fade-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sq-hero-glow{0%,100%{opacity:.62;transform:scale(.96)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes sq-vinyl-turn{to{transform:rotate(360deg)}}
+@keyframes sq-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes sq-orbit-breathe{0%,100%{opacity:.42;transform:rotate(-22deg) scaleY(.45) scale(1)}50%{opacity:.9;transform:rotate(-15deg) scaleY(.45) scale(1.035)}}
+:root:not([data-motion="off"]) .hero-panel{animation:sq-fade-up .65s cubic-bezier(.2,.75,.25,1) both}
+:root:not([data-motion="off"]) .hero-disc{animation:sq-vinyl-turn 26s linear infinite}
+:root:not([data-motion="off"]) .hero-disc .disc-center{animation:sq-hero-glow 4s ease-in-out infinite}
+:root:not([data-motion="off"]) .floating-note{animation:sq-float 5s ease-in-out infinite}
+:root:not([data-motion="off"]) .note-bottom{animation-delay:-2.2s}
+:root:not([data-motion="off"]) .orbit-one{animation:sq-orbit-breathe 8s ease-in-out infinite}
+:root:not([data-motion="off"]) .orbit-two{animation:sq-orbit-breathe 10s ease-in-out infinite reverse}
+:root:not([data-motion="off"]) .track-card,
+:root:not([data-motion="off"]) .creator-track-row,
+:root:not([data-motion="off"]) .collab-project-card,
+:root:not([data-motion="off"]) .challenge-card,
+:root:not([data-motion="off"]) .growth-panel,
+:root:not([data-motion="off"]) .moderation-card,
+:root:not([data-motion="off"]) .creator-directory-card{animation:sq-fade-up .48s ease both}
+:root:not([data-motion="off"]) .track-card:hover,
+:root:not([data-motion="off"]) .creator-track-row:hover,
+:root:not([data-motion="off"]) .collab-project-card:hover,
+:root:not([data-motion="off"]) .challenge-card:hover,
+:root:not([data-motion="off"]) .creator-directory-card:hover{transform:translateY(-3px);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+:root:not([data-motion="off"]) .primary-btn,
+:root:not([data-motion="off"]) .icon-button,
+:root:not([data-motion="off"]) .nav-link,
+:root:not([data-motion="off"]) .ps-nav-item{transition:transform .2s ease,filter .2s ease,background .2s ease,border-color .2s ease}
+:root:not([data-motion="off"]) .primary-btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+:root:not([data-motion="off"]) .theme-shortcut:hover{transform:translateY(-2px) rotate(-5deg)}
+@media(prefers-reduced-motion:reduce){.hero-panel,.hero-disc,.hero-disc .disc-center,.floating-note,.orbit-one,.orbit-two,.track-card,.creator-track-row,.collab-project-card,.challenge-card,.growth-panel,.moderation-card,.creator-directory-card{animation:none!important;transition:none!important}}
+@media(max-width:640px){.hero-disc{max-width:210px;max-height:210px}.hero-art{min-height:230px}}
