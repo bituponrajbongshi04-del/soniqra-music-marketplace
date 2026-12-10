@@ -205,3 +205,54 @@
 :root[data-theme="light"] .manual-admin-proof-main small{color:#626b7d}
 :root[data-theme="light"] .manual-payment-proof-form label,
 :root[data-theme="light"] .manual-admin-form label{color:#303747}
+
+
+/* FINAL LIGHT THEME OVERRIDES — loaded once after all component styles */
+:root[data-theme="light"] .main-area .creator-page .creator-profile-bar,
+:root[data-theme="light"] .main-area .creator-page .creator-plan-card,
+:root[data-theme="light"] .main-area .creator-page .creator-metrics>div,
+:root[data-theme="light"] .main-area .creator-page .creator-catalogue-insights,
+:root[data-theme="light"] .main-area .creator-page .creator-insight-panel,
+:root[data-theme="light"] .main-area .creator-page .creator-sales,
+:root[data-theme="light"] .main-area .creator-page .creator-track-row,
+:root[data-theme="light"] .main-area .creator-page .creator-upload-form,
+:root[data-theme="light"] .main-area .creator-page .creator-profile-form,
+:root[data-theme="light"] .main-area .creator-page .creator-history-panel,
+:root[data-theme="light"] .main-area .creator-page .creator-ai-screening-note,
+:root[data-theme="light"] .main-area .creator-page .creator-release-status-note {
+  background:#fff!important;
+  background-image:none!important;
+  color:#202331!important;
+  border-color:#e2e5ed!important;
+  box-shadow:0 7px 22px rgba(24,32,52,.055)!important;
+}
+:root[data-theme="light"] .main-area .creator-page .creator-insight-panel,
+:root[data-theme="light"] .main-area .creator-page .creator-track-row,
+:root[data-theme="light"] .main-area .creator-page .creator-history-panel{background:#fff!important}
+:root[data-theme="light"] .main-area .creator-page :is(h1,h2,h3,strong,b){color:#202331!important}
+:root[data-theme="light"] .main-area .creator-page :is(p,small,.eyebrow,.creator-profile-handle,.creator-profile-info span,.creator-metrics span,.creator-metrics small,.creator-track-copy>span,.creator-list-heading p,.creator-insight-panel .eyebrow,.creator-recent-row>div small,.creator-genre-row>div:first-child){color:#687080!important}
+:root[data-theme="light"] .main-area .creator-page .creator-metrics strong,
+:root[data-theme="light"] .main-area .creator-page .sales-total,
+:root[data-theme="light"] .main-area .creator-page .sale-amount{color:#4f3c9c!important}
+:root[data-theme="light"] .main-area .creator-page .creator-track-row :is(button,.outline-small,.creator-card-icon-btn){color:#59469e!important}
+:root[data-theme="light"] .main-area .creator-page :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea,select){
+  background:#fff!important;color:#202331!important;border-color:#d9dce6!important;
+}
+:root[data-theme="light"] .main-area .creator-page :is(input,textarea)::placeholder{color:#8b91a0!important}
+:root[data-theme="light"] .main-area .creator-page .creator-plan-card>p,
+:root[data-theme="light"] .main-area .creator-page .creator-form-actions>span{color:#687080!important}
+:root[data-theme="light"] .main-area .creator-page .primary-btn{background:linear-gradient(110deg,#8c69f5,#4e73e8)!important;color:#fff!important}
+
+/* Ensure light theme surfaces win against component-level dark gradients everywhere */
+:root[data-theme="light"] .main-area :is(.adminops-page,.moderation-page,.collab-page,.challenge-page,.growth-page,.public-profile-page,.storefront-page,.notifications-page,.profile-settings-page,.copyright-review-page) :is([class*="card"],[class*="panel"],[class*="form"],[class*="row"],[class*="workspace"],[class*="hero"]){
+  background-color:#fff!important;
+  background-image:none!important;
+  color:#202331!important;
+  border-color:#e2e5ed!important;
+}
+:root[data-theme="light"] .main-area :is(.adminops-page,.moderation-page,.collab-page,.challenge-page,.growth-page,.public-profile-page,.storefront-page,.notifications-page,.profile-settings-page) :is(h1,h2,h3,strong,b){color:#202331!important}
+:root[data-theme="light"] .main-area :is(.adminops-page,.moderation-page,.collab-page,.challenge-page,.growth-page,.public-profile-page,.storefront-page,.notifications-page,.profile-settings-page) :is(p,small,label,.muted-eyebrow){color:#687080!important}
+:root[data-theme="light"] .main-area :is(.adminops-page,.moderation-page,.collab-page,.challenge-page,.growth-page,.public-profile-page,.storefront-page,.notifications-page,.profile-settings-page) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select){
+  background:#fff!important;color:#202331!important;border-color:#d9dce6!important;
+}
+:root[data-theme="light"] .main-area :is(.adminops-page,.moderation-page,.collab-page,.challenge-page,.growth-page,.public-profile-page,.storefront-page,.notifications-page,.profile-settings-page) :is(input,textarea)::placeholder{color:#8b91a0!important}
