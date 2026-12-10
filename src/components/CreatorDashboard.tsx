@@ -190,7 +190,15 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (!supabase) return
     const { data, error: queryError } = await supabase.from('tracks').select('id,title,description,genre,bpm,musical_key,release_type,status,created_at,cover_path,scheduled_at,archived_at').eq('creator_id', creatorId).is('archived_at', null).order('created_at', { ascending: false })
     if (queryError) { setError(queryError.message); return }
-    const tracks = (data ?? []) as CreatorTrack[]
+    const tracks = ((data ?? []) as CreatorTrack[]).map(track => ({
+      ...track,
+      // Older releases may store a bucket-relative path instead of a full public URL.
+      cover_path: track.cover_path?.startsWith('http')
+        ? track.cover_path
+        : track.cover_path
+          ? supabase.storage.from('track-covers').getPublicUrl(track.cover_path.replace(/^track-covers\//, '')).data.publicUrl
+          : null,
+    }))
     setMyTracks(tracks)
     if (!tracks.length) { setRejectionReasons({}); setAiScreenings({}); return }
     const { data: screenings, error: screeningError } = await supabase
