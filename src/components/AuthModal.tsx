@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AudioLines, Eye, EyeOff, X, Chrome, Github, Apple, MessageCircle, Check } from 'lucide-react'
+import { AudioLines, Eye, EyeOff, X, Chrome, Check } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Props = { onClose: () => void; email?: string | null; onSignedOut: () => void; passwordRecovery?: boolean; onPasswordUpdated?: () => void }
