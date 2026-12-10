@@ -127,12 +127,10 @@ export default function AuthModal({ onClose, email, onSignedOut, passwordRecover
           <button className="primary-btn full-btn" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}</button>
         </form>
         {mode !== 'forgot' && <div className="auth-divider"><span>OR CONTINUE WITH</span></div>}
-        {mode !== 'forgot' && <div className="auth-social-grid">
-          <button type="button" disabled={busy} onClick={() => void signInWithProvider('google')}><Chrome size={17}/> Google</button>
-          <button type="button" disabled={busy} onClick={() => void signInWithProvider('github')}><Github size={17}/> GitHub</button>
-          <button type="button" disabled={busy} onClick={() => void signInWithProvider('discord')}><MessageCircle size={17}/> Discord</button>
-          <button type="button" disabled={busy} onClick={() => void signInWithProvider('apple')}><Apple size={17}/> Apple</button>
+        {mode !== 'forgot' && <div className="auth-social-grid auth-google-only">
+          <button type="button" disabled={busy} onClick={() => void signInWithProvider('google')}><Chrome size={18}/> Continue with Google</button>
         </div>}
+        {mode !== 'forgot' && <p className="auth-provider-note">More sign-in options will appear when their providers are configured.</p>}
         {mode === 'signin' && <label className="auth-remember"><input type="checkbox" checked={rememberEmail} onChange={event => setRememberEmail(event.target.checked)}/><span>Remember my email on this device</span><Check size={14}/></label>}
         {mode === 'signin' && <p className="auth-switch"><button onClick={() => { setMode('forgot'); setError(''); setNotice('') }}>Forgot password?</button></p>}
         <p className="auth-switch">{mode === 'signup' ? 'Already have an account?' : mode === 'forgot' ? 'Remembered your password?' : 'New to SONIQRA?'} <button onClick={() => { setMode(mode === 'signup' || mode === 'forgot' ? 'signin' : 'signup'); setError(''); setNotice(''); setPassword('') }}>{mode === 'signup' || mode === 'forgot' ? 'Sign in' : 'Create account'}</button></p>
