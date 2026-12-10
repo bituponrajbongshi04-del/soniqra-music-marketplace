@@ -15,21 +15,13 @@
 </script>
 <style>
 :root{color-scheme:dark;background:#0b0b12;font-family:'DM Sans',system-ui,sans-serif}*{box-sizing:border-box}html,body{min-height:100%;margin:0;background:#0b0b12}#root{min-height:100vh}
-.boot-screen{min-height:100svh;display:grid;place-items:center;padding:24px;color:#f6f3ff;background:radial-gradient(ellipse at 50% 35%,#292044 0%,#11101a 48%,#0b0b12 100%)}
-.boot-card{width:min(100%,360px);display:grid;justify-items:center;text-align:center;padding:34px 24px;border:1px solid #ffffff18;border-radius:22px;background:#151320cc;box-shadow:0 24px 90px #0008;backdrop-filter:blur(18px)}
-.boot-mark{width:54px;height:54px;display:grid;place-items:center;border-radius:17px;background:linear-gradient(135deg,#a68aff,#5c63df);box-shadow:0 8px 30px #8769f766;font-size:25px;font-weight:800}
-.boot-card h1{margin:18px 0 5px;font:700 24px 'Space Grotesk',sans-serif;letter-spacing:2px}.boot-card p{margin:0;color:#a9a4bc;font-size:12px}
-.boot-spinner{width:25px;height:25px;margin-top:24px;border:2px solid #ffffff20;border-top-color:#b59bff;border-radius:50%;animation:boot-spin .8s linear infinite}
-.boot-progress{width:100%;height:3px;margin-top:20px;overflow:hidden;border-radius:9px;background:#ffffff12}.boot-progress:after{content:'';display:block;width:38%;height:100%;border-radius:9px;background:linear-gradient(90deg,#7c72f1,#c5a4ff);animation:boot-progress 1.8s ease-in-out infinite}
-@keyframes boot-spin{to{transform:rotate(360deg)}}@keyframes boot-progress{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
-@media(prefers-reduced-motion:reduce){.boot-spinner,.boot-progress:after{animation:none}}
 </style>
 <script>
 (()=>{let shown=false;const fail=detail=>{const root=document.getElementById('root');if(shown||!root||root.dataset.appMounted==='true')return;shown=true;const panel=document.createElement('main');panel.style.cssText='min-height:100svh;box-sizing:border-box;display:grid;place-items:center;padding:24px;background:#0b0b12;color:#f5f4fb;font:15px system-ui,sans-serif';const card=document.createElement('section');card.style.cssText='width:min(100%,680px);padding:26px;border:1px solid #ffffff25;border-radius:18px;background:#151320';const h=document.createElement('h1');h.textContent='SONIQRA could not start';h.style.cssText='font-size:25px;margin:0 0 12px';const p=document.createElement('p');p.textContent='The app could not finish loading. Your account data has not been changed.';p.style.cssText='color:#aaa6bc;line-height:1.6';const pre=document.createElement('pre');pre.textContent=String(detail||'Startup timed out before the app mounted.');pre.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#090910;border-radius:10px;padding:14px;color:#ffb8c1;font-size:12px';const b=document.createElement('button');b.textContent='Reload SONIQRA';b.onclick=()=>location.reload();b.style.cssText='border:0;border-radius:9px;padding:12px 18px;color:white;background:#7658d8;font-weight:700';card.append(h,p,pre,b);panel.append(card);root.replaceChildren(panel)};window.addEventListener('error',e=>{if(e.target&&e.target!==window){if(e.target.tagName!=='SCRIPT')return;fail('Failed to load app script: '+(e.target.src||'unknown script'))}else fail(e.message||'A JavaScript startup error occurred.')},true);window.addEventListener('unhandledrejection',e=>{const r=e.reason;fail(r&&r.message?r.message:String(r||'Unhandled startup rejection.'))});setTimeout(()=>{const root=document.getElementById('root');if(root&&root.dataset.appMounted!=='true')fail('The app did not mount within 15 seconds. Check the network connection or share this message with support.')},15000)})();
 </script>
 </head>
 <body>
-<div id="root"><main class="boot-screen" aria-label="Loading SONIQRA"><section class="boot-card"><div class="boot-mark" aria-hidden="true">S</div><h1>SONIQRA</h1><p>Preparing your creator music space</p><span class="boot-spinner" aria-hidden="true"></span><span class="boot-progress" aria-hidden="true"></span></section></main></div>
+<div id="root"></div>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
