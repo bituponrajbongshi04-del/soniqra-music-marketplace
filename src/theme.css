@@ -42,3 +42,11 @@
 :root[data-theme="light"] .mobile-scrim{background:#11182766}
 :root[data-theme="light"] .ps-status{color:#687080}
 @media(prefers-reduced-motion:reduce){:root[data-theme] *,:root[data-theme] *:before,:root[data-theme] *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+:root[data-theme="light"] .main-area [class*="card"],:root[data-theme="light"] .main-area [class*="panel"],:root[data-theme="light"] .main-area [class*="workspace"],:root[data-theme="light"] .main-area [class*="list"],:root[data-theme="light"] .main-area [class*="row"]{background-color:#fff;border-color:#e4e6ed;color:#20222b}
+:root[data-theme="light"] .main-area [class*="card"],:root[data-theme="light"] .main-area [class*="panel"],:root[data-theme="light"] .main-area [class*="workspace"]{background-image:none}
+:root[data-theme="light"] .main-area [class*="card"] strong,:root[data-theme="light"] .main-area [class*="panel"] strong,:root[data-theme="light"] .main-area [class*="workspace"] strong,:root[data-theme="light"] .main-area [class*="page"] h1,:root[data-theme="light"] .main-area [class*="page"] h2,:root[data-theme="light"] .main-area [class*="page"] h3{color:#20222b}
+:root[data-theme="light"] .main-area [class*="card"] p,:root[data-theme="light"] .main-area [class*="panel"] p,:root[data-theme="light"] .main-area [class*="workspace"] p,:root[data-theme="light"] .main-area [class*="card"] small,:root[data-theme="light"] .main-area [class*="panel"] small{color:#707584}
+:root[data-theme="light"] .main-area input:not([type="range"]),:root[data-theme="light"] .main-area textarea,:root[data-theme="light"] .main-area select{background:#fff!important;color:#20222b!important;border-color:#dfe2e9!important}
+:root[data-theme="light"] .main-area button:not(.primary-btn):not(.genre-pill):not(.play-cover):not(.save-track):not(.nav-link):not(.user-pill):not(.cart-button){border-color:#dfe2e9}
+:root[data-theme="light"] .main-area .primary-btn{color:#fff}
