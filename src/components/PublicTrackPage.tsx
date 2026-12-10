@@ -63,7 +63,7 @@ export default function PublicTrackPage({trackId,onBack,onCreator,onAddToCart}:P
   return <section className="public-profile-page">
     <button className="profile-back" onClick={onBack}><ArrowLeft size={16}/> Back to marketplace</button>
     <article className="public-release-detail">
-      <div className="public-release-art" style={cover?{backgroundImage:'url('+cover+')'}:{}}>{!cover&&<AudioLines size={54}/>}</div>
+      <div className="public-release-art">{cover?<img src={cover} alt={track.title + ' cover artwork'} />:<AudioLines size={54}/>}</div>
       <div className="public-release-copy">
         <div className="profile-role">{isBeat?'SONIQRA BEAT RELEASE':'SONIQRA ARTIST RELEASE'}</div>
         <h1>{track.title}</h1>
