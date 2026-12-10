@@ -1804,3 +1804,26 @@ select:focus-visible {
 :root[data-theme="light"] .release-passport-note {color:#687080}
 :root[data-theme="light"] .release-passport-facts>div {background:#fff;border-color:#e4e2ed}
 :root[data-theme="light"] .release-passport-icon {background:#eee9ff;color:#7154d8}
+
+
+/* Homepage light mode: intentional framing and consistent surface hierarchy. */
+:root[data-theme="light"] .main-area .hero-panel {
+  border:1px solid #e0d9f2!important;
+  box-shadow:0 16px 42px rgba(46,38,86,.065);
+}
+:root[data-theme="light"] .main-area .hero-copy h1 {color:#202331!important}
+:root[data-theme="light"] .main-area .hero-copy h1 em {color:#7154d8!important}
+:root[data-theme="light"] .main-area .hero-proof-chip {
+  background:rgba(255,255,255,.78);border-color:#ded8ef;color:#5e5870;
+}
+:root[data-theme="light"] .main-area .hero-proof-chip:before {background:#7154d8;box-shadow:0 0 8px rgba(113,84,216,.25)}
+:root[data-theme="light"] .main-area .stats-strip>div {
+  background:#fff;border:1px solid #e3e6ed;border-radius:12px;padding:15px;
+}
+:root[data-theme="light"] .main-area .track-card {
+  background:#fff;border:1px solid #e2e5ed;box-shadow:0 5px 18px rgba(24,32,52,.035);
+}
+:root[data-theme="light"] .main-area .track-card:hover {border-color:#cfc4f0;box-shadow:0 12px 28px rgba(49,39,92,.09)}
+:root[data-theme="light"] .main-area .discover-track-cover {background:#eeedf5!important}
+:root[data-theme="light"] .main-area .discover-cover-placeholder {background:linear-gradient(145deg,#f1eef9,#e9edf5)!important;color:#7565aa!important}
+:root[data-theme="light"] .main-area .market-notice {background:#fff9ed;color:#75551f;border-color:#efdfbd}
