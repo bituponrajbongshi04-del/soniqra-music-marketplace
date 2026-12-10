@@ -10,6 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+(()=>{try{const saved=localStorage.getItem('soniqra:theme');const preference=['dark','light','system'].includes(saved)?saved:'dark';const resolved=preference==='system'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):preference;document.documentElement.dataset.theme=resolved;document.documentElement.dataset.themePreference=preference;document.documentElement.style.colorScheme=resolved;const prefs=JSON.parse(localStorage.getItem('soniqra:preferences')||'{}');document.documentElement.dataset.motion=prefs.motion===false?'off':'on'}catch{document.documentElement.dataset.theme='dark';document.documentElement.style.colorScheme='dark'}})();
+</script>
 <style>
 :root{color-scheme:dark;background:#0b0b12;font-family:'DM Sans',system-ui,sans-serif}*{box-sizing:border-box}html,body{min-height:100%;margin:0;background:#0b0b12}#root{min-height:100vh}
 .boot-screen{min-height:100svh;display:grid;place-items:center;padding:24px;color:#f6f3ff;background:radial-gradient(ellipse at 50% 35%,#292044 0%,#11101a 48%,#0b0b12 100%)}
