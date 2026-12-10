@@ -1752,3 +1752,17 @@ select:focus-visible {
   .auth-form {gap:12px}
   .auth-form input,.auth-form select.auth-account-type {min-height:44px}
 }
+
+
+/* Artwork and saved-state surfaces stay intentional in both themes. */
+:root[data-theme="light"] .discover-track-cover { background:#f0eef7; }
+:root[data-theme="light"] .discover-cover-image { background:#f0eef7; }
+:root[data-theme="light"] .discover-cover-placeholder { background:linear-gradient(145deg,#f3f0fb,#e9e6f3);color:#7565aa; }
+:root[data-theme="light"] .save-track { background:rgba(255,255,255,.94);border-color:#ded9ec;color:#695a9f; }
+:root[data-theme="light"] .save-track.saved { background:#fff0f5;border-color:#f1bfd0;color:#d84d82; }
+:root[data-theme="light"] .discover-track-info { background:#fff; }
+:root[data-theme="light"] .discover-track-heading h3 { color:#202331; }
+:root[data-theme="light"] .discover-track-heading p,
+:root[data-theme="light"] .discover-track-heading .creator-name-static { color:#687080; }
+:root[data-theme="light"] .discover-waveform { background:#e9e5f3; }
+:root[data-theme="light"] .discover-waveform span { background:linear-gradient(180deg,#9c87e4,#6855b7); }
