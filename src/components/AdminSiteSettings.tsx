@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ImagePlus, LoaderCircle, Save, Sparkles } from 'lucide-react'
+import { LoaderCircle, Save, Sparkles } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
 type Settings={hero_eyebrow:string;hero_title:string;hero_highlight:string;hero_subtitle:string;hero_image_url:string|null;brand_logo_url:string|null;announcement_badge:string|null;accent_color:string}
