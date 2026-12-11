@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import decodeAudio from "npm:@audio/decode@4.4.0";
+import polyphaseResample from "npm:@audio/resample-polyphase@1.1.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -122,19 +123,17 @@ async function runFakeprint(audioBytes: ArrayBuffer): Promise<{ probability: num
   const duration = Math.min(30, sourceDuration);
   const targetRate = 16_000;
   const targetLength = Math.floor(duration * targetRate);
-  const mono = new Float32Array(targetLength);
-  for (let i = 0; i < targetLength; i++) {
-    const position = i * sourceRate / targetRate;
-    const base = Math.floor(position);
-    const fraction = position - base;
+  const monoSource = new Float32Array(sourceLength);
+  for (let i = 0; i < sourceLength; i++) {
     let sample = 0;
-    for (const channel of channels) {
-      const a = channel[Math.min(base, channel.length - 1)] || 0;
-      const b = channel[Math.min(base + 1, channel.length - 1)] || 0;
-      sample += a + (b - a) * fraction;
-    }
-    mono[i] = sample / channels.length;
+    for (const channel of channels) sample += channel[i] || 0;
+    monoSource[i] = sample / channels.length;
   }
+  // Polyphase FIR resampling avoids the aliasing and spectral bias of linear interpolation.
+  const resampled = sourceRate === targetRate
+    ? monoSource
+    : polyphaseResample(monoSource, { from: sourceRate, to: targetRate });
+  const mono = resampled.subarray(0, targetLength);
 
   // Match the published model: 16 kHz, 8192-point power spectrogram, 4096 hop,
   // 1–8 kHz mean dB spectrum, 10-bin lower hull, [-45 dB, +5 dB] residue.
