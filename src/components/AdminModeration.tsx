@@ -176,7 +176,7 @@ export default function AdminModeration({ userId }: { userId: string }) {
         {(integrityFindings[track.id] || []).length > 0 && <div className="moderation-integrity-panel">
           <strong>Audio integrity signals</strong>
           {(integrityFindings[track.id] || []).map(finding => <div className="moderation-integrity-finding" key={finding.id}>
-            <div><b>{finding.finding_type === 'exact_duplicate' ? 'Exact file duplicate' : finding.finding_type.replaceAll('_',' ')}</b><span className={'integrity-review-state state-' + finding.review_status}>{finding.review_status.toUpperCase()}</span></div>
+            <div><b>{finding.finding_type === 'exact_duplicate' ? 'Exact file duplicate' : finding.finding_type.replace(/_/g,' ')}</b><span className={'integrity-review-state state-' + finding.review_status}>{finding.review_status.toUpperCase()}</span></div>
             <p>{finding.finding_type === 'exact_duplicate'
               ? 'The uploaded original has the same SHA-256 file fingerprint as another release in SONIQRA.'
               : 'An automated audio-integrity signal requires manual inspection.'}</p>
