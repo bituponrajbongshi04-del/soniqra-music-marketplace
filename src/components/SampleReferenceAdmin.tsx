@@ -18,11 +18,11 @@ export default function SampleReferenceAdmin({userId}:{userId:string}){
   const [error,setError]=useState('')
 
   const load=async()=>{
-    if(!supabase)return
+    if(!supabase){setLoading(false);return}
     const {data,error:loadError}=await supabase.from('sample_reference_library')
       .select('id,title,rights_holder,source_note,duration_seconds,active,created_at')
       .order('created_at',{ascending:false})
-    if(loadError){setError(loadError.message);return}
+    if(loadError){setError(loadError.message);setLoading(false);return}
     setReferences((data??[]) as SampleReference[])
   }
   useEffect(()=>{void load()},[])
