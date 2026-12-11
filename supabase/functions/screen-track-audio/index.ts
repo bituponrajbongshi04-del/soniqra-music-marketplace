@@ -414,6 +414,7 @@ Deno.serve(async (req: Request) => {
         .select("track_id,spectral_signature")
         .neq("track_id", trackId)
         .not("spectral_signature", "is", null)
+        .order("updated_at", { ascending: false })
         .limit(200);
       if (candidateError) throw new Error("Could not compare spectral signatures: " + candidateError.message);
       for (const candidate of candidates ?? []) {
@@ -469,7 +470,7 @@ Deno.serve(async (req: Request) => {
     const { error: saveError } = await admin.from("track_ai_screenings").upsert({
       track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
       status: screeningStatus, is_ai: screeningFlagged, ai_score: combinedScore,
-      detected_model: [verdict !== null ? "orphea-detect-v1" : null, fakeprint?.probability !== null && fakeprint ? "lofcz-fakeprint-v1" : null].filter(Boolean).join(" + "),
+      detected_model: [verdict !== null ? "orphea-detect-v1" : null, fakeprint?.probability !== null && fakeprint ? "lofcz-fakeprint-v1" : null].filter(Boolean).join(" + ") || null,
       provider_request_id: null, error_code: null,
       result: {
         text: rawResult.slice(0, 1500), verdict: screeningFlagged ? "needs_human_review" : "no_strong_ai_signal",
