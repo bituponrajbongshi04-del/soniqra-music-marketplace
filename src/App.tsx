@@ -13,6 +13,7 @@ const RightsCenter = lazy(() => import('./components/RightsCenter'))
 const Challenges = lazy(() => import('./components/Challenges'))
 const CreatorGrowthStudio = lazy(() => import('./components/CreatorGrowthStudio'))
 const CreatorToolkit = lazy(() => import('./components/CreatorToolkit'))
+const HowItWorks = lazy(() => import('./components/HowItWorks'))
 const AdminOperations = lazy(() => import('./components/AdminOperations'))
 const PublicProfile = lazy(() => import('./components/PublicProfile'))
 const PublicTrackPage = lazy(() => import('./components/PublicTrackPage'))
@@ -26,7 +27,7 @@ import {
   Activity, ArrowRight, AudioLines, BadgeCheck, Bell, ChartNoAxesCombined,
   ChevronDown, CircleHelp, Heart, LayoutDashboard, Music2, Trophy,
   Menu, Mic2, Play, Search, ShoppingBag, Settings2, Volume2,
-  SlidersHorizontal, Sparkles, Store, Users, ShieldCheck, Sun, Moon, Wrench
+  SlidersHorizontal, Sparkles, Store, Users, ShieldCheck, Sun, Moon, Wrench, BookOpen
 } from 'lucide-react'
 
 type LicenseOption = { id: string; tier: string; price: number; terms?: string; isFreeNonProfit?: boolean }
@@ -58,6 +59,7 @@ const isTrackUuid = (value: string | number): value is string => typeof value ==
 const genres = ['All sounds', 'Trap', 'R&B', 'Drill', 'Afro', 'Pop', 'Lo-fi', 'Hip-hop', 'Electronic', 'Other']
 const navItems = [
   { label: 'Discover', icon: Sparkles },
+  { label: 'How it works', icon: BookOpen },
   { label: 'Beats', icon: AudioLines },
   { label: 'Songs', icon: Music2 },
   { label: 'Collab Exchange', icon: Users },
@@ -448,7 +450,7 @@ function App() {
         </header>
 
         <Suspense fallback={<section className="page-loading" role="status"><span className="loading-orbit" /><strong>Opening your workspace</strong><small>Preparing your music tools…</small></section>}>
-        {activeNav === 'Profile & settings' ? <ProfileSettings email={userEmail} userId={userId} role={userRole} theme={theme} onThemeChange={setTheme} onSignOut={() => { void supabase?.auth.signOut() }} onCreatorStudio={() => setActiveNav('My dashboard')} /> : activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} onAddToCart={addPublicTrackToCart} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Songs' || activeNav === 'Saved sounds' ? <>
+        {activeNav === 'How it works' ? <HowItWorks signedIn={!!userId} onNavigate={setActiveNav} onSignIn={() => setAuthOpen(true)} /> : activeNav === 'Profile & settings' ? <ProfileSettings email={userEmail} userId={userId} role={userRole} theme={theme} onThemeChange={setTheme} onSignOut={() => { void supabase?.auth.signOut() }} onCreatorStudio={() => setActiveNav('My dashboard')} /> : activeNav === 'Public Profile' && publicTrackId ? <PublicTrackPage trackId={publicTrackId} onBack={() => { setPublicTrackId(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onCreator={username => openPublicProfile(username)} onAddToCart={addPublicTrackToCart} /> : activeNav === 'Public Profile' && profileUsername ? <PublicProfile username={profileUsername} currentUserId={userId} onBack={() => { setProfileUsername(null); setActiveNav('Discover'); window.history.pushState({}, '', window.location.pathname) }} onOpenTrack={trackId => openPublicTrack(trackId)} onOpenProfile={username => openPublicProfile(username)} /> : activeNav === 'Discover' || activeNav === 'Beats' || activeNav === 'Songs' || activeNav === 'Saved sounds' ? <>
           <section className="hero-panel">
             <div className="hero-copy">
               <div className="eyebrow"><span className="pulse-dot" /> {siteSettings.hero_eyebrow}</div>
@@ -457,6 +459,7 @@ function App() {
               <div className="hero-actions">
                 <button className="primary-btn" onClick={() => setActiveNav('Beats')}>Explore marketplace <ArrowRight size={16} /></button>
                 <button className="ghost-btn" onClick={() => userId ? setActiveNav('Collab Exchange') : setAuthOpen(true)}>{userId ? <Users size={16} /> : <Sparkles size={16} />}{userId ? 'Find collaborators' : 'Create free account'}</button>
+                <button className="guide-quick-link" onClick={() => setActiveNav('How it works')}><BookOpen size={15}/> New here? Start here</button>
               </div>
               <div className="hero-proof" aria-label="SONIQRA platform features"><span className="hero-proof-chip">Original beats</span><span className="hero-proof-chip">Artist releases</span><span className="hero-proof-chip">Creator collabs</span></div>
             </div>
