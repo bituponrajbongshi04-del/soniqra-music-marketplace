@@ -18,10 +18,14 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Type-check and build for web preview
         run: npm run build
-      - name: Verify GitHub Pages base path build
-        run: npm run build:pages
+      - name: Verify GitHub Pages base path and SPA fallback
+        run: |
+          npm run build:pages
+          grep -q '/soniqra-music-marketplace/assets/' dist/index.html
+          cp dist/index.html dist/404.html
+          test -s dist/404.html
