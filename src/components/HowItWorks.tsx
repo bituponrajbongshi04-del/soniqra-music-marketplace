@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CheckCircle2, FileCheck2, Headphones, ShieldCheck, Store, UploadCloud, WalletCards } from 'lucide-react'
+import { ArrowRight, BookOpen, CheckCircle2, BadgeCheck, FileCheck2, Headphones, ShieldCheck, Store, UploadCloud, WalletCards } from 'lucide-react'
 import { useState } from 'react'
 
 type Mode = 'buyer' | 'creator'
