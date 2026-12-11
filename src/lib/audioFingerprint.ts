@@ -56,7 +56,7 @@ export function createSpectralSignature(samples:Float32Array):AudioSignature{
 }
 
 export async function createSpectralSignatureFromFile(file:File):Promise<{signature:AudioSignature;duration:number}>{
-  if(file.size>180*1024*1024)throw new Error('Choose an audio file under 180 MB.')
+  if(file.size>50*1024*1024)throw new Error('Choose an audio file under 50 MB.')
   const Context=window.AudioContext||(window as typeof window&{webkitAudioContext?:typeof AudioContext}).webkitAudioContext
   if(!Context)throw new Error('Web Audio is not supported in this browser.')
   const context=new Context()
