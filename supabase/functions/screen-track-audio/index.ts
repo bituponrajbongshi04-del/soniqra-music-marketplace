@@ -338,7 +338,7 @@ Deno.serve(async (req: Request) => {
       fakeprintError = error instanceof Error ? error.message.slice(0, 220) : "Secondary model unavailable.";
       console.warn("fakeprint secondary model unavailable", fakeprintError);
     }
-    if (verdict === null) {
+    if (verdict === null && !fakeprint) {
       await admin.from("track_ai_screenings").upsert({
         track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
         status: "error", is_ai: null, error_code: "unrecognized_detector_result",
@@ -363,7 +363,7 @@ Deno.serve(async (req: Request) => {
         text: rawResult.slice(0, 1500), verdict: screeningFlagged ? "needs_human_review" : "no_strong_ai_signal",
         combined_ai_probability: combinedScore, sha256, exact_duplicate_count: duplicateCount,
         models: {
-          orphea: { ai_probability: score, verdict: verdict ? "ai_signal" : "human_signal", model: "orphea-detect-v1" },
+          orphea: { ai_probability: score, verdict: verdict === null ? "unrecognized_output" : verdict ? "ai_signal" : "human_signal", model: "orphea-detect-v1" },
           fakeprint: fakeprint ? { ai_probability: fakeprint.probability, duration_seconds: fakeprint.duration, model: fakeprint.model } : { available: false, reason: fakeprintError },
         },
         limitations: "Automated AI-origin signals are advisory, generator coverage is limited, and human review is required.",
