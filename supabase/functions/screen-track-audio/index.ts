@@ -331,7 +331,7 @@ Deno.serve(async (req: Request) => {
     if (previousFingerprint?.sha256 && previousFingerprint.sha256 !== sha256) {
       const { error: resolveOldFindingsError } = await admin.from("track_integrity_findings")
         .update({ review_status: "resolved", review_note: "The creator replaced the original audio after the previous scan." })
-        .eq("track_id", trackId).in("finding_type", ["exact_duplicate", "near_duplicate"]).eq("review_status", "open");
+        .eq("track_id", trackId).in("finding_type", ["exact_duplicate", "near_duplicate", "sample_overlap"]).eq("review_status", "open");
       if (resolveOldFindingsError) throw new Error("Could not resolve stale duplicate findings: " + resolveOldFindingsError.message);
     }
 
@@ -445,12 +445,48 @@ Deno.serve(async (req: Request) => {
       if (signatureSaveError) throw new Error("Could not save acoustic signature: " + signatureSaveError.message);
     }
 
+    let sampleOverlapCount = 0;
+    if (fakeprint?.signature?.length) {
+      const { data: referenceRows, error: referenceError } = await admin.from("sample_reference_library")
+        .select("id,title,rights_holder,fingerprint")
+        .eq("active", true)
+        .order("created_at", { ascending: false })
+        .limit(300);
+      if (referenceError) throw new Error("Could not read the sample reference index: " + referenceError.message);
+      const { data: previousSampleFindings, error: previousSampleError } = await admin.from("track_integrity_findings")
+        .select("evidence").eq("track_id", trackId).eq("finding_type", "sample_overlap");
+      if (previousSampleError) throw new Error("Could not read previous sample matches: " + previousSampleError.message);
+      const existingReferenceIds = new Set((previousSampleFindings ?? []).map(row => String((row.evidence as Record<string, unknown> | null)?.reference_id ?? "")));
+      for (const reference of referenceRows ?? []) {
+        const match = compareSpectralSignatures(fakeprint.signature, reference.fingerprint);
+        if (!match || match.score < 0.96 || existingReferenceIds.has(reference.id)) continue;
+        const { error: sampleFindingError } = await admin.from("track_integrity_findings").insert({
+          track_id: trackId, creator_id: user.id, finding_type: "sample_overlap",
+          severity: "high", confidence: Math.max(0, Math.min(1, match.score)),
+          evidence: {
+            method: "licensed_sample_reference_v1",
+            reference_id: reference.id,
+            reference_title: reference.title,
+            rights_holder: reference.rights_holder,
+            similarity: match.score,
+            submitted_track_offset_seconds: match.queryOffset,
+            reference_offset_seconds: match.candidateOffset,
+            note: "A high acoustic-signature match was found against an administrator-indexed reference. A human must verify rights and context.",
+          },
+          review_status: "open",
+        });
+        if (sampleFindingError) throw new Error("Could not save the sample reference match: " + sampleFindingError.message);
+        existingReferenceIds.add(reference.id);
+      }
+    }
+
     const { data: openFindings, error: openFindingError } = await admin.from("track_integrity_findings")
       .select("finding_type").eq("track_id", trackId).eq("review_status", "open")
-      .in("finding_type", ["exact_duplicate", "near_duplicate"]);
+      .in("finding_type", ["exact_duplicate", "near_duplicate", "sample_overlap"]);
     if (openFindingError) throw new Error("Could not read open catalogue matches: " + openFindingError.message);
     const openDuplicateCount = (openFindings ?? []).filter(row => row.finding_type === "exact_duplicate").length;
     nearDuplicateCount = (openFindings ?? []).filter(row => row.finding_type === "near_duplicate").length;
+    sampleOverlapCount = (openFindings ?? []).filter(row => row.finding_type === "sample_overlap").length;
 
     if (verdict === null && (!fakeprint || fakeprint.probability === null)) {
       await admin.from("track_ai_screenings").upsert({
@@ -476,7 +512,7 @@ Deno.serve(async (req: Request) => {
       provider_request_id: null, error_code: null,
       result: {
         text: rawResult.slice(0, 1500), verdict: screeningFlagged ? "needs_human_review" : "no_strong_ai_signal",
-        combined_ai_probability: combinedScore, sha256, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount,
+        combined_ai_probability: combinedScore, sha256, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount, sample_overlap_count: sampleOverlapCount,
         models: {
           orphea: { ai_probability: score, verdict: verdict === null ? (orpheaError ? "unavailable" : "unrecognized_output") : verdict ? "ai_signal" : "human_signal", model: "orphea-detect-v1", error: orpheaError },
           fakeprint: fakeprint?.probability !== null && fakeprint ? { ai_probability: fakeprint.probability, duration_seconds: fakeprint.duration, model: fakeprint.model } : { available: false, reason: fakeprint?.modelError || fakeprintError || "model unavailable", duration_seconds: fakeprint?.duration },
