@@ -396,3 +396,199 @@
 :root[data-theme="light"] .creator-toolkit .release-progress b {background:linear-gradient(90deg,#a8d85c,#6d9e25)}
 .creator-toolkit .toolkit-card {animation:soniqra-enter .48s var(--motion-ease) both}
 @media(prefers-reduced-motion:reduce){.creator-toolkit .toolkit-card,.creator-toolkit .tempo-tap{animation:none!important;transition:none!important}}
+
+
+/* Dashboard + workspace stability pass: one clean entrance, no stacked flashes. */
+.app-shell .main-area > :is(.hero-panel,.stats-strip,.market-section,.creator-page,.collab-page,.storefront-page,.adminops-page,.challenge-page,.notifications-page,.agreement-workspace,.public-profile-page) {
+  animation: soniqra-screen-enter .34s cubic-bezier(.2,.75,.25,1) both !important;
+}
+@keyframes soniqra-screen-enter {
+  from { opacity: 0; transform: translate3d(0,8px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+/* Dashboard previously received page, heading and metric entrance animations together.
+   Keep only the page transition to prevent the second flash/flicker. */
+.app-shell .main-area > .creator-page :is(.creator-heading-row,.creator-metrics>div) {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
+.app-shell .main-area > .creator-page .creator-track-row {
+  animation: none !important;
+  opacity: 1;
+  transform: none;
+}
+.app-shell,.app-shell .main-area,.app-shell .main-area > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.app-shell .main-area {
+  overflow-x: clip;
+}
+.app-shell .main-area :is(.creator-page,.collab-page,.storefront-page,.adminops-page,.challenge-page,.notifications-page,.rights-center,.rights-center-page,.growth-page,.public-profile-page) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 1180px;
+  margin-inline: auto;
+}
+.app-shell .main-area :where(h1,h2,h3,h4,p,span,small,strong,label,a,button,code,td,th) {
+  overflow-wrap: anywhere;
+}
+.app-shell .main-area :is(input,select,textarea,button) {
+  min-width: 0;
+  max-width: 100%;
+}
+.creator-page :is(.creator-heading-row,.creator-form-heading,.creator-list-heading,.creator-profile-bar,.creator-plan-card,.creator-form-actions) {
+  min-width: 0;
+  max-width: 100%;
+}
+.creator-page .creator-metrics {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.creator-page :is(.creator-upload-form,.creator-profile-form,.creator-catalogue-insights,.creator-sales,.creator-track-row,.creator-plan-card) {
+  min-width: 0;
+  max-width: 100%;
+}
+.creator-page :is(.creator-form-grid,.creator-file-grid,.license-options,.creator-insights-grid,.creator-release-tools) {
+  min-width: 0;
+}
+.creator-page :is(.creator-form-grid>*,.creator-file-grid>*,.license-options>*,.creator-insights-grid>*) {
+  min-width: 0;
+  max-width: 100%;
+}
+.creator-page :is(.creator-form-grid input,.creator-form-grid textarea,.creator-form-grid select,.creator-file-grid label,.license-options input) {
+  width: 100%;
+  max-width: 100%;
+}
+.creator-page .creator-track-copy,
+.creator-page .creator-track-copy :is(strong,span),
+.creator-page .creator-profile-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.creator-page .creator-release-card-tools {
+  min-width: 0;
+  max-width: 100%;
+}
+@media(max-width:900px) {
+  .creator-page .creator-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:640px) {
+  .app-shell .main-area { padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+  .creator-page { padding:22px 0 42px !important; }
+  .creator-page .creator-heading-row { align-items:stretch; gap:14px; }
+  .creator-page .creator-heading-row>.primary-btn { width:100%; justify-content:center; }
+  .creator-page .creator-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .creator-page .creator-metrics>div { min-width:0; padding:13px 11px; }
+  .creator-page .creator-metrics strong { font-size:clamp(20px,6vw,26px); overflow-wrap:anywhere; }
+  .creator-page :is(.creator-upload-form,.creator-profile-form) { padding:14px 11px; }
+  .creator-page .creator-form-grid { grid-template-columns:minmax(0,1fr); }
+  .creator-page .creator-file-grid { grid-template-columns:minmax(0,1fr); }
+  .creator-page .license-options { grid-template-columns:minmax(0,1fr); }
+  .creator-page .creator-form-actions { align-items:stretch; }
+  .creator-page .creator-form-actions>.primary-btn { width:100%; }
+  .creator-page .creator-track-row { grid-template-columns:56px minmax(0,1fr); }
+  .creator-page .creator-release-card-tools { grid-column:2; grid-row:1; justify-self:end; }
+  .creator-page .creator-release-status-note,
+  .creator-page .creator-ai-screening-note,
+  .creator-page .creator-release-actions,
+  .creator-page .creator-ai-screening-action,
+  .creator-page .creator-history-panel,
+  .creator-page .creator-integrity-note { grid-column:1/-1; }
+  .creator-page .creator-release-actions { flex-wrap:wrap; }
+  .creator-page .creator-release-actions button { flex:1 1 110px; }
+}
+@media(max-width:380px) {
+  .creator-page .creator-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .creator-page .creator-metrics>div { padding:11px 9px; }
+  .creator-page .creator-track-row { grid-template-columns:48px minmax(0,1fr); gap:8px; padding:10px; }
+  .creator-page .creator-track-icon { width:48px; height:48px; }
+  .creator-page .creator-release-card-tools { gap:4px; }
+}
+@media(prefers-reduced-motion:reduce), (max-width:760px) and (prefers-reduced-motion:reduce) {
+  .app-shell .main-area > :is(.hero-panel,.stats-strip,.market-section,.creator-page,.collab-page,.storefront-page,.adminops-page,.challenge-page,.notifications-page,.agreement-workspace,.public-profile-page) {
+    animation:none !important;
+  }
+}
+:root[data-motion="off"] .app-shell .main-area > * {
+  animation:none !important;
+  transition:none !important;
+}
+
+
+/* Viewport correction: the sidebar is fixed-position, so the content column must
+   fill the remaining layout width (not subtract the sidebar width a second time). */
+.app-shell > .main-area {
+  width: auto !important;
+  min-width: 0;
+  max-width: none;
+  margin-left: 250px;
+  margin-right: 0;
+}
+@media(max-width:1150px) and (min-width:1025px) {
+  .app-shell > .main-area { width:auto !important; margin-left:225px; padding-inline:25px; }
+}
+@media(max-width:1024px) {
+  .app-shell > .main-area { width:100% !important; margin-left:0; margin-right:0; }
+}
+
+/* Premium route transition: a single, deliberate reveal for the whole screen.
+   The key on the stage replays this only when the selected page changes. */
+.route-transition-stage {
+  position:relative;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  transform-origin:50% 0;
+  animation: soniqra-route-reveal .46s cubic-bezier(.19,1,.22,1) both;
+  will-change: opacity, transform, filter;
+}
+.route-transition-stage::before {
+  content:"";
+  position:absolute;
+  z-index:4;
+  top:0;
+  left:0;
+  width:100%;
+  height:1px;
+  pointer-events:none;
+  transform:scaleX(0);
+  transform-origin:left center;
+  background:linear-gradient(90deg,transparent,#a991ff 22%,#74c9e8 65%,transparent);
+  box-shadow:0 0 14px #9b7cff66;
+  animation:soniqra-route-line .52s cubic-bezier(.22,.8,.25,1) both;
+}
+@keyframes soniqra-route-reveal {
+  0% { opacity:0; transform:translate3d(0,13px,0) scale(.992); filter:blur(5px); }
+  55% { opacity:1; filter:blur(0); }
+  100% { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0); }
+}
+@keyframes soniqra-route-line {
+  0% { transform:scaleX(0); opacity:0; }
+  18% { opacity:.9; }
+  100% { transform:scaleX(1); opacity:0; }
+}
+.route-transition-stage > * { min-width:0; max-width:100%; }
+.route-transition-stage .creator-page {
+  width:100%;
+  max-width:1180px;
+  margin-inline:auto;
+}
+.route-transition-stage .creator-page :is(p,label,small,.status-pill,.creator-release-status-note,.creator-ai-screening-note,.creator-integrity-note) {
+  line-height:1.55;
+}
+.route-transition-stage .creator-page :is(.creator-form-grid label,.creator-file-grid label,.license-option) {
+  font-size:12px;
+}
+.route-transition-stage .creator-page :is(.creator-track-copy>span,.creator-release-status-note,.creator-ai-screening-note,.creator-integrity-note) {
+  font-size:11px;
+}
+.route-transition-stage .creator-page .creator-list-heading p,
+.route-transition-stage .creator-page .creator-form-heading p,
+.route-transition-stage .creator-page .creator-profile-info>span {
+  font-size:12px;
+}
+@media(prefers-reduced-motion:reduce) {
+  .route-transition-stage,.route-transition-stage::before { animation:none !important; }
+}
