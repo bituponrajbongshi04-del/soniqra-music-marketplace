@@ -282,6 +282,7 @@ Deno.serve(async (req: Request) => {
   const isStaff = actorProfile?.role === "admin" || actorProfile?.role === "moderator";
 
   let trackId = "";
+  let creatorIdForError: string | null = null;
   try {
     const body = await req.json();
     trackId = typeof body.track_id === "string" ? body.track_id : "";
@@ -291,6 +292,7 @@ Deno.serve(async (req: Request) => {
     const { data: track, error: trackError } = await admin.from("tracks")
       .select("id,creator_id,original_path,status").eq("id", trackId).maybeSingle();
     if (trackError || !track) return json({ error: "Release not found" }, 404);
+    creatorIdForError = track.creator_id;
     const staffRescan = isStaff && forceRescan;
     if (track.creator_id !== user.id && !staffRescan) return json({ error: "You do not own this release" }, 403);
     if (!["draft", "rejected"].includes(track.status) && !staffRescan) return json({ error: "Only your private draft or rejected release can be screened" }, 409);
@@ -538,7 +540,7 @@ Deno.serve(async (req: Request) => {
       ? { status: "flagged", is_ai: true, ai_score: combinedScore, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount, sample_overlap_count: sampleOverlapCount,
           detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
           message: "One or more open-source AI-origin checks raised a signal. Your release is routed to a human moderator; this is not proof of AI authorship." }
-      : { status: "clear", is_ai: false, ai_score: combinedScore, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount,
+      : { status: "clear", is_ai: false, ai_score: combinedScore, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount, sample_overlap_count: sampleOverlapCount,
           detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
           message: verdict === null
             ? "Only the secondary fakeprint model completed and it did not raise a strong signal. This is advisory, not proof."
@@ -547,9 +549,9 @@ Deno.serve(async (req: Request) => {
               : "Orphea completed the primary check; the second model was unavailable. You can submit for review, but the result is advisory." });
   } catch (error) {
     console.error("screen-track-audio failed", error);
-    if (trackId) {
+    if (trackId && creatorIdForError) {
       await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: track.creator_id, detector: "orphea_plus_fakeprint_open_source",
+        track_id: trackId, creator_id: creatorIdForError, detector: "orphea_plus_fakeprint_open_source",
         status: "error", is_ai: null, error_code: "detector_request_failed",
         result: { message: error instanceof Error ? error.message.slice(0, 300) : "Unknown error" },
         updated_at: new Date().toISOString(),
