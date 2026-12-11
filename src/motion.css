@@ -276,3 +276,123 @@
   .app-shell .main-area > :is(.hero-panel,.stats-strip,.market-section,.creator-page,.collab-page,.storefront-page,.adminops-page,.challenge-page,.notifications-page,.agreement-workspace,.public-profile-page) {animation:none!important}
   .app-shell :is(button,a,[role="button"]):active {transform:none}
 }
+
+
+/* Creator Toolkit — bring every utility into the Soniqra lime/glass system */
+:root:not([data-theme="light"]) .creator-toolkit {
+  color:#edf4e8;
+  --toolkit-accent:#c7ff4a;
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-eyebrow,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-kicker,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-heading h1 em,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-card-title>svg {color:#c7ff4a}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-progress,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-card,
+:root:not([data-theme="light"]) .creator-toolkit .split-person {
+  border-color:rgba(199,255,74,.15);
+  background:linear-gradient(145deg,rgba(20,31,23,.94),rgba(11,17,13,.96));
+  box-shadow:0 18px 48px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035);
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-progress>div,
+:root:not([data-theme="light"]) .creator-toolkit .release-progress>i {background:rgba(199,255,74,.13)}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-progress i,
+:root:not([data-theme="light"]) .creator-toolkit .release-progress b {background:linear-gradient(90deg,#c7ff4a,#8fcf35)}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-tabs button.active {
+  border-color:rgba(199,255,74,.48);
+  background:rgba(199,255,74,.12);
+  color:#e6ffb4;
+  box-shadow:0 0 24px rgba(199,255,74,.07);
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-tabs button:hover,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-secondary:hover {
+  border-color:rgba(199,255,74,.42);
+  color:#e6ffb4;
+  background:rgba(199,255,74,.08);
+}
+:root:not([data-theme="light"]) .creator-toolkit .tempo-tap {
+  border-color:rgba(225,255,166,.55);
+  background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.24),transparent 72%),linear-gradient(135deg,#d9ff86,#8fc936);
+  box-shadow:0 14px 38px rgba(153,213,61,.2),inset 0 1px rgba(255,255,255,.42);
+  color:#10180b;
+  transition:transform .2s ease,filter .2s ease,box-shadow .2s ease;
+}
+:root:not([data-theme="light"]) .creator-toolkit .tempo-tap:hover {filter:brightness(1.06);box-shadow:0 18px 44px rgba(153,213,61,.27)}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-primary {
+  border-color:rgba(225,255,166,.5);
+  background:linear-gradient(135deg,#d9ff86,#8fc936);
+  color:#10180b;
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-field input {
+  border-color:rgba(199,255,74,.16);
+  background:rgba(5,11,7,.72);
+  color:#f0f6e9;
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-field input:focus {
+  border-color:rgba(199,255,74,.58);
+  box-shadow:0 0 0 3px rgba(199,255,74,.08);
+}
+:root:not([data-theme="light"]) .creator-toolkit .split-total.valid strong,
+:root:not([data-theme="light"]) .creator-toolkit .release-checks label svg {color:#c7ff4a}
+:root:not([data-theme="light"]) .creator-toolkit .metadata-output {
+  border-color:rgba(199,255,74,.13);
+  background:rgba(5,11,7,.68);
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-feedback {
+  border-color:rgba(199,255,74,.22);
+  background:rgba(199,255,74,.07);
+  color:#e0f8b0;
+}
+:root[data-theme="light"] .creator-toolkit {color:#202a21}
+:root[data-theme="light"] .creator-toolkit .toolkit-eyebrow,
+:root[data-theme="light"] .creator-toolkit .toolkit-kicker,
+:root[data-theme="light"] .creator-toolkit .toolkit-heading h1 em,
+:root[data-theme="light"] .creator-toolkit .toolkit-card-title>svg {color:#5d8b18}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress,
+:root[data-theme="light"] .creator-toolkit .toolkit-card,
+:root[data-theme="light"] .creator-toolkit .split-person,
+:root[data-theme="light"] .creator-toolkit .metadata-output {
+  background:#fff;
+  border-color:#dfe8d4;
+  color:#202a21;
+  box-shadow:0 10px 28px rgba(29,55,20,.06);
+}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress span,
+:root[data-theme="light"] .creator-toolkit .toolkit-card-title p,
+:root[data-theme="light"] .creator-toolkit .toolkit-heading p,
+:root[data-theme="light"] .creator-toolkit .toolkit-field,
+:root[data-theme="light"] .creator-toolkit .toolkit-footnote,
+:root[data-theme="light"] .creator-toolkit .toolkit-disclaimer {color:#66705f}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress strong,
+:root[data-theme="light"] .creator-toolkit .toolkit-card-title h2,
+:root[data-theme="light"] .creator-toolkit .tempo-readout strong,
+:root[data-theme="light"] .creator-toolkit .split-person strong {color:#202a21}
+:root[data-theme="light"] .creator-toolkit .toolkit-tabs button {
+  background:#f7f9f4;
+  border-color:#dfe8d4;
+  color:#596451;
+}
+:root[data-theme="light"] .creator-toolkit .toolkit-tabs button.active {
+  background:#eef7df;
+  border-color:#a8cc72;
+  color:#426b13;
+}
+:root[data-theme="light"] .creator-toolkit .toolkit-field input {
+  background:#fff;
+  border-color:#d7dfd0;
+  color:#202a21;
+}
+:root[data-theme="light"] .creator-toolkit .tempo-tap,
+:root[data-theme="light"] .creator-toolkit .toolkit-primary {
+  background:linear-gradient(135deg,#d9ff86,#8fc936);
+  border-color:#a9cf70;
+  color:#17230d;
+}
+:root[data-theme="light"] .creator-toolkit .metadata-output pre {color:#35432d}
+:root[data-theme="light"] .creator-toolkit .release-checks label {color:#35432d;border-color:#e9eee4}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress>div,
+:root[data-theme="light"] .creator-toolkit .release-progress>i {background:#e8efdf}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress i,
+:root[data-theme="light"] .creator-toolkit .release-progress b {background:linear-gradient(90deg,#a8d85c,#6d9e25)}
+.creator-toolkit .toolkit-card {animation:soniqra-enter .48s var(--motion-ease) both}
+@media(prefers-reduced-motion:reduce){.creator-toolkit .toolkit-card,.creator-toolkit .tempo-tap{animation:none!important;transition:none!important}}
