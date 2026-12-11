@@ -776,7 +776,9 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                      ? 'An exact copy of this uploaded file was found in the SONIQRA catalogue. This is a duplicate signal, not a copyright verdict. The release is routed to human review.'
                      : (integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').some(finding => finding.finding_type === 'near_duplicate')
                        ? 'A matching audio passage was found in another SONIQRA release. This is a similarity signal, not proof of copying; a human moderator will review it.'
-                       : 'An audio-integrity signal is awaiting moderator review.'}</span>
+                       : (integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').some(finding => finding.finding_type === 'sample_overlap')
+                         ? 'A possible match was found in SONIQRA’s licensed sample reference index. A moderator will verify the reference and its rights.'
+                         : 'An audio-integrity signal is awaiting moderator review.'}</span>
                  </div>}
                  {aiScreenings[track.id] && (
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
