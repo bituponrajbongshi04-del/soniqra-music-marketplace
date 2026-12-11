@@ -23,3 +23,376 @@
 @keyframes soniqra-wave{from{transform:scaleY(.72);opacity:.68}to{transform:scaleY(1.08);opacity:1}}
 @media(prefers-reduced-motion:reduce){.hero-disc,.disc-grooves,.orbit-one,.orbit-two,.art-glow,.hero-panel:before,.discover-waveform span,.loading-orbit{animation:none!important}.track-card,.discover-track-card{transition:none!important}.track-card:hover,.discover-track-card:hover{transform:none}}
 @media(max-width:760px){.hero-panel:before{inset:-10%;opacity:.6}.discover-track-card:hover{transform:none}}
+
+
+/* STRYVA-inspired SONIQRA motion + visual system — music marketplace edition */
+:root:not([data-theme="light"]) {
+  --brand-accent:#c7ff4a;
+  --accent:#c7ff4a;
+  --purple:#c7ff4a;
+  --blue:#a6df48;
+  --line:rgba(191,255,91,.13);
+  --motion-ease:cubic-bezier(.2,.75,.25,1);
+}
+:root:not([data-theme="light"]) body {
+  background:#080d0c;
+  background-image:radial-gradient(ellipse at 12% 0%,rgba(147,205,63,.075),transparent 34%),radial-gradient(ellipse at 92% 12%,rgba(73,150,117,.07),transparent 32%);
+}
+.app-shell {
+  position:relative;
+  isolation:isolate;
+  background:radial-gradient(ellipse at 80% -8%,rgba(182,255,73,.055),transparent 32%),linear-gradient(145deg,#080d0c,#0a1110 58%,#080d0c);
+}
+.app-shell:before {
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.18;
+  background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px);
+  background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 78%);
+}
+:root:not([data-theme="light"]) .sidebar {
+  background:rgba(8,14,13,.88);
+  border-right-color:rgba(194,255,91,.12);
+  backdrop-filter:blur(24px) saturate(145%);
+}
+:root:not([data-theme="light"]) .topbar {
+  background:rgba(8,13,12,.72);
+  border-bottom-color:rgba(194,255,91,.11);
+  backdrop-filter:blur(22px);
+}
+:root:not([data-theme="light"]) .brand-mark,
+:root:not([data-theme="light"]) .primary-btn {
+  background:linear-gradient(125deg,#d7ff70,#8dc934 62%,#b8f35a);
+  color:#10170b;
+  box-shadow:0 8px 28px rgba(177,245,71,.18),inset 0 1px rgba(255,255,255,.42);
+}
+:root:not([data-theme="light"]) .nav-link.active {
+  color:#eaffc5;
+  background:linear-gradient(100deg,rgba(185,246,77,.15),rgba(185,246,77,.035));
+  box-shadow:inset 2px 0 #c7ff4a,0 7px 24px rgba(154,224,57,.055);
+}
+:root:not([data-theme="light"]) .nav-link.active svg,
+:root:not([data-theme="light"]) .hero-panel .eyebrow,
+:root:not([data-theme="light"]) .hero-copy h1 em {color:#c7ff4a}
+:root:not([data-theme="light"]) .hero-panel {
+  border-color:rgba(196,255,87,.24);
+  background:radial-gradient(ellipse at 78% 48%,rgba(166,220,65,.22),transparent 38%),linear-gradient(112deg,#111d18,#111a17 55%,#172219);
+  box-shadow:0 22px 75px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.045);
+}
+:root:not([data-theme="light"]) .hero-panel:after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(115deg,transparent 22%,rgba(213,255,153,.055) 48%,transparent 72%);
+  transform:translateX(-120%);animation:soniqra-sheen 11s ease-in-out infinite;
+}
+:root:not([data-theme="light"]) .track-card,
+:root:not([data-theme="light"]) .discover-track-card,
+:root:not([data-theme="light"]) .creator-insight-panel,
+:root:not([data-theme="light"]) .panel,
+:root:not([data-theme="light"]) .stats-strip {
+  border-color:rgba(197,255,100,.12);
+  box-shadow:0 12px 36px rgba(0,0,0,.12),inset 0 1px rgba(255,255,255,.025);
+}
+.track-card,.discover-track-card,.quick-card,.creator-track-row,.notification-card,
+.matchmaking-card,.collab-project-card,.integration-card,.panel,.creator-insight-panel,
+.primary-btn,.secondary-btn,.nav-link,.icon-button,.genre-pill,.filter-button {
+  transition:transform .32s var(--motion-ease),border-color .32s var(--motion-ease),background .32s var(--motion-ease),box-shadow .32s var(--motion-ease),color .22s ease;
+}
+:root:not([data-theme="light"]) .track-card:hover,
+:root:not([data-theme="light"]) .discover-track-card:hover,
+:root:not([data-theme="light"]) .quick-card:hover,
+:root:not([data-theme="light"]) .creator-track-row:hover,
+:root:not([data-theme="light"]) .matchmaking-card:hover {
+  transform:translateY(-5px);
+  border-color:rgba(199,255,74,.42);
+  box-shadow:0 18px 42px rgba(0,0,0,.28),0 0 26px rgba(174,238,66,.07);
+}
+:root:not([data-theme="light"]) .primary-btn:hover {
+  transform:translateY(-2px);
+  filter:brightness(1.07);
+  box-shadow:0 12px 32px rgba(181,242,79,.24);
+}
+:root:not([data-theme="light"]) .secondary-btn:hover,
+:root:not([data-theme="light"]) .icon-button:hover,
+:root:not([data-theme="light"]) .filter-button:hover {
+  border-color:rgba(199,255,74,.42);
+  color:#eaffc7;
+  background:rgba(189,245,75,.08);
+}
+:root:not([data-theme="light"]) :is(input,textarea,select):focus-visible {
+  outline:2px solid rgba(199,255,74,.62);
+  outline-offset:2px;
+  box-shadow:0 0 0 4px rgba(199,255,74,.08);
+}
+:root:not([data-theme="light"]) .creator-page .creator-metrics>div,
+:root:not([data-theme="light"]) .creator-profile-bar,
+:root:not([data-theme="light"]) .creator-plan-card,
+:root:not([data-theme="light"]) .creator-upload-form,
+:root:not([data-theme="light"]) .creator-profile-form {
+  border-color:rgba(199,255,74,.14);
+  background-image:linear-gradient(135deg,rgba(194,255,83,.045),transparent 58%);
+}
+:root:not([data-theme="light"]) .discover-waveform span,
+:root:not([data-theme="light"]) .storefront-track-waveform span {
+  background:linear-gradient(180deg,#e2ff9d,#9fd83c);
+  box-shadow:0 0 7px rgba(193,255,94,.2);
+}
+:root:not([data-theme="light"]) .discover-waveform.is-playing span,
+:root:not([data-theme="light"]) .storefront-track-waveform.is-playing span {
+  animation:soniqra-spectrum .72s ease-in-out infinite alternate;
+}
+:root:not([data-theme="light"]) .discover-waveform span:nth-child(3n),
+:root:not([data-theme="light"]) .storefront-track-waveform span:nth-child(3n){animation-delay:-.28s}
+:root:not([data-theme="light"]) .discover-waveform span:nth-child(4n),
+:root:not([data-theme="light"]) .storefront-track-waveform span:nth-child(4n){animation-delay:-.48s}
+.app-shell :is(.hero-panel,.creator-catalogue-insights,.growth-hero,.challenge-hero,.matchmaking-section) {
+  isolation:isolate;
+}
+.app-shell :is(.hero-panel,.creator-catalogue-insights,.growth-hero,.challenge-hero,.matchmaking-section):hover {
+  border-color:rgba(199,255,74,.2);
+}
+:root:not([data-theme="light"]) .brand {filter:drop-shadow(0 0 15px rgba(196,255,85,.09))}
+:root:not([data-theme="light"]) .status-pill,
+:root:not([data-theme="light"]) .connected-pill,
+:root:not([data-theme="light"]) .storefront-state {letter-spacing:.07em}
+.app-shell :is(.section-heading,.page-heading,.creator-heading-row,.notifications-heading,.challenge-toolbar,.growth-heading) {
+  animation:soniqra-enter .55s var(--motion-ease) both;
+}
+.app-shell :is(.track-card,.discover-track-card,.quick-card,.creator-metrics>div,.integration-card,.matchmaking-card) {
+  animation:soniqra-card-in .65s var(--motion-ease) both;
+}
+.app-shell :is(.track-card,.discover-track-card,.quick-card,.creator-metrics>div,.integration-card,.matchmaking-card):nth-child(2n){animation-delay:55ms}
+.app-shell :is(.track-card,.discover-track-card,.quick-card,.creator-metrics>div,.integration-card,.matchmaking-card):nth-child(3n){animation-delay:100ms}
+@keyframes soniqra-enter {from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes soniqra-card-in {from{opacity:.45;transform:translateY(10px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes soniqra-spectrum {from{transform:scaleY(.45);opacity:.58}to{transform:scaleY(1.12);opacity:1}}
+@keyframes soniqra-sheen {0%,65%,100%{transform:translateX(-120%)}82%{transform:translateX(120%)}}
+@media(hover:none){.track-card:hover,.discover-track-card:hover,.quick-card:hover,.creator-track-row:hover{transform:none}}
+@media(max-width:760px){
+  .app-shell:before{background-size:34px 34px;opacity:.1}
+  :root:not([data-theme="light"]) .sidebar{backdrop-filter:blur(20px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell :is(.section-heading,.page-heading,.creator-heading-row,.notifications-heading,.challenge-toolbar,.growth-heading,.track-card,.discover-track-card,.quick-card,.creator-metrics>div,.integration-card,.matchmaking-card){animation:none!important}
+  :root:not([data-theme="light"]) .hero-panel:after{animation:none!important}
+  .track-card,.discover-track-card,.quick-card,.creator-track-row,.notification-card,.matchmaking-card,.integration-card,.panel,.primary-btn,.secondary-btn{transition:none!important}
+}
+
+
+/* Production polish across every Soniqra workspace */
+:root:not([data-theme="light"]) {
+  --soniqra-lime:#c7ff4a;
+  --soniqra-lime-soft:rgba(199,255,74,.12);
+  --soniqra-glass:rgba(15,22,19,.78);
+}
+:root:not([data-theme="light"]) .main-area {color:#edf2e9}
+:root:not([data-theme="light"]) .main-area .eyebrow,
+:root:not([data-theme="light"]) .main-area [class*="eyebrow"] {color:#b9e96c}
+:root:not([data-theme="light"]) .main-area :is(h1,h2,h3) em {color:var(--soniqra-lime)}
+:root:not([data-theme="light"]) .main-area :is(.adminops-hero,.challenge-hero,.storefront-directory-hero,.collab-hero,.growth-hero,.public-profile-hero,.creator-catalogue-insights) {
+  border-color:rgba(199,255,74,.2);
+  background-image:radial-gradient(ellipse at 86% 15%,rgba(174,235,70,.16),transparent 42%),linear-gradient(125deg,#142019,#101713 68%,#121b14);
+  box-shadow:0 22px 60px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.04);
+}
+:root:not([data-theme="light"]) .main-area :is(.adminops-hero-bottom svg,.challenge-hero-foot svg,.collab-hero-actions svg,.agreement-form-title svg,.storefront-directory-hero svg) {color:var(--soniqra-lime)}
+:root:not([data-theme="light"]) .main-area :is(.adminops-metric,.adminops-panel,.adminops-control-row,.adminops-announcement-form,.moderation-card,.moderation-ai-panel,.moderation-detail-panel,.challenge-card,.challenge-create,.growth-card,.growth-panel,.agreement-card,.agreement-create,.agreement-empty,.creator-directory-card,.storefront-track-row,.public-profile-hero,.profile-stat-card,.profile-track-card,.notification-card,.rights-timeline-item,.collab-project-card,.collab-inbox) {
+  border-color:rgba(199,255,74,.12);
+  background-color:rgba(16,23,19,.88);
+  box-shadow:0 12px 34px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.025);
+}
+:root:not([data-theme="light"]) .main-area :is(.adminops-metric,.adminops-panel,.moderation-card,.challenge-card,.growth-card,.agreement-card,.creator-directory-card,.storefront-track-row,.profile-track-card,.notification-card,.collab-project-card):hover {
+  border-color:rgba(199,255,74,.35);
+  box-shadow:0 16px 38px rgba(0,0,0,.25),0 0 24px rgba(199,255,74,.055);
+  transform:translateY(-2px);
+}
+:root:not([data-theme="light"]) .main-area :is(.adminops-metric svg,.adminops-panel svg,.challenge-card svg,.growth-card svg,.agreement-card svg,.profile-stat-card svg,.notification-icon svg) {color:#c7ff4a}
+:root:not([data-theme="light"]) .main-area :is(.adminops-page,.challenge-page,.storefront-page,.collab-page,.creator-page,.notifications-page,.rights-center,.public-profile-page) :is(button:not(.primary-btn),a) {transition:color .22s ease,border-color .25s ease,background .25s ease,transform .25s var(--motion-ease)}
+:root:not([data-theme="light"]) .main-area :is(.adminops-page,.challenge-page,.storefront-page,.collab-page,.creator-page,.notifications-page,.rights-center,.public-profile-page) :is(input,textarea,select) {
+  background:rgba(6,12,9,.78);
+  border-color:rgba(199,255,74,.16);
+  color:#eef5e8;
+  border-radius:9px;
+}
+:root:not([data-theme="light"]) .main-area :is(input,textarea,select)::placeholder {color:#788274}
+:root:not([data-theme="light"]) .main-area :is(input,textarea,select):focus {
+  border-color:rgba(199,255,74,.58);
+  box-shadow:0 0 0 3px rgba(199,255,74,.075);
+  outline:none;
+}
+:root:not([data-theme="light"]) .main-area :is(.outline-small,.text-link,.profile-back,.creator-name-link,.adminops-heading button,.notifications-actions button,.collab-count) {color:#d6f69a}
+:root:not([data-theme="light"]) .main-area :is(.outline-small,.collab-count,.application-status,.agreement-state,.status-pill) {border-color:rgba(199,255,74,.2)}
+:root:not([data-theme="light"]) .main-area :is(.status-published,.application-accepted,.agreement-state.approved) {color:#d7ff9b;background:rgba(151,211,62,.12);border-color:rgba(199,255,74,.24)}
+:root:not([data-theme="light"]) .main-area :is(.moderation-actions button,.adminops-actions button,.review-accept,.review-decline) {border-radius:8px}
+:root:not([data-theme="light"]) .main-area :is(.adminops-table,.adminops-table-wrap,.moderation-table-wrap) {border-color:rgba(199,255,74,.12)}
+:root:not([data-theme="light"]) .main-area :is(table th,.adminops-table th) {color:#d4f39b;background:rgba(199,255,74,.045)}
+:root:not([data-theme="light"]) .main-area :is(table td,table th) {border-color:rgba(199,255,74,.1)}
+:root:not([data-theme="light"]) .main-area :is(.agreement-secure,.creator-notice,.adminops-status,.status-active) {border-color:rgba(199,255,74,.2);background:rgba(199,255,74,.07);color:#d9f7a5}
+:root:not([data-theme="light"]) .soniqra-now-playing {
+  border-color:rgba(199,255,74,.32);
+  background:linear-gradient(110deg,rgba(20,31,22,.97),rgba(8,15,11,.98));
+  box-shadow:0 16px 50px rgba(0,0,0,.58),0 0 28px rgba(199,255,74,.055),inset 0 1px rgba(255,255,255,.06);
+}
+:root:not([data-theme="light"]) .soniqra-now-play {background:linear-gradient(135deg,#d8ff80,#91c936);color:#0d1608;box-shadow:0 0 20px rgba(199,255,74,.2)}
+:root:not([data-theme="light"]) .soniqra-wave-bar.is-played {background:#c7ff4a}
+:root:not([data-theme="light"]) .soniqra-now-close:hover {color:#d8ff8b}
+:root:not([data-theme="light"]) .footer a:hover,:root:not([data-theme="light"]) .footer button:hover {color:#d6ff8b}
+:root:not([data-theme="light"]) .platform-announcement {border-color:rgba(199,255,74,.22);background:rgba(18,28,18,.94);backdrop-filter:blur(18px)}
+:root:not([data-theme="light"]) .page-loading {color:#d8e7c5}
+:root:not([data-theme="light"]) .loading-orbit {border-color:rgba(199,255,74,.2);border-top-color:#c7ff4a}
+.app-shell .main-area > .hero-panel,
+.app-shell .main-area > .stats-strip,
+.app-shell .main-area > .market-section,
+.app-shell .main-area > .creator-page,
+.app-shell .main-area > .collab-page,
+.app-shell .main-area > .storefront-page,
+.app-shell .main-area > .adminops-page,
+.app-shell .main-area > .challenge-page,
+.app-shell .main-area > .notifications-page,
+.app-shell .main-area > .agreement-workspace,
+.app-shell .main-area > .public-profile-page {
+  animation:soniqra-view-enter .48s var(--motion-ease) both;
+}
+@keyframes soniqra-view-enter {from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.app-shell :is(button,a,[role="button"]):focus-visible {outline:2px solid rgba(199,255,74,.72);outline-offset:3px}
+.app-shell :is(button,a,[role="button"]):active {transform:scale(.985)}
+:root:not([data-theme="light"]) .main-area .track-cover:after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(135deg,rgba(199,255,74,.12),transparent 42%,rgba(5,10,7,.2));
+  opacity:.6;transition:opacity .3s ease;
+}
+:root:not([data-theme="light"]) .track-card:hover .track-cover:after {opacity:1}
+:root:not([data-theme="light"]) .discover-cover-placeholder {background:radial-gradient(circle at 50% 40%,rgba(199,255,74,.2),transparent 58%),linear-gradient(135deg,#152219,#0c120e);color:#d8ff9a}
+:root:not([data-theme="light"]) .track-tag {border-color:rgba(199,255,74,.24);color:#e0ffad}
+@media(max-width:1024px) {
+  .soniqra-now-playing {left:14px;right:14px;bottom:10px}
+}
+@media(max-width:760px) {
+  :root:not([data-theme="light"]) .main-area :is(.adminops-hero,.challenge-hero,.storefront-directory-hero,.collab-hero) {padding:25px 19px}
+  .app-shell .main-area > :is(.creator-page,.collab-page,.storefront-page,.adminops-page,.challenge-page,.notifications-page,.agreement-workspace,.public-profile-page) {animation-duration:.36s}
+  .soniqra-now-playing {grid-template-columns:minmax(0,1fr) 28px;gap:8px;padding:9px 10px}
+  .soniqra-now-controls {grid-column:1/-1;grid-row:2;gap:7px}
+  .soniqra-now-volume {display:none}
+  .soniqra-now-track img {width:34px;height:34px}
+  .soniqra-now-track strong {font-size:10px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .app-shell .main-area > :is(.hero-panel,.stats-strip,.market-section,.creator-page,.collab-page,.storefront-page,.adminops-page,.challenge-page,.notifications-page,.agreement-workspace,.public-profile-page) {animation:none!important}
+  .app-shell :is(button,a,[role="button"]):active {transform:none}
+}
+
+
+/* Creator Toolkit — bring every utility into the Soniqra lime/glass system */
+:root:not([data-theme="light"]) .creator-toolkit {
+  color:#edf4e8;
+  --toolkit-accent:#c7ff4a;
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-eyebrow,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-kicker,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-heading h1 em,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-card-title>svg {color:#c7ff4a}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-progress,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-card,
+:root:not([data-theme="light"]) .creator-toolkit .split-person {
+  border-color:rgba(199,255,74,.15);
+  background:linear-gradient(145deg,rgba(20,31,23,.94),rgba(11,17,13,.96));
+  box-shadow:0 18px 48px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035);
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-progress>div,
+:root:not([data-theme="light"]) .creator-toolkit .release-progress>i {background:rgba(199,255,74,.13)}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-progress i,
+:root:not([data-theme="light"]) .creator-toolkit .release-progress b {background:linear-gradient(90deg,#c7ff4a,#8fcf35)}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-tabs button.active {
+  border-color:rgba(199,255,74,.48);
+  background:rgba(199,255,74,.12);
+  color:#e6ffb4;
+  box-shadow:0 0 24px rgba(199,255,74,.07);
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-tabs button:hover,
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-secondary:hover {
+  border-color:rgba(199,255,74,.42);
+  color:#e6ffb4;
+  background:rgba(199,255,74,.08);
+}
+:root:not([data-theme="light"]) .creator-toolkit .tempo-tap {
+  border-color:rgba(225,255,166,.55);
+  background:radial-gradient(circle at 50% 0%,rgba(255,255,255,.24),transparent 72%),linear-gradient(135deg,#d9ff86,#8fc936);
+  box-shadow:0 14px 38px rgba(153,213,61,.2),inset 0 1px rgba(255,255,255,.42);
+  color:#10180b;
+  transition:transform .2s ease,filter .2s ease,box-shadow .2s ease;
+}
+:root:not([data-theme="light"]) .creator-toolkit .tempo-tap:hover {filter:brightness(1.06);box-shadow:0 18px 44px rgba(153,213,61,.27)}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-primary {
+  border-color:rgba(225,255,166,.5);
+  background:linear-gradient(135deg,#d9ff86,#8fc936);
+  color:#10180b;
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-field input {
+  border-color:rgba(199,255,74,.16);
+  background:rgba(5,11,7,.72);
+  color:#f0f6e9;
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-field input:focus {
+  border-color:rgba(199,255,74,.58);
+  box-shadow:0 0 0 3px rgba(199,255,74,.08);
+}
+:root:not([data-theme="light"]) .creator-toolkit .split-total.valid strong,
+:root:not([data-theme="light"]) .creator-toolkit .release-checks label svg {color:#c7ff4a}
+:root:not([data-theme="light"]) .creator-toolkit .metadata-output {
+  border-color:rgba(199,255,74,.13);
+  background:rgba(5,11,7,.68);
+}
+:root:not([data-theme="light"]) .creator-toolkit .toolkit-feedback {
+  border-color:rgba(199,255,74,.22);
+  background:rgba(199,255,74,.07);
+  color:#e0f8b0;
+}
+:root[data-theme="light"] .creator-toolkit {color:#202a21}
+:root[data-theme="light"] .creator-toolkit .toolkit-eyebrow,
+:root[data-theme="light"] .creator-toolkit .toolkit-kicker,
+:root[data-theme="light"] .creator-toolkit .toolkit-heading h1 em,
+:root[data-theme="light"] .creator-toolkit .toolkit-card-title>svg {color:#5d8b18}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress,
+:root[data-theme="light"] .creator-toolkit .toolkit-card,
+:root[data-theme="light"] .creator-toolkit .split-person,
+:root[data-theme="light"] .creator-toolkit .metadata-output {
+  background:#fff;
+  border-color:#dfe8d4;
+  color:#202a21;
+  box-shadow:0 10px 28px rgba(29,55,20,.06);
+}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress span,
+:root[data-theme="light"] .creator-toolkit .toolkit-card-title p,
+:root[data-theme="light"] .creator-toolkit .toolkit-heading p,
+:root[data-theme="light"] .creator-toolkit .toolkit-field,
+:root[data-theme="light"] .creator-toolkit .toolkit-footnote,
+:root[data-theme="light"] .creator-toolkit .toolkit-disclaimer {color:#66705f}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress strong,
+:root[data-theme="light"] .creator-toolkit .toolkit-card-title h2,
+:root[data-theme="light"] .creator-toolkit .tempo-readout strong,
+:root[data-theme="light"] .creator-toolkit .split-person strong {color:#202a21}
+:root[data-theme="light"] .creator-toolkit .toolkit-tabs button {
+  background:#f7f9f4;
+  border-color:#dfe8d4;
+  color:#596451;
+}
+:root[data-theme="light"] .creator-toolkit .toolkit-tabs button.active {
+  background:#eef7df;
+  border-color:#a8cc72;
+  color:#426b13;
+}
+:root[data-theme="light"] .creator-toolkit .toolkit-field input {
+  background:#fff;
+  border-color:#d7dfd0;
+  color:#202a21;
+}
+:root[data-theme="light"] .creator-toolkit .tempo-tap,
+:root[data-theme="light"] .creator-toolkit .toolkit-primary {
+  background:linear-gradient(135deg,#d9ff86,#8fc936);
+  border-color:#a9cf70;
+  color:#17230d;
+}
+:root[data-theme="light"] .creator-toolkit .metadata-output pre {color:#35432d}
+:root[data-theme="light"] .creator-toolkit .release-checks label {color:#35432d;border-color:#e9eee4}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress>div,
+:root[data-theme="light"] .creator-toolkit .release-progress>i {background:#e8efdf}
+:root[data-theme="light"] .creator-toolkit .toolkit-progress i,
+:root[data-theme="light"] .creator-toolkit .release-progress b {background:linear-gradient(90deg,#a8d85c,#6d9e25)}
+.creator-toolkit .toolkit-card {animation:soniqra-enter .48s var(--motion-ease) both}
+@media(prefers-reduced-motion:reduce){.creator-toolkit .toolkit-card,.creator-toolkit .tempo-tap{animation:none!important;transition:none!important}}

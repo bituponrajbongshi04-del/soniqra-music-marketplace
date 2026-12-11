@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowUpRight, AudioLines, BadgeCheck, ChartNoAxesCombined, CircleHelp, Clock3, Compass, Lightbulb, LoaderCircle, Music2, Sparkles, Target, Trophy } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import ThemedSelect from './ThemedSelect'
@@ -15,25 +15,59 @@ export default function CreatorGrowthStudio({ userId, onSignIn }: { userId: stri
   const [error, setError] = useState('')
   const [period, setPeriod] = useState<'30' | '90' | 'all'>('30')
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
+  const requestId = useRef(0)
 
   const load = useCallback(async () => {
+    const currentRequest = ++requestId.current
     const client = supabase
-    if (!client || !userId) { setLoading(false); return }
-    setLoading(true); setError('')
-    const [trackResult, saleResult, collabResult] = await Promise.all([
-      client.from('tracks').select('id,title,genre,bpm,status,created_at').eq('creator_id', userId).order('created_at', { ascending: false }).limit(200),
-      client.from('purchases').select('id,amount_cents,currency,created_at,track_licenses(tier,tracks(id,title,genre))').eq('creator_id', userId).eq('payment_status', 'paid').eq('currency', 'INR').order('created_at', { ascending: false }).limit(200),
-      client.from('collab_applications').select('id,status,created_at').eq('applicant_id', userId).order('created_at', { ascending: false }).limit(100),
-    ])
-    if (trackResult.error) setError('Your catalogue analytics could not be loaded. Please refresh.')
-    else setTracks((trackResult.data ?? []) as TrackRow[])
-    if (saleResult.error) setError('Some verified sales data could not be loaded.')
-    else setSales((saleResult.data ?? []) as unknown as SaleRow[])
-    if (!collabResult.error) setCollabs((collabResult.data ?? []) as CollabRow[])
-    setLastUpdated(new Date()); setLoading(false)
+    if (!client || !userId) {
+      setTracks([]); setSales([]); setCollabs([])
+      setError('')
+      setLastUpdated(null)
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      const [trackResult, saleResult, collabResult] = await Promise.all([
+        client.from('tracks').select('id,title,genre,bpm,status,created_at').eq('creator_id', userId).order('created_at', { ascending: false }).limit(200),
+        client.from('purchases').select('id,amount_cents,currency,created_at,track_licenses(tier,tracks(id,title,genre))').eq('creator_id', userId).eq('payment_status', 'paid').eq('currency', 'INR').order('created_at', { ascending: false }).limit(200),
+        client.from('collab_applications').select('id,status,created_at').eq('applicant_id', userId).order('created_at', { ascending: false }).limit(100),
+      ])
+      if (currentRequest !== requestId.current) return
+      const errors: string[] = []
+      if (trackResult.error) {
+        errors.push('Catalogue analytics could not be loaded.')
+        setTracks([])
+      } else setTracks((trackResult.data ?? []) as TrackRow[])
+      if (saleResult.error) {
+        errors.push('Verified sales data could not be loaded.')
+        setSales([])
+      } else setSales((saleResult.data ?? []) as unknown as SaleRow[])
+      if (collabResult.error) {
+        errors.push('Collaboration activity could not be loaded.')
+        setCollabs([])
+      } else setCollabs((collabResult.data ?? []) as CollabRow[])
+      setError(errors.join(' '))
+      setLastUpdated(new Date())
+    } catch (cause) {
+      if (currentRequest !== requestId.current) return
+      console.error('Could not load creator growth insights:', cause)
+      setTracks([])
+      setSales([])
+      setCollabs([])
+      setLastUpdated(null)
+      setError('Growth insights could not be loaded. Check your connection and try again.')
+    } finally {
+      if (currentRequest === requestId.current) setLoading(false)
+    }
   }, [userId])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    return () => { requestId.current += 1 }
+  }, [load])
 
   const since = period === 'all' ? 0 : Date.now() - Number(period) * 86400000
   const periodSales = useMemo(() => sales.filter(sale => new Date(sale.created_at).getTime() >= since), [sales, since])
@@ -65,7 +99,7 @@ export default function CreatorGrowthStudio({ userId, onSignIn }: { userId: stri
   return <section className="growth-page">
     <div className="growth-hero"><div className="eyebrow"><span className="pulse-dot"/> SONIQRA CREATOR INTELLIGENCE</div><h1>Grow with <em>clarity.</em></h1><p>Understand your real catalogue activity, verified sales and next best moves. No made-up plays, reach or earnings.</p><div className="growth-hero-foot"><span><BadgeCheck size={14}/> Verified sales only</span><span><Activity size={14}/> Live account data</span><span><Lightbulb size={14}/> Actionable insights</span></div></div>
     <div className="growth-toolbar"><div><div className="eyebrow muted-eyebrow">YOUR PERFORMANCE</div><h2>Creator overview</h2><small>{lastUpdated ? 'Updated '+lastUpdated.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : 'Account insights'}</small></div><ThemedSelect value={period} onChange={value=>setPeriod(value as '30'|'90'|'all')} options={[{value:"30",label:"Last 30 days"},{value:"90",label:"Last 90 days"},{value:"all",label:"All available time"}]}/></div>
-    {error && <div className="growth-error">{error}</div>}
+    {error && <div className="growth-error" role="alert">{error} <button type="button" className="outline-small" onClick={() => void load()}>Try again</button></div>}
     <div className="growth-metrics">
       <article><span>VERIFIED REVENUE</span><strong>{(revenue/100).toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0})}</strong><small>From paid purchases only</small></article>
       <article><span>PAID LICENSES</span><strong>{periodSales.length}</strong><small>Completed paid transactions</small></article>

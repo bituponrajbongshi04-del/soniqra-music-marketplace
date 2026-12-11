@@ -355,7 +355,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     try {
       let nextAvatarUrl = avatarUrl.trim() || null
       if (avatarFile) {
-        const extension = avatarFile.type === 'image/png' ? 'png' : 'jpg'
+        const extension = avatarFile.type === 'image/png' ? 'png' : avatarFile.type === 'image/webp' ? 'webp' : 'jpg'
         uploadedAvatarPath = user.id + '/avatar-' + crypto.randomUUID() + '.' + extension
         const { error: avatarUploadError } = await supabase.storage.from('track-covers').upload(uploadedAvatarPath, avatarFile, { contentType: avatarFile.type, upsert: false })
         if (avatarUploadError) throw new Error('Profile photo upload failed: ' + avatarUploadError.message)
