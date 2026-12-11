@@ -278,26 +278,30 @@ Deno.serve(async (req: Request) => {
   const user = authData.user;
   if (authError || !user) return json({ error: "Invalid session" }, 401);
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: actorProfile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const isStaff = actorProfile?.role === "admin" || actorProfile?.role === "moderator";
 
   let trackId = "";
   try {
     const body = await req.json();
     trackId = typeof body.track_id === "string" ? body.track_id : "";
+    const forceRescan = body.force_rescan === true;
     if (!/^[0-9a-f-]{36}$/i.test(trackId)) return json({ error: "A valid track_id is required" }, 400);
 
     const { data: track, error: trackError } = await admin.from("tracks")
       .select("id,creator_id,original_path,status").eq("id", trackId).maybeSingle();
     if (trackError || !track) return json({ error: "Release not found" }, 404);
-    if (track.creator_id !== user.id) return json({ error: "You do not own this release" }, 403);
-    if (!["draft", "rejected"].includes(track.status)) return json({ error: "Only your private draft or rejected release can be screened" }, 409);
-    if (!track.original_path || !track.original_path.startsWith(user.id + "/")) {
+    const staffRescan = isStaff && forceRescan;
+    if (track.creator_id !== user.id && !staffRescan) return json({ error: "You do not own this release" }, 403);
+    if (!["draft", "rejected"].includes(track.status) && !staffRescan) return json({ error: "Only your private draft or rejected release can be screened" }, 409);
+    if (!track.original_path || !track.original_path.startsWith(track.creator_id + "/")) {
       return json({ error: "The private original master is missing or invalid" }, 422);
     }
 
     const { data: previous } = await admin.from("track_ai_screenings").select("status")
       .eq("track_id", trackId).maybeSingle();
-    if (previous?.status === "flagged") {
-      return json({ status: "flagged", is_ai: true, message: "This release was previously flagged and remains private." });
+    if (previous?.status === "flagged" && !staffRescan) {
+      return json({ status: "flagged", is_ai: true, message: "This release was previously flagged and remains in human review." });
     }
 
     const { data: signed, error: signedError } = await admin.storage.from("track-originals")
@@ -336,7 +340,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { error: fingerprintSaveError } = await admin.from("track_audio_fingerprints").upsert({
-      track_id: trackId, creator_id: user.id, sha256, byte_size: audioBlob.size,
+      track_id: trackId, creator_id: track.creator_id, sha256, byte_size: audioBlob.size,
       spectral_signature: previousFingerprint?.sha256 === sha256 ? previousFingerprint.spectral_signature : null,
       updated_at: new Date().toISOString(),
     });
@@ -344,7 +348,7 @@ Deno.serve(async (req: Request) => {
 
     for (const match of duplicateRows ?? []) {
       const { error: findingError } = await admin.from("track_integrity_findings").upsert({
-        track_id: trackId, creator_id: user.id, finding_type: "exact_duplicate",
+        track_id: trackId, creator_id: track.creator_id, finding_type: "exact_duplicate",
         severity: "high", confidence: 1, matched_track_id: match.track_id,
         evidence: { method: "sha256_exact_file", sha256, byte_size: audioBlob.size },
         review_status: "open",
@@ -423,7 +427,7 @@ Deno.serve(async (req: Request) => {
         const match = compareSpectralSignatures(fakeprint.signature, candidate.spectral_signature);
         if (!match || match.score < 0.96) continue;
         const { error: nearFindingError } = await admin.from("track_integrity_findings").upsert({
-          track_id: trackId, creator_id: user.id, finding_type: "near_duplicate",
+          track_id: trackId, creator_id: track.creator_id, finding_type: "near_duplicate",
           severity: "high", confidence: Math.max(0, Math.min(1, match.score)),
           matched_track_id: candidate.track_id,
           evidence: {
@@ -438,7 +442,7 @@ Deno.serve(async (req: Request) => {
         if (nearFindingError) throw new Error("Could not save near-duplicate finding: " + nearFindingError.message);
       }
       const { error: signatureSaveError } = await admin.from("track_audio_fingerprints").upsert({
-        track_id: trackId, creator_id: user.id, sha256, byte_size: audioBlob.size,
+        track_id: trackId, creator_id: track.creator_id, sha256, byte_size: audioBlob.size,
         spectral_signature: fakeprint.signature,
         updated_at: new Date().toISOString(),
       });
@@ -461,7 +465,7 @@ Deno.serve(async (req: Request) => {
         const match = compareSpectralSignatures(fakeprint.signature, reference.fingerprint);
         if (!match || match.score < 0.93 || existingReferenceIds.has(reference.id)) continue;
         const { error: sampleFindingError } = await admin.from("track_integrity_findings").insert({
-          track_id: trackId, creator_id: user.id, finding_type: "sample_overlap",
+          track_id: trackId, creator_id: track.creator_id, finding_type: "sample_overlap",
           severity: "high", confidence: Math.max(0, Math.min(1, match.score)),
           evidence: {
             method: "licensed_sample_reference_v1",
@@ -491,7 +495,7 @@ Deno.serve(async (req: Request) => {
 
     if (verdict === null && (!fakeprint || fakeprint.probability === null)) {
       await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
+        track_id: trackId, creator_id: track.creator_id, detector: "orphea_plus_fakeprint_open_source",
         status: "error", is_ai: null, error_code: "all_detectors_unavailable",
         result: { raw_text: rawResult.slice(0, 1500), orphea_error: orpheaError, fakeprint_error: fakeprintError },
         updated_at: new Date().toISOString(),
@@ -507,7 +511,7 @@ Deno.serve(async (req: Request) => {
     const scoreValues = [score, fakeprint?.probability].filter((value): value is number => typeof value === "number");
     const combinedScore = scoreValues.length ? Math.max(...scoreValues) : null;
     const { error: saveError } = await admin.from("track_ai_screenings").upsert({
-      track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
+      track_id: trackId, creator_id: track.creator_id, detector: "orphea_plus_fakeprint_open_source",
       status: screeningStatus, is_ai: screeningFlagged, ai_score: combinedScore,
       detected_model: [verdict !== null ? "orphea-detect-v1" : null, fakeprint?.probability !== null && fakeprint ? "lofcz-fakeprint-v1" : null].filter(Boolean).join(" + ") || null,
       provider_request_id: null, error_code: null,
@@ -524,6 +528,12 @@ Deno.serve(async (req: Request) => {
     });
     if (saveError) throw new Error("Could not save screening result: " + saveError.message);
 
+    if (staffRescan && track.status === "published" && (screeningFlagged || openDuplicateCount > 0 || nearDuplicateCount > 0 || sampleOverlapCount > 0)) {
+      const { error: holdError } = await admin.from("tracks").update({ status: "under_review", updated_at: new Date().toISOString() })
+        .eq("id", trackId).eq("status", "published");
+      if (holdError) throw new Error("Could not move the flagged catalogue release into human review: " + holdError.message);
+    }
+
     return json(screeningFlagged
       ? { status: "flagged", is_ai: true, ai_score: combinedScore, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount, sample_overlap_count: sampleOverlapCount,
           detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
@@ -539,7 +549,7 @@ Deno.serve(async (req: Request) => {
     console.error("screen-track-audio failed", error);
     if (trackId) {
       await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
+        track_id: trackId, creator_id: track.creator_id, detector: "orphea_plus_fakeprint_open_source",
         status: "error", is_ai: null, error_code: "detector_request_failed",
         result: { message: error instanceof Error ? error.message.slice(0, 300) : "Unknown error" },
         updated_at: new Date().toISOString(),
