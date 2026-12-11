@@ -340,7 +340,7 @@ Deno.serve(async (req: Request) => {
     }
     if (verdict === null) {
       await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
+        track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
         status: "error", is_ai: null, error_code: "unrecognized_detector_result",
         result: { raw_text: rawResult.slice(0, 1500) }, updated_at: new Date().toISOString(),
       });
@@ -352,7 +352,8 @@ Deno.serve(async (req: Request) => {
     const fakeprintFlagged = fakeprint !== null && fakeprint.probability >= 0.65;
     const screeningFlagged = verdict === true || fakeprintFlagged;
     const screeningStatus = screeningFlagged ? "flagged" : "clear";
-    const combinedScore = Math.max(score ?? 0, fakeprint?.probability ?? 0);
+    const scoreValues = [score, fakeprint?.probability].filter((value): value is number => typeof value === "number");
+    const combinedScore = scoreValues.length ? Math.max(...scoreValues) : null;
     const { error: saveError } = await admin.from("track_ai_screenings").upsert({
       track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
       status: screeningStatus, is_ai: screeningFlagged, ai_score: combinedScore,
@@ -391,6 +392,6 @@ Deno.serve(async (req: Request) => {
       }).catch(() => undefined);
     }
     return json({ status: "error", error_code: "detector_request_failed",
-      message: "The free Orphea detector could not complete this scan. Your release remains private; retry later." });
+      message: "The open-source AI-origin screening could not complete. Your release remains private; retry later." });
   }
 });
