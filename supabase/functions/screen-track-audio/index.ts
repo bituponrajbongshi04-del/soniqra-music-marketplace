@@ -117,7 +117,9 @@ function fftInPlace(real: Float64Array, imag: Float64Array) {
   }
 }
 
-async function runFakeprint(audioBytes: ArrayBuffer): Promise<{ probability: number; duration: number; model: string }> {
+async function runFakeprint(audioBytes: ArrayBuffer): Promise<{
+  probability: number | null; duration: number; model: string; signature: number[][]; modelError: string | null
+}> {
   const decoded = await decodeAudio(audioBytes);
   const channels = decoded.channelData;
   const sourceRate = decoded.sampleRate;
@@ -135,14 +137,13 @@ async function runFakeprint(audioBytes: ArrayBuffer): Promise<{ probability: num
     for (const channel of channels) sample += channel[i] || 0;
     monoSource[i] = sample / channels.length;
   }
-  // Polyphase FIR resampling avoids the aliasing and spectral bias of linear interpolation.
+  // Polyphase FIR resampling avoids aliasing and spectral bias from linear interpolation.
   const resampled = sourceRate === targetRate
     ? monoSource
     : polyphaseResample(monoSource, { from: sourceRate, to: targetRate });
   const mono = resampled.subarray(0, targetLength);
 
-  // Match the published model: 16 kHz, 8192-point power spectrogram, 4096 hop,
-  // 1–8 kHz mean dB spectrum, 10-bin lower hull, [-45 dB, +5 dB] residue.
+  // Fakeprint preprocessing follows the published MIT model implementation.
   const fftSize = 8192, hop = 4096, bins = fftSize / 2 + 1;
   const frameCount = Math.floor(targetLength / hop) + 1;
   const meanDb = new Float64Array(bins);
@@ -154,6 +155,9 @@ async function runFakeprint(audioBytes: ArrayBuffer): Promise<{ probability: num
     return index;
   };
 
+  // Compact 16-band, 0.512-second signatures power near-duplicate matching in our own catalogue.
+  const signatureEdges = Array.from({ length: 17 }, (_, i) => Math.floor(40 * Math.pow(4096 / 40, i / 16)));
+  const signature: number[][] = [];
   for (let frame = 0; frame < frameCount; frame++) {
     const start = frame * hop - fftSize / 2;
     for (let i = 0; i < fftSize; i++) {
@@ -164,6 +168,22 @@ async function runFakeprint(audioBytes: ArrayBuffer): Promise<{ probability: num
     for (let bin = 0; bin < bins; bin++) {
       const power = Math.max(1e-10, Math.min(1e6, real[bin] * real[bin] + imag[bin] * imag[bin]));
       meanDb[bin] += 10 * Math.log10(power);
+    }
+    if (frame % 2 === 0) {
+      const vector = new Float32Array(16);
+      for (let band = 0; band < 16; band++) {
+        const low = signatureEdges[band], high = Math.max(low + 1, signatureEdges[band + 1]);
+        let energy = 0;
+        for (let bin = low; bin < high; bin++) energy += real[bin] * real[bin] + imag[bin] * imag[bin];
+        vector[band] = Math.log1p(Math.sqrt(energy / Math.max(1, high - low)));
+      }
+      let mean = 0;
+      for (const value of vector) mean += value;
+      mean /= vector.length;
+      let norm = 0;
+      for (let i = 0; i < vector.length; i++) { vector[i] -= mean; norm += vector[i] * vector[i]; }
+      norm = Math.sqrt(norm) || 1;
+      signature.push(Array.from(vector, value => value / norm));
     }
   }
 
@@ -185,11 +205,40 @@ async function runFakeprint(audioBytes: ArrayBuffer): Promise<{ probability: num
   const normalization = maxValue + 1e-6;
   for (let i = 0; i < residue.length; i++) residue[i] /= normalization;
 
-  const model = await loadFakeprintModel();
-  let logit = model.bias;
-  for (let i = 0; i < residue.length; i++) logit += residue[i] * model.weights[i];
-  const probability = 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, logit))));
-  return { probability, duration, model: "lofcz/ai-music-detector (fakeprint, MIT)" };
+  let probability: number | null = null;
+  let modelError: string | null = null;
+  try {
+    const model = await loadFakeprintModel();
+    let logit = model.bias;
+    for (let i = 0; i < residue.length; i++) logit += residue[i] * model.weights[i];
+    probability = 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, logit))));
+  } catch (error) {
+    modelError = error instanceof Error ? error.message.slice(0, 220) : "Fakeprint model unavailable.";
+  }
+  return { probability, duration, model: "lofcz/ai-music-detector (fakeprint, MIT)", signature, modelError };
+}
+
+function compareSpectralSignatures(query: number[][], candidate: unknown): { score: number; queryOffset: number; candidateOffset: number } | null {
+  if (!Array.isArray(candidate) || query.length < 5 || candidate.length < 5) return null;
+  const frames = (candidate as unknown[]).filter((row): row is number[] =>
+    Array.isArray(row) && row.length === 16 && row.every(value => typeof value === "number" && Number.isFinite(value)));
+  if (frames.length < 5) return null;
+  const windowFrames = 5; // about 2.56 seconds at 0.512-second signature spacing
+  let best = 0, queryOffset = 0, candidateOffset = 0;
+  for (let q = 0; q + windowFrames <= query.length; q += 4) {
+    for (let c = 0; c + windowFrames <= frames.length; c += 2) {
+      let total = 0;
+      for (let frame = 0; frame < windowFrames; frame++) {
+        let dot = 0;
+        const a = query[q + frame], b = frames[c + frame];
+        for (let band = 0; band < 16; band++) dot += a[band] * b[band];
+        total += dot;
+      }
+      const score = total / windowFrames;
+      if (score > best) { best = score; queryOffset = q; candidateOffset = c; }
+    }
+  }
+  return { score: best, queryOffset: queryOffset * 0.512, candidateOffset: candidateOffset * 0.512 };
 }
 
 function parseSseResult(raw: string): unknown {
