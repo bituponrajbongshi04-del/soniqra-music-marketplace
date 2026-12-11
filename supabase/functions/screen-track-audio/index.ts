@@ -300,9 +300,6 @@ Deno.serve(async (req: Request) => {
 
     const { data: previous } = await admin.from("track_ai_screenings").select("status")
       .eq("track_id", trackId).maybeSingle();
-    if (previous?.status === "flagged" && !staffRescan) {
-      return json({ status: "flagged", is_ai: true, message: "This release was previously flagged and remains in human review." });
-    }
 
     const { data: signed, error: signedError } = await admin.storage.from("track-originals")
       .createSignedUrl(track.original_path, 300);
@@ -332,11 +329,14 @@ Deno.serve(async (req: Request) => {
     const { data: previousFingerprint, error: previousFingerprintError } = await admin
       .from("track_audio_fingerprints").select("sha256,spectral_signature").eq("track_id", trackId).maybeSingle();
     if (previousFingerprintError) throw new Error("Could not read the previous fingerprint: " + previousFingerprintError.message);
+    if (previous?.status === "flagged" && !staffRescan && previousFingerprint?.sha256 === sha256) {
+      return json({ status: "flagged", is_ai: true, message: "This exact audio file was previously flagged and remains in human review." });
+    }
     if (previousFingerprint?.sha256 && previousFingerprint.sha256 !== sha256) {
-      const { error: resolveOldFindingsError } = await admin.from("track_integrity_findings")
-        .update({ review_status: "resolved", review_note: "The creator replaced the original audio after the previous scan." })
-        .eq("track_id", trackId).in("finding_type", ["exact_duplicate", "near_duplicate", "sample_overlap"]).eq("review_status", "open");
-      if (resolveOldFindingsError) throw new Error("Could not resolve stale duplicate findings: " + resolveOldFindingsError.message);
+      // A replacement master is a new evidence set; clear prior audio-match decisions and rescan it.
+      const { error: clearOldFindingsError } = await admin.from("track_integrity_findings")
+        .delete().eq("track_id", trackId).in("finding_type", ["exact_duplicate", "near_duplicate", "sample_overlap"]);
+      if (clearOldFindingsError) throw new Error("Could not clear findings for the replaced master: " + clearOldFindingsError.message);
     }
 
     const { error: fingerprintSaveError } = await admin.from("track_audio_fingerprints").upsert({
