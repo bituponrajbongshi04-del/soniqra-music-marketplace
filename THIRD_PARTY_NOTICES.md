@@ -31,3 +31,9 @@
 - The compact 16-band spectral signature and sliding sequence matcher are Soniqra-authored code.
 - It compares up to the 200 most recently scanned catalogue releases and flags high-similarity 2.56-second passages for human review.
 - It is a near-duplicate signal, not a global music search, sample ownership database, or legal infringement decision.
+
+## SONIQRA curated sample reference index
+- The index stores only compact spectral fingerprints and rights-holder/source notes, not the original audio.
+- Administrators must attest that they own the reference or have permission to index it.
+- New releases are compared against active references; high-similarity matches enter human review.
+- The index is not a global copyright registry and cannot establish infringement or ownership.
