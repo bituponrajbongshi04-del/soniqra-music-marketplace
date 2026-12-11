@@ -121,7 +121,7 @@ function App() {
   const [cartLoadedFor, setCartLoadedFor] = useState<string | null>(null)
   const cartOwnerKey = userId || 'guest'
 
-  const [siteSettings, setSiteSettings] = useState({hero_eyebrow:"THE SOUND OF WHAT'S NEXT",hero_title:'Your next sound',hero_highlight:'starts here.',hero_subtitle:'Discover original beats, connect with creators, and find the sound that moves your next project.',hero_image_url:null as string|null,brand_logo_url:null as string|null,announcement_badge:null as string|null,accent_color:'#9b7cff'})
+  const [siteSettings, setSiteSettings] = useState({hero_eyebrow:'INDEPENDENT MUSIC · CLEAR RIGHTS',hero_title:'Find your next',hero_highlight:'record-ready sound.',hero_subtitle:'Discover original beats and songs, compare usage rights, and license directly from independent creators.',hero_image_url:null as string|null,brand_logo_url:null as string|null,announcement_badge:null as string|null,accent_color:'#9b7cff'})
   useEffect(() => {
     if (!supabase) return
     let alive = true
@@ -505,9 +505,13 @@ function App() {
                     <div className={playing === track.id ? 'discover-waveform is-playing' : 'discover-waveform'} aria-label={playing === track.id ? 'Sound is playing' : 'Audio waveform'}>
                       {waveformBars(track.id).slice(0, 36).map((height, index) => <span key={index} style={{ height: height + '%' }} />)}
                     </div>
+                    <div className="market-card-bottom">
+                      <span>{track.genre} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.key}</span>
+                      <strong>{track.hasLicenses ? (track.price > 0 ? 'From ₹' + track.price.toLocaleString('en-IN') : 'Free non-profit option') : 'License details on request'}</strong>
+                      <button type="button" onClick={event => { event.stopPropagation(); openPublicTrack(track.id) }}>Compare licenses <ArrowRight size={14}/></button>
+                    </div>
                   </div>
-                </div>
-              </article>)}
+                </article>)}
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : activeNav === 'Songs' ? 'No songs released yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest') }}>Clear filters</button></div>}
             </div>
           </section>
