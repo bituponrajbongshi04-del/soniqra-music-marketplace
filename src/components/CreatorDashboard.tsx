@@ -239,29 +239,40 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       const {data:controlsData,error:controlsError}=await supabase.rpc('get_release_controls')
       if(controlsError||!controlsData)throw controlsError||new Error('Release controls are unavailable. Please retry.')
       const controls={moderation_enabled:profile?.moderation_override ?? controlsData.moderation_enabled!==false,ai_detection_enabled:controlsData.ai_detection_enabled!==false}
+      let aiFlagged = existingScreening?.status === 'flagged'
+      let duplicateCount = 0
       if (controls.ai_detection_enabled && existingScreening?.status !== 'clear') {
-        setNotice('Checking the original master for AI-generated music…')
+        setNotice('Checking the original master and catalogue for integrity signals…')
         const { data, error: scanError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: trackId } })
         if (scanError) throw scanError
         const status = data?.status as string | undefined
+        duplicateCount = Number(data?.exact_duplicate_count || 0)
         if (status === 'pending') {
-          setNotice(!controls.moderation_enabled ? 'Your release is being prepared. Please try publishing again shortly.' : 'AI screening is still processing. Check again shortly.')
+          setNotice('AI screening is still processing. Check again shortly.')
           await loadTracks(user.id)
           return
         }
-        if (status !== 'clear') {
-          setNotice(!controls.moderation_enabled ? 'Your release could not be published yet. Please try again shortly.' : data?.message || 'AI screening did not pass. The release remains private.')
+        if (status === 'flagged') {
+          aiFlagged = true
+          setNotice('A possible AI-origin signal was detected. The release will be sent to human review, not automatically rejected.')
+        } else if (status !== 'clear') {
+          setNotice(data?.message || 'The integrity scan could not complete. Your release remains private.')
           await loadTracks(user.id)
           return
         }
       } else if (!controls.ai_detection_enabled) {
-        setNotice('AI detection is OFF. Submitting your release using the current moderation setting…')
+        setNotice('AI screening is disabled by platform settings. Submitting under the current moderation policy…')
       } else {
-        setNotice('Submitting your cleared release…')
+        setNotice('Submitting your release for publication or review…')
       }
       const {data:submittedStatus,error:submitError}=await supabase.rpc('submit_track_release',{p_track_id:trackId})
       if(submitError)throw submitError
-      setNotice(submittedStatus==='published'?'Your release is now published on SONIQRA.':controls.moderation_enabled?'Your release has been submitted for review.':'Your release has been saved.')
+      const forcedReview = aiFlagged || duplicateCount > 0
+      setNotice(submittedStatus==='published'
+        ? 'Your release is now published on SONIQRA.'
+        : forcedReview
+          ? 'Integrity signals found. Your release has been sent to a human moderator for review.'
+          : 'Your release has been submitted for human review.')
       await loadTracks(user.id)
       onUploaded()
     } catch (cause) {
@@ -736,12 +747,12 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    {track.status === 'draft' && 'Draft · This release is private. Edit it whenever you are ready to publish.'}
                    {track.status === 'scheduled' && 'Scheduled · This release stays private until its scheduled time.'}
                    {track.status === 'scheduled' && track.scheduled_at && ' Publishes ' + new Date(track.scheduled_at).toLocaleString() + (moderationEnabled ? ', then enters human review.' : ', then goes live after enabled checks.')}
-                   {!moderationEnabled && ['under_review', 'rejected'].includes(track.status) && 'Private · This release is not currently visible in the marketplace.'}
-                    {moderationEnabled && track.status === 'under_review' && 'In review · Your release has been submitted. We’ll show the decision here when moderation is complete.'}
+                   {!moderationEnabled && track.status === 'rejected' && 'Private · This release is not currently visible in the marketplace.'}
+                    {track.status === 'under_review' && 'In review · Your release has been sent to the human moderation queue. We’ll show the decision here when moderation is complete.'}
                    {moderationEnabled && track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
                    {track.status === 'published' && 'Published · Available in the SONIQRA marketplace.'}
                  </div>
-                 {moderationEnabled && aiScreenings[track.id] && (
+                 {aiScreenings[track.id] && (
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
                      <strong>{aiScreenings[track.id].status === 'clear' ? 'Preliminary scan: no AI flag' : aiScreenings[track.id].status === 'flagged' ? 'Preliminary scan: possible AI detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
                      <span>{aiScreenings[track.id].status === 'clear'
