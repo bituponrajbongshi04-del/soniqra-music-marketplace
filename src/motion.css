@@ -515,3 +515,80 @@
   animation:none !important;
   transition:none !important;
 }
+
+
+/* Viewport correction: the sidebar is fixed-position, so the content column must
+   fill the remaining layout width (not subtract the sidebar width a second time). */
+.app-shell > .main-area {
+  width: auto !important;
+  min-width: 0;
+  max-width: none;
+  margin-left: 250px;
+  margin-right: 0;
+}
+@media(max-width:1150px) and (min-width:1025px) {
+  .app-shell > .main-area { width:auto !important; margin-left:225px; padding-inline:25px; }
+}
+@media(max-width:1024px) {
+  .app-shell > .main-area { width:100% !important; margin-left:0; margin-right:0; }
+}
+
+/* Premium route transition: a single, deliberate reveal for the whole screen.
+   The key on the stage replays this only when the selected page changes. */
+.route-transition-stage {
+  position:relative;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  transform-origin:50% 0;
+  animation: soniqra-route-reveal .46s cubic-bezier(.19,1,.22,1) both;
+  will-change: opacity, transform, filter;
+}
+.route-transition-stage::before {
+  content:"";
+  position:absolute;
+  z-index:4;
+  top:0;
+  left:0;
+  width:100%;
+  height:1px;
+  pointer-events:none;
+  transform:scaleX(0);
+  transform-origin:left center;
+  background:linear-gradient(90deg,transparent,#a991ff 22%,#74c9e8 65%,transparent);
+  box-shadow:0 0 14px #9b7cff66;
+  animation:soniqra-route-line .52s cubic-bezier(.22,.8,.25,1) both;
+}
+@keyframes soniqra-route-reveal {
+  0% { opacity:0; transform:translate3d(0,13px,0) scale(.992); filter:blur(5px); }
+  55% { opacity:1; filter:blur(0); }
+  100% { opacity:1; transform:translate3d(0,0,0) scale(1); filter:blur(0); }
+}
+@keyframes soniqra-route-line {
+  0% { transform:scaleX(0); opacity:0; }
+  18% { opacity:.9; }
+  100% { transform:scaleX(1); opacity:0; }
+}
+.route-transition-stage > * { min-width:0; max-width:100%; }
+.route-transition-stage .creator-page {
+  width:100%;
+  max-width:1180px;
+  margin-inline:auto;
+}
+.route-transition-stage .creator-page :is(p,label,small,.status-pill,.creator-release-status-note,.creator-ai-screening-note,.creator-integrity-note) {
+  line-height:1.55;
+}
+.route-transition-stage .creator-page :is(.creator-form-grid label,.creator-file-grid label,.license-option) {
+  font-size:12px;
+}
+.route-transition-stage .creator-page :is(.creator-track-copy>span,.creator-release-status-note,.creator-ai-screening-note,.creator-integrity-note) {
+  font-size:11px;
+}
+.route-transition-stage .creator-page .creator-list-heading p,
+.route-transition-stage .creator-page .creator-form-heading p,
+.route-transition-stage .creator-page .creator-profile-info>span {
+  font-size:12px;
+}
+@media(prefers-reduced-motion:reduce) {
+  .route-transition-stage,.route-transition-stage::before { animation:none !important; }
+}
