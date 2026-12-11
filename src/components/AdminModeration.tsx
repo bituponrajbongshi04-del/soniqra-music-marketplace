@@ -206,6 +206,7 @@ export default function AdminModeration({ userId }: { userId: string }) {
                   ? 'Possible match in the curated sample reference index: ' + String(finding.evidence.reference_title || 'licensed reference') + ' · rights holder: ' + String(finding.evidence.rights_holder || 'not recorded') + '. Verify the license and context before making a decision.'
                   : 'An automated audio-integrity signal requires manual inspection.'}</p>
             {typeof finding.confidence === 'number' && <small>Match similarity: {(finding.confidence * 100).toFixed(1)}% · advisory evidence</small>}
+            {finding.finding_type === 'sample_overlap' && finding.evidence.source_note && <small>Reference source / permission note: {String(finding.evidence.source_note)}</small>}
             {finding.matched_track_id && <small>Matched catalogue release: {matchedTitles[finding.matched_track_id] || finding.matched_track_id.slice(0,8)}</small>}
             {finding.review_status === 'open' && <div className="integrity-review-actions">
               <button type="button" disabled={busyId===track.id} onClick={()=>void reviewFinding(finding,'confirmed')}>Confirm concern</button>
