@@ -191,14 +191,17 @@ export default function AdminModeration({ userId }: { userId: string }) {
             <div><b>{finding.finding_type === 'exact_duplicate' ? 'Exact file duplicate' : finding.finding_type.replace(/_/g,' ')}</b><span className={'integrity-review-state state-' + finding.review_status}>{finding.review_status.toUpperCase()}</span></div>
             <p>{finding.finding_type === 'exact_duplicate'
               ? 'The uploaded original has the same SHA-256 file fingerprint as another release in SONIQRA.'
-              : 'An automated audio-integrity signal requires manual inspection.'}</p>
+              : finding.finding_type === 'near_duplicate'
+                ? 'A matching 2.56-second spectral sequence was found in another catalogue release. This can indicate a re-encoded copy or shared audio passage, but it is not proof of copying.'
+                : 'An automated audio-integrity signal requires manual inspection.'}</p>
+            {typeof finding.confidence === 'number' && <small>Match similarity: {(finding.confidence * 100).toFixed(1)}% · advisory evidence</small>}
             {finding.matched_track_id && <small>Matched catalogue release: {matchedTitles[finding.matched_track_id] || finding.matched_track_id.slice(0,8)}</small>}
             {finding.review_status === 'open' && <div className="integrity-review-actions">
               <button type="button" disabled={busyId===track.id} onClick={()=>void reviewFinding(finding,'confirmed')}>Confirm concern</button>
               <button type="button" disabled={busyId===track.id} onClick={()=>void reviewFinding(finding,'dismissed')}>Dismiss match</button>
             </div>}
           </div>)}
-          <small>Exact-file matching detects byte-identical re-uploads only. It does not prove copyright infringement or detect transformed samples.</small>
+          <small>Exact-file matching detects byte-identical files. Spectral matches are catalogue similarity signals only; neither proves infringement or establishes ownership.</small>
         </div>}
         <div className="moderation-ai-panel"><strong>Preliminary AI screening</strong>{screenings[track.id] ? <><span className={'moderation-ai-status moderation-ai-' + screenings[track.id].status}>{screenings[track.id].status === 'clear' ? 'No AI flag detected' : screenings[track.id].status === 'flagged' ? 'Possible AI signal detected' : screenings[track.id].status === 'pending' ? 'Scan processing' : screenings[track.id].status === 'error' ? 'Scan failed · retry needed' : 'Legacy release · not scanned'}</span>{screenings[track.id].ai_score !== null && <small>Experimental detector estimate: {(screenings[track.id].ai_score! * 100).toFixed(1)}% · not proof</small>}{screenings[track.id].detected_model && <small>Model set: {screenings[track.id].detected_model}</small>}
           {typeof screenings[track.id].result?.models?.orphea?.ai_probability === 'number' && <small>Orphea AI-origin probability: {(screenings[track.id].result!.models!.orphea!.ai_probability! * 100).toFixed(1)}%</small>}
