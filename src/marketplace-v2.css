@@ -275,3 +275,17 @@ body{background:var(--bg)!important;color:var(--text)!important;font-family:'DM 
 .sample-check-modes button.active{background:#172b46;border-color:#172b46;color:#fff}
 .sample-match-results{display:grid;gap:8px;margin-top:13px}
 @media(max-width:600px){.sample-reference-admin{padding:15px}.sample-reference-form{grid-template-columns:1fr;padding:12px}.sample-reference-field.full,.sample-reference-upload,.sample-reference-attest{grid-column:1}.sample-reference-row{align-items:flex-start}.sample-reference-row button{font-size:8px}.moderation-tabs{overflow-x:auto}.sample-check-modes{flex-wrap:wrap}}
+
+.integrity-audit-page{padding:20px;border:1px solid var(--line);background:var(--panel);border-radius:4px;color:var(--text)}
+.integrity-audit-page>header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:17px;border-bottom:1px solid var(--line)}
+.integrity-audit-page>header h2{font:700 22px 'Space Grotesk',sans-serif;margin:7px 0;color:var(--text)}
+.integrity-audit-page>header p{max-width:680px;margin:0;color:var(--muted);font-size:10px;line-height:1.7}
+.integrity-audit-info{display:flex;align-items:flex-start;gap:10px;margin:15px 0;padding:12px;border:1px solid #c7d9c6;background:#f1f7ef;color:#3b6241;border-radius:3px;font-size:9px;line-height:1.7}
+.integrity-audit-info svg{flex-shrink:0}
+:root[data-theme="dark"] .integrity-audit-info{background:#1e3027;border-color:#405f48;color:#c4e0c9}
+.integrity-audit-list{display:grid;border-top:1px solid var(--line)}
+.integrity-audit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}
+.integrity-audit-copy{display:grid;gap:4px;min-width:0}
+.integrity-audit-copy strong{font-size:11px;color:var(--text)}
+.integrity-audit-copy span,.integrity-audit-copy small{font-size:9px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:600px){.integrity-audit-page{padding:14px}.integrity-audit-row{align-items:flex-start;flex-direction:column}.integrity-audit-page>header{flex-direction:column}}
