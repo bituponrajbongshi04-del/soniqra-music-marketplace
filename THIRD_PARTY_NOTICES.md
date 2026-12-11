@@ -21,3 +21,8 @@
 ## Soniqra sample self-check
 - The local sample overlap self-check is Soniqra-authored code. It compares only the two audio files selected by the creator in their browser and does not upload them.
 - It is not a global copyright database or legal clearance service. No third-party sample library is bundled.
+
+## @audio/resample-polyphase
+- Package: https://www.npmjs.com/package/@audio/resample-polyphase
+- License: MIT.
+- Use in Soniqra: anti-aliased 44.1/48 kHz to 16 kHz conversion for the fakeprint model's published feature pipeline.
