@@ -489,7 +489,7 @@ Deno.serve(async (req: Request) => {
       ? { status: "flagged", is_ai: true, ai_score: combinedScore, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount,
           detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
           message: "One or more open-source AI-origin checks raised a signal. Your release is routed to a human moderator; this is not proof of AI authorship." }
-      : { status: "clear", is_ai: false, ai_score: combinedScore, exact_duplicate_count: duplicateCount,
+      : { status: "clear", is_ai: false, ai_score: combinedScore, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount,
           detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
           message: verdict === null
             ? "Only the secondary fakeprint model completed and it did not raise a strong signal. This is advisory, not proof."
