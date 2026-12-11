@@ -289,3 +289,55 @@ body{background:var(--bg)!important;color:var(--text)!important;font-family:'DM 
 .integrity-audit-copy strong{font-size:11px;color:var(--text)}
 .integrity-audit-copy span,.integrity-audit-copy small{font-size:9px;color:var(--muted);overflow-wrap:anywhere}
 @media(max-width:600px){.integrity-audit-page{padding:14px}.integrity-audit-row{align-items:flex-start;flex-direction:column}.integrity-audit-page>header{flex-direction:column}}
+
+
+/* Final responsive shell correction.
+   The navigation becomes an off-canvas drawer at 1024px, so the workspace
+   must stop reserving desktop sidebar space throughout that entire range. */
+.app-shell {
+  width:100%;
+  min-width:0;
+  overflow-x:clip;
+}
+.app-shell > .main-area {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:none;
+}
+@media (min-width:1025px) {
+  .app-shell > .main-area {
+    width:calc(100% - 232px) !important;
+    margin-left:232px !important;
+    margin-right:0 !important;
+  }
+}
+@media (max-width:1024px) {
+  .app-shell > .main-area {
+    display:block;
+    width:100% !important;
+    max-width:none !important;
+    min-width:0 !important;
+    margin:0 !important;
+    padding-left:clamp(12px,3vw,28px) !important;
+    padding-right:clamp(12px,3vw,28px) !important;
+  }
+  .app-shell > .main-area > *,
+  .app-shell .route-transition-stage,
+  .app-shell .route-transition-stage > * {
+    box-sizing:border-box;
+    min-width:0;
+    max-width:100%;
+  }
+}
+@media (max-width:760px) {
+  .app-shell > .main-area {
+    padding-left:max(12px,env(safe-area-inset-left)) !important;
+    padding-right:max(12px,env(safe-area-inset-right)) !important;
+  }
+}
+@media (max-width:420px) {
+  .app-shell > .main-area {
+    padding-left:10px !important;
+    padding-right:10px !important;
+  }
+}
