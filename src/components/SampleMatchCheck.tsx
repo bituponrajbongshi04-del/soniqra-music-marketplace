@@ -1,149 +1,88 @@
-import { useState } from 'react'
-import { AudioLines, FileAudio, LoaderCircle, SearchCheck, ShieldAlert } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AudioLines, FileAudio, LoaderCircle, SearchCheck, ShieldAlert, Library, Upload } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { compareSpectralSignatures, createSpectralSignatureFromFile, type AudioSignature } from '../lib/audioFingerprint'
 
-type AudioFeature = Float32Array
-type MatchResult = { score:number; offset:number; referenceSeconds:number; trackSeconds:number }
-
-async function decodeMono16k(file: File): Promise<{ samples:Float32Array; duration:number }> {
-  const Context = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
-  if (!Context) throw new Error('Web Audio is not supported in this browser.')
-  const context = new Context()
-  try {
-    const buffer = await context.decodeAudioData(await file.arrayBuffer())
-    const mono = new Float32Array(buffer.length)
-    const channels = Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i))
-    for(let i=0;i<buffer.length;i++){
-      let value=0
-      for(const channel of channels)value+=channel[i]||0
-      mono[i]=value/channels.length
-    }
-    const targetRate=16000
-    if(buffer.sampleRate===targetRate)return {samples:mono,duration:buffer.duration}
-    const length=Math.floor(mono.length*targetRate/buffer.sampleRate)
-    const output=new Float32Array(length)
-    const ratio=buffer.sampleRate/targetRate
-    for(let i=0;i<length;i++){
-      const position=i*ratio,base=Math.floor(position),fraction=position-base
-      const a=mono[Math.min(base,mono.length-1)]||0
-      const b=mono[Math.min(base+1,mono.length-1)]||0
-      output[i]=a+(b-a)*fraction
-    }
-    return {samples:output,duration:buffer.duration}
-  } finally { await context.close().catch(()=>undefined) }
-}
-
-function fft(real:Float64Array,imag:Float64Array){
-  const n=real.length
-  for(let i=1,j=0;i<n;i++){
-    let bit=n>>1
-    for(;j&bit;bit>>=1)j^=bit
-    j^=bit
-    if(i<j){[real[i],real[j]]=[real[j],real[i]];[imag[i],imag[j]]=[imag[j],imag[i]]}
-  }
-  for(let size=2;size<=n;size<<=1){
-    const angle=-2*Math.PI/size,wr0=Math.cos(angle),wi0=Math.sin(angle)
-    for(let start=0;start<n;start+=size){
-      let wr=1,wi=0
-      for(let j=0;j<size/2;j++){
-        const even=start+j,odd=even+size/2
-        const tr=wr*real[odd]-wi*imag[odd],ti=wr*imag[odd]+wi*real[odd]
-        real[odd]=real[even]-tr;imag[odd]=imag[even]-ti
-        real[even]+=tr;imag[even]+=ti
-        const nextWr=wr*wr0-wi*wi0;wi=wr*wi0+wi*wr0;wr=nextWr
-      }
-    }
-  }
-}
-
-function makeFingerprint(samples:Float32Array):AudioFeature[]{
-  const size=2048,hop=4096,bands=24
-  if(samples.length<size)throw new Error('The audio is too short to analyse.')
-  const features:AudioFeature[]=[]
-  const window=Float64Array.from({length:size},(_,i)=>0.5-0.5*Math.cos(2*Math.PI*i/(size-1)))
-  const bandEdges=Array.from({length:bands+1},(_,i)=>Math.max(2,Math.floor(2*Math.pow((size/2)/2,i/bands))))
-  for(let start=0;start+size<=samples.length;start+=hop){
-    const real=new Float64Array(size),imag=new Float64Array(size)
-    for(let i=0;i<size;i++)real[i]=(samples[start+i]||0)*window[i]
-    fft(real,imag)
-    const vector=new Float32Array(bands)
-    for(let band=0;band<bands;band++){
-      const low=bandEdges[band],high=Math.max(low+1,bandEdges[band+1])
-      let energy=0,count=0
-      for(let bin=low;bin<high;bin++){energy+=real[bin]*real[bin]+imag[bin]*imag[bin];count++}
-      vector[band]=Math.log1p(Math.sqrt(energy/Math.max(1,count)))
-    }
-    let mean=0
-    for(const v of vector)mean+=v
-    mean/=bands
-    let norm=0
-    for(let i=0;i<bands;i++){vector[i]-=mean;norm+=vector[i]*vector[i]}
-    norm=Math.sqrt(norm)||1
-    for(let i=0;i<bands;i++)vector[i]/=norm
-    features.push(vector)
-  }
-  return features
-}
-
-function compareReference(reference:AudioFeature[],track:AudioFeature[],trackSeconds:number,referenceSeconds:number):MatchResult{
-  const maxFrames=Math.min(reference.length,96)
-  const stride=Math.max(1,Math.floor(reference.length/maxFrames))
-  const query=reference.filter((_,i)=>i%stride===0).slice(0,maxFrames)
-  if(query.length<6)throw new Error('Choose a reference sample that is at least about 1.5 seconds long.')
-  if(track.length<query.length)throw new Error('The track is shorter than the reference sample.')
-  let best=-1,bestOffset=0
-  for(let offset=0;offset<=track.length-query.length;offset++){
-    let score=0
-    for(let i=0;i<query.length;i++){
-      const a=query[i],b=track[offset+i]
-      let dot=0
-      for(let band=0;band<a.length;band++)dot+=a[band]*b[band]
-      score+=dot
-    }
-    score/=query.length
-    if(score>best){best=score;bestOffset=offset}
-  }
-  return {score:Math.max(0,Math.min(1,best)),offset:bestOffset*4096/16000,referenceSeconds,trackSeconds}
-}
-
+type SampleReference={id:string;title:string;rights_holder:string;duration_seconds:number;fingerprint:AudioSignature}
+type Match={id:string;title:string;rightsHolder:string;score:number;trackOffset:number;referenceOffset:number}
 const timeLabel=(value:number)=>Math.floor(value/60)+':'+String(Math.floor(value%60)).padStart(2,'0')
+const MATCH_THRESHOLD=.96
 
 export default function SampleMatchCheck(){
+  const [mode,setMode]=useState<'library'|'manual'>('library')
   const [reference,setReference]=useState<File|null>(null)
   const [track,setTrack]=useState<File|null>(null)
+  const [references,setReferences]=useState<SampleReference[]>([])
+  const [loadingLibrary,setLoadingLibrary]=useState(false)
   const [scanning,setScanning]=useState(false)
   const [message,setMessage]=useState('')
-  const [result,setResult]=useState<MatchResult|null>(null)
+  const [error,setError]=useState('')
+  const [matches,setMatches]=useState<Match[]>([])
+
+  useEffect(()=>{
+    let alive=true
+    const load=async()=>{
+      if(!supabase)return
+      setLoadingLibrary(true)
+      const {data,error:loadError}=await supabase.from('sample_reference_library')
+        .select('id,title,rights_holder,duration_seconds,fingerprint')
+        .eq('active',true).order('created_at',{ascending:false}).limit(300)
+      if(!alive)return
+      if(loadError)setError(loadError.message)
+      else setReferences((data??[]) as SampleReference[])
+      setLoadingLibrary(false)
+    }
+    void load()
+    return()=>{alive=false}
+  },[])
+
   const run=async()=>{
-    if(!reference||!track){setMessage('Choose both a reference sample and the track you want to check.');return}
-    if(reference.size>80*1024*1024||track.size>180*1024*1024){setMessage('For this browser-based check, keep the reference under 80 MB and the track under 180 MB.');return}
-    setScanning(true);setMessage('Decoding audio locally…');setResult(null)
+    if(!track){setMessage('Choose the finished track you want to check.');return}
+    if(mode==='manual'&&!reference){setMessage('Choose a reference sample or loop as well.');return}
+    setScanning(true);setError('');setMessage('Decoding audio locally…');setMatches([])
     try{
-      const refAudio=await decodeMono16k(reference)
-      const trackAudio=await decodeMono16k(track)
-      if(refAudio.duration<1.5)throw new Error('The reference sample should be at least 1.5 seconds long.')
-      setMessage('Building audio fingerprints…')
-      await new Promise(resolve=>window.setTimeout(resolve,30))
-      const refFingerprint=makeFingerprint(refAudio.samples)
-      const trackFingerprint=makeFingerprint(trackAudio.samples)
-      setMessage('Comparing the reference across the track…')
-      await new Promise(resolve=>window.setTimeout(resolve,30))
-      setResult(compareReference(refFingerprint,trackFingerprint,trackAudio.duration,refAudio.duration))
-      setMessage('Analysis complete. Review the result below.')
-    }catch(error){setMessage(error instanceof Error?error.message:'The audio could not be analysed. Try WAV or MP3 files.')}
+      const trackResult=await createSpectralSignatureFromFile(track)
+      if(mode==='manual'&&reference){
+        const referenceResult=await createSpectralSignatureFromFile(reference)
+        setMessage('Comparing the reference passage against your track…')
+        const match=compareSpectralSignatures(referenceResult.signature,trackResult.signature)
+        if(match&&match.score>=MATCH_THRESHOLD){
+          setMatches([{id:'manual',title:reference.name,rightsHolder:'User-provided reference',score:match.score,trackOffset:match.queryOffset,referenceOffset:match.candidateOffset}])
+          setMessage('A strong acoustic similarity was found. Review the match manually.')
+        }else setMessage('No strong acoustic match was found between these two files.')
+      }else{
+        if(!references.length){setMessage('The licensed reference index is empty. Ask an administrator to add rights-cleared sample references first.');return}
+        setMessage('Comparing against '+references.length+' active licensed references…')
+        const found:Match[]=[]
+        for(const item of references){
+          const match=compareSpectralSignatures(trackResult.signature,item.fingerprint)
+          if(match&&match.score>=MATCH_THRESHOLD)found.push({id:item.id,title:item.title,rightsHolder:item.rights_holder,score:match.score,trackOffset:match.queryOffset,referenceOffset:match.candidateOffset})
+        }
+        found.sort((a,b)=>b.score-a.score)
+        setMatches(found.slice(0,10))
+        setMessage(found.length?'Possible reference matches found. A human moderator must verify license and context.':'No strong match found in the current curated reference index.')
+      }
+    }catch(e){setError(e instanceof Error?e.message:'The audio could not be analysed. Try WAV, MP3 or FLAC.')}
     finally{setScanning(false)}
   }
+
   return <section className="sample-check-card">
-    <header><div><span className="toolkit-kicker">LOCAL AUDIO FORENSICS</span><h2>Sample reuse self-check</h2><p>Compare a sample or loop you used against your finished track. Audio stays in this browser and is not uploaded.</p></div><AudioLines size={23}/></header>
-    <div className="sample-file-grid">
-      <label className="sample-file-input"><FileAudio size={19}/><strong>1. Reference sample</strong><span>{reference?.name||'Choose the loop, sample or stem you want to check'}</span><input type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" onChange={event=>{setReference(event.target.files?.[0]||null);setResult(null);setMessage('')}}/></label>
-      <label className="sample-file-input"><FileAudio size={19}/><strong>2. Finished track</strong><span>{track?.name||'Choose the beat or song to scan'}</span><input type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" onChange={event=>{setTrack(event.target.files?.[0]||null);setResult(null);setMessage('')}}/></label>
+    <header><div><span className="toolkit-kicker">LOCAL AUDIO FORENSICS</span><h2>Sample reuse self-check</h2><p>Check your track against the licensed sample references SONIQRA administrators have indexed, or compare a reference file yourself. Audio stays in this browser.</p></div><AudioLines size={23}/></header>
+    <div className="sample-check-modes">
+      <button type="button" className={mode==='library'?'active':''} onClick={()=>{setMode('library');setMatches([]);setMessage('')}}><Library size={14}/> Licensed reference index</button>
+      <button type="button" className={mode==='manual'?'active':''} onClick={()=>{setMode('manual');setMatches([]);setMessage('')}}><Upload size={14}/> Compare my own sample</button>
     </div>
-    <button type="button" className="sample-run-button" disabled={scanning||!reference||!track} onClick={()=>void run()}>{scanning?<><LoaderCircle className="spin" size={16}/> Analysing audio…</>:<><SearchCheck size={16}/> Compare sample and track</>}</button>
+    <div className="sample-file-grid">
+      {mode==='manual'&&<label className="sample-file-input"><FileAudio size={19}/><strong>1. Reference sample</strong><span>{reference?.name||'Choose the sample or loop to check'}</span><input type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" onChange={event=>{setReference(event.target.files?.[0]||null);setMatches([]);setMessage('')}}/></label>}
+      <label className="sample-file-input"><FileAudio size={19}/><strong>{mode==='manual'?'2. Finished track':'Finished track'}</strong><span>{track?.name||'Choose the beat or song to scan'}</span><input type="file" accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a" onChange={event=>{setTrack(event.target.files?.[0]||null);setMatches([]);setMessage('')}}/></label>
+    </div>
+    {mode==='library'&&<p className="sample-library-count">{loadingLibrary?'Loading the licensed index…':references.length+' active sample references currently indexed.'}</p>}
+    <button type="button" className="sample-run-button" disabled={scanning||loadingLibrary||!track||(mode==='manual'&&!reference)} onClick={()=>void run()}>{scanning?<><LoaderCircle className="spin" size={16}/> Analysing audio…</>:<><SearchCheck size={16}/> {mode==='library'?'Scan licensed sample index':'Compare sample and track'}</>}</button>
     {message&&<p className="sample-check-message" role="status">{message}</p>}
-    {result&&<div className={'sample-result '+(result.score>=.78?'possible':'low')}>
-      {result.score>=.78?<ShieldAlert size={20}/>:<SearchCheck size={20}/>}
-      <div><strong>{result.score>=.78?'Possible sample overlap':'No strong overlap found'}</strong><span>Best match at {timeLabel(result.offset)} · similarity indicator {(result.score*100).toFixed(0)}%</span><small>Experimental acoustic comparison. Similarity is not proof of copying, ownership or infringement.</small></div>
-    </div>}
-    <p className="sample-check-disclaimer">Limits: this checks only the reference file you provide. Pitch-shifted, time-stretched, heavily processed or layered samples may be missed. It does not search the internet or a global copyrighted-music database. Keep your sample license and purchase receipt.</p>
+    {error&&<p className="sample-reference-error" role="alert">{error}</p>}
+    {matches.length>0&&<div className="sample-match-results">{matches.map(match=><div className="sample-result possible" key={match.id}>
+      <ShieldAlert size={20}/><div><strong>{match.title}</strong><span>{match.rightsHolder} · similarity {(match.score*100).toFixed(1)}%</span><small>Track position {timeLabel(match.trackOffset)} · reference position {timeLabel(match.referenceOffset)}</small><small>Possible overlap only. Verify sample license, source and context before any moderation decision.</small></div>
+    </div>)}</div>}
+    <p className="sample-check-disclaimer">Limits: the reference index is curated by SONIQRA administrators and is not a global copyright database. A missing match does not mean a sample is cleared. Pitch-shifted, time-stretched, heavily processed or layered samples may be missed. Similarity is not proof of infringement; keep the original license and purchase receipt.</p>
   </section>
 }
