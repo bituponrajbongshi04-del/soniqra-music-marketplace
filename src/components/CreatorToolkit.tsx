@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, Calculator, Check, ClipboardCheck, Copy, FileText, RotateCcw, Timer, WandSparkles } from 'lucide-react'
 import './CreatorToolkit.css'
+import SampleMatchCheck from './SampleMatchCheck'
 
-type ToolTab = 'tempo' | 'splits' | 'release' | 'metadata'
+type ToolTab = 'tempo' | 'splits' | 'release' | 'metadata' | 'sample'
 
 const checklistItems = [
   'Final master exported and checked',
@@ -77,6 +78,7 @@ export default function CreatorToolkit() {
       <button className={tab === 'splits' ? 'active' : ''} onClick={() => setTab('splits')}><Calculator size={16}/> Split calculator</button>
       <button className={tab === 'release' ? 'active' : ''} onClick={() => setTab('release')}><ClipboardCheck size={16}/> Release checklist</button>
       <button className={tab === 'metadata' ? 'active' : ''} onClick={() => setTab('metadata')}><FileText size={16}/> Metadata builder</button>
+      <button className={tab === 'sample' ? 'active' : ''} onClick={() => setTab('sample')}><Activity size={16}/> Sample self-check</button>
     </nav>
 
     {tab === 'tempo' && <div className="toolkit-card tempo-tool">
@@ -116,6 +118,8 @@ export default function CreatorToolkit() {
       </div>
       <div className="metadata-output"><pre>{metadataText || 'Your release metadata will appear here…'}</pre><button className="toolkit-primary" onClick={() => void copyText(metadataText, 'Metadata')}><Copy size={15}/> Copy metadata</button></div>
     </div>}
+
+    {tab === 'sample' && <SampleMatchCheck />}
 
     {copyMessage && <p className="toolkit-feedback" role="status">{copyMessage}</p>}
     <p className="toolkit-footnote">These tools run in your browser. Checklist progress is saved on this device. No financial, ownership or audio-analysis result is treated as official.</p>
