@@ -378,14 +378,16 @@ Deno.serve(async (req: Request) => {
           message: "One or more open-source AI-origin checks raised a signal. Your release is routed to a human moderator; this is not proof of AI authorship." }
       : { status: "clear", is_ai: false, ai_score: combinedScore, exact_duplicate_count: duplicateCount,
           detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
-          message: fakeprint
-            ? "Neither open-source check raised a strong AI-origin signal. This is not proof of human authorship; you can submit for review."
-            : "Orphea completed the primary check; the second model was unavailable. You can submit for review, but the result is advisory." });
+          message: verdict === null
+            ? "Orphea returned an unrecognized result; the secondary fakeprint model did not raise a strong signal. This is advisory, not proof."
+            : fakeprint
+              ? "Neither open-source check raised a strong AI-origin signal. This is not proof of human authorship; you can submit for review."
+              : "Orphea completed the primary check; the second model was unavailable. You can submit for review, but the result is advisory." });
   } catch (error) {
     console.error("screen-track-audio failed", error);
     if (trackId) {
       await admin.from("track_ai_screenings").upsert({
-        track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
+        track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
         status: "error", is_ai: null, error_code: "detector_request_failed",
         result: { message: error instanceof Error ? error.message.slice(0, 300) : "Unknown error" },
         updated_at: new Date().toISOString(),
