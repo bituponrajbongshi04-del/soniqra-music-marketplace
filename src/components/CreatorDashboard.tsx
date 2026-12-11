@@ -10,7 +10,12 @@ type TrackMetadata = { title: string; description: string | null; genre: string 
 type TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }
 type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; release_type?: 'beat' | 'song'; status: string; created_at: string; cover_path: string | null; scheduled_at: string | null; archived_at?: string | null }
 type TrackReviewDecision = { track_id: string; decision: 'published' | 'rejected'; reason: string | null; created_at: string }
-type TrackAiScreening = { track_id: string; status: 'pending' | 'clear' | 'flagged' | 'error' | 'legacy_unscanned'; is_ai: boolean | null; ai_score: number | null; detected_model: string | null; error_code: string | null; updated_at: string }
+type CreatorIntegrityFinding = { track_id:string; finding_type:string; review_status:string; matched_track_id:string|null; confidence:number|null }
+type TrackAiScreening = {
+  track_id: string; status: 'pending' | 'clear' | 'flagged' | 'error' | 'legacy_unscanned'
+  is_ai: boolean | null; ai_score: number | null; detected_model: string | null; error_code: string | null; updated_at: string
+  result?: { models?: { orphea?: { ai_probability?: number | null }; fakeprint?: { ai_probability?: number | null; available?: boolean; reason?: string } } }
+}
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean; creator_type?: 'artist' | 'producer' | null; moderation_override?: boolean | null }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
@@ -56,6 +61,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [myTracks, setMyTracks] = useState<CreatorTrack[]>([])
   const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({})
   const [aiScreenings, setAiScreenings] = useState<Record<string, TrackAiScreening>>({})
+  const [integrityFindings, setIntegrityFindings] = useState<Record<string, CreatorIntegrityFinding[]>>({})
   const [scanningTrackId, setScanningTrackId] = useState<string | null>(null)
   const [sales, setSales] = useState<CreatorSale[]>([])
   const [profile, setProfile] = useState<CreatorProfile | null>(null)
@@ -201,15 +207,23 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
           : null,
     }))
     setMyTracks(tracks)
-    if (!tracks.length) { setRejectionReasons({}); setAiScreenings({}); return }
+    if (!tracks.length) { setRejectionReasons({}); setAiScreenings({}); setIntegrityFindings({}); return }
     const { data: screenings, error: screeningError } = await client
       .from('track_ai_screenings')
-      .select('track_id,status,is_ai,ai_score,detected_model,error_code,updated_at')
+      .select('track_id,status,is_ai,ai_score,detected_model,error_code,updated_at,result')
       .in('track_id', tracks.map(track => track.id))
     if (screeningError) { setError('AI screening results could not be loaded.'); return }
     const screeningMap: Record<string, TrackAiScreening> = {}
     for (const screening of (screenings ?? []) as TrackAiScreening[]) screeningMap[screening.track_id] = screening
     setAiScreenings(screeningMap)
+    const { data: integrityRows, error: integrityError } = await client
+      .from('track_integrity_findings')
+      .select('track_id,finding_type,review_status,matched_track_id,confidence')
+      .in('track_id', tracks.map(track => track.id))
+    if (integrityError) { setError('Audio-integrity findings could not be loaded.'); return }
+    const integrityMap: Record<string, CreatorIntegrityFinding[]> = {}
+    for (const finding of (integrityRows ?? []) as CreatorIntegrityFinding[]) integrityMap[finding.track_id] = [...(integrityMap[finding.track_id] || []), finding]
+    setIntegrityFindings(integrityMap)
     const { data: decisions, error: decisionError } = await client
       .from('track_review_decisions')
       .select('track_id,decision,reason,created_at')
@@ -239,29 +253,44 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       const {data:controlsData,error:controlsError}=await supabase.rpc('get_release_controls')
       if(controlsError||!controlsData)throw controlsError||new Error('Release controls are unavailable. Please retry.')
       const controls={moderation_enabled:profile?.moderation_override ?? controlsData.moderation_enabled!==false,ai_detection_enabled:controlsData.ai_detection_enabled!==false}
+      let aiFlagged = existingScreening?.status === 'flagged'
+      let duplicateCount = 0
+      let nearDuplicateCount = 0
+      let sampleOverlapCount = 0
       if (controls.ai_detection_enabled && existingScreening?.status !== 'clear') {
-        setNotice('Checking the original master for AI-generated music…')
+        setNotice('Checking the original master and catalogue for integrity signals…')
         const { data, error: scanError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: trackId } })
         if (scanError) throw scanError
         const status = data?.status as string | undefined
+        duplicateCount = Number(data?.exact_duplicate_count || 0)
+        nearDuplicateCount = Number(data?.near_duplicate_count || 0)
+        sampleOverlapCount = Number(data?.sample_overlap_count || 0)
         if (status === 'pending') {
-          setNotice(!controls.moderation_enabled ? 'Your release is being prepared. Please try publishing again shortly.' : 'AI screening is still processing. Check again shortly.')
+          setNotice('AI screening is still processing. Check again shortly.')
           await loadTracks(user.id)
           return
         }
-        if (status !== 'clear') {
-          setNotice(!controls.moderation_enabled ? 'Your release could not be published yet. Please try again shortly.' : data?.message || 'AI screening did not pass. The release remains private.')
+        if (status === 'flagged') {
+          aiFlagged = true
+          setNotice('A possible AI-origin signal was detected. The release will be sent to human review, not automatically rejected.')
+        } else if (status !== 'clear') {
+          setNotice(data?.message || 'The integrity scan could not complete. Your release remains private.')
           await loadTracks(user.id)
           return
         }
       } else if (!controls.ai_detection_enabled) {
-        setNotice('AI detection is OFF. Submitting your release using the current moderation setting…')
+        setNotice('AI screening is disabled by platform settings. Submitting under the current moderation policy…')
       } else {
-        setNotice('Submitting your cleared release…')
+        setNotice('Submitting your release for publication or review…')
       }
       const {data:submittedStatus,error:submitError}=await supabase.rpc('submit_track_release',{p_track_id:trackId})
       if(submitError)throw submitError
-      setNotice(submittedStatus==='published'?'Your release is now published on SONIQRA.':controls.moderation_enabled?'Your release has been submitted for review.':'Your release has been saved.')
+      const forcedReview = aiFlagged || duplicateCount > 0 || nearDuplicateCount > 0 || sampleOverlapCount > 0
+      setNotice(submittedStatus==='published'
+        ? 'Your release is now published on SONIQRA.'
+        : forcedReview
+          ? 'Integrity signals found. Your release has been sent to a human moderator for review.'
+          : 'Your release has been submitted for human review.')
       await loadTracks(user.id)
       onUploaded()
     } catch (cause) {
@@ -692,7 +721,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     </form>}
     {showForm && <form className="creator-upload-form" onSubmit={submitUpload}>
       <div className="creator-form-heading"><div><div className="eyebrow">NEW RELEASE</div><h2>{releaseType === 'song' ? 'Release a song' : 'Upload a beat'}</h2><p>Original files stay private. Choose any JPG, PNG or WEBP image; you can crop it to the required square size before upload. {moderationEnabled ? 'New releases wait for human moderation.' : 'Eligible releases can publish directly.'}</p></div><span className="private-pill">PRIVATE ORIGINALS</span></div>
-      {moderationEnabled && releaseControls.ai_detection_enabled && <div className="creator-ai-screening-note ai-screening-pending" role="note"><strong>Important: AI detection is not definitive</strong><span>Orphea can miss AI-generated music, including some Suno outputs. A “human-made” score is not proof.</span></div>}
+      {moderationEnabled && releaseControls.ai_detection_enabled && <div className="creator-ai-screening-note ai-screening-pending" role="note"><strong>Important: AI detection is not definitive</strong><span>Orphea and Fakeprint cover different audio signals but have limited generator coverage. A low score is not proof of human authorship.</span></div>}
       <div className="creator-form-grid"><label className="wide-field">Release type<ThemedSelect value={releaseType} onChange={value => { const next=value as 'beat'|'song'; setReleaseType(next); setSelectedTiers(next==='beat'?['mp3']:[]) }} options={[{value:'beat',label:'Beat / Instrumental'},{value:'song',label:'Song / Vocal release'}]}/></label><label>Track title<input required maxLength={100} value={title} onChange={event => setTitle(event.target.value)} placeholder="e.g. Midnight Run" /></label><label>Genre<ThemedSelect value={genre} onChange={setGenre} options={['Trap','R&B','Drill','Afro','Pop','Hip-hop','Lo-fi','Electronic','Other'].map(item=>({value:item,label:item}))}/></label><label>BPM <small>{releaseType === 'song' ? 'Optional' : 'Tempo'}</small><input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label><label>Musical key <small>{releaseType === 'song' ? 'Optional' : 'Key'}</small><input value={musicalKey} onChange={event => setMusicalKey(event.target.value)} placeholder="C min" /></label><label className="wide-field">Description<textarea rows={3} maxLength={1000} value={description} onChange={event => setDescription(event.target.value)} placeholder="Tell buyers about the sound…" /></label></div>
       <div className="creator-file-grid"><label className="file-drop"><FileAudio size={20} /><strong>Audio preview</strong><span>{preview?.name || 'Choose MP3 / WAV preview (max 30 MB)'}</span><input type="file" accept="audio/*" onChange={event => setPreview(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><Music2 size={20} /><strong>Original audio</strong><span>{original?.name || 'Private master file (max 50 MB)'}</span><input type="file" accept="audio/*" onChange={event => setOriginal(event.target.files?.[0] ?? null)} /></label><label className="file-drop"><ImagePlus size={20} /><strong>Cover artwork</strong><span>{cover?.name || 'JPG / PNG / WEBP · max 10 MB · crop editor included'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { const file = event.target.files?.[0]; if (file) setCropRequest({ file, target: 'cover' }); event.currentTarget.value = '' }} /></label></div>
       <p className="creator-artwork-guidance">Artwork standard: 1:1 square · automatically exported at 3000 × 3000 pixels. Choose, drag and zoom your image in the crop editor.</p>
@@ -736,16 +765,26 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    {track.status === 'draft' && 'Draft · This release is private. Edit it whenever you are ready to publish.'}
                    {track.status === 'scheduled' && 'Scheduled · This release stays private until its scheduled time.'}
                    {track.status === 'scheduled' && track.scheduled_at && ' Publishes ' + new Date(track.scheduled_at).toLocaleString() + (moderationEnabled ? ', then enters human review.' : ', then goes live after enabled checks.')}
-                   {!moderationEnabled && ['under_review', 'rejected'].includes(track.status) && 'Private · This release is not currently visible in the marketplace.'}
-                    {moderationEnabled && track.status === 'under_review' && 'In review · Your release has been submitted. We’ll show the decision here when moderation is complete.'}
+                   {!moderationEnabled && track.status === 'rejected' && 'Private · This release is not currently visible in the marketplace.'}
+                    {track.status === 'under_review' && 'In review · Your release has been sent to the human moderation queue. We’ll show the decision here when moderation is complete.'}
                    {moderationEnabled && track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
                    {track.status === 'published' && 'Published · Available in the SONIQRA marketplace.'}
                  </div>
-                 {moderationEnabled && aiScreenings[track.id] && (
+                 {(integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').length > 0 && <div className="creator-integrity-note" role="status">
+                   <strong>Audio-integrity check needs a human look</strong>
+                   <span>{(integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').some(finding => finding.finding_type === 'exact_duplicate')
+                     ? 'An exact copy of this uploaded file was found in the SONIQRA catalogue. This is a duplicate signal, not a copyright verdict. The release is routed to human review.'
+                     : (integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').some(finding => finding.finding_type === 'near_duplicate')
+                       ? 'A matching audio passage was found in another SONIQRA release. This is a similarity signal, not proof of copying; a human moderator will review it.'
+                       : (integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').some(finding => finding.finding_type === 'sample_overlap')
+                         ? 'A possible match was found in SONIQRA’s licensed sample reference index. A moderator will verify the reference and its rights.'
+                         : 'An audio-integrity signal is awaiting moderator review.'}</span>
+                 </div>}
+                 {aiScreenings[track.id] && (
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
                      <strong>{aiScreenings[track.id].status === 'clear' ? 'Preliminary scan: no AI flag' : aiScreenings[track.id].status === 'flagged' ? 'Preliminary scan: possible AI detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
                      <span>{aiScreenings[track.id].status === 'clear'
-                       ? 'Orphea did not flag this master, but it can miss AI music (including some Suno tracks). This is not proof of human authorship. '+(moderationEnabled ? 'Human moderation is still required.' : '')
+                       ? 'The available open-source checks did not raise a strong signal. They can miss newer generators and are not proof of human authorship. '+(moderationEnabled ? 'Human moderation is still required.' : '')
                        : aiScreenings[track.id].status === 'flagged'
                          ? 'The detector raised a possible AI flag. A human moderator will review it before any publication decision.'
                          : aiScreenings[track.id].status === 'pending'
@@ -754,7 +793,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                              ? 'The detector could not complete. This release stays private until a scan succeeds.'
                              : 'This release predates automated screening. Run a scan before resubmitting it.'}
                      </span>
-                     {aiScreenings[track.id].ai_score !== null && <small>Experimental detector estimate: {(aiScreenings[track.id].ai_score! * 100).toFixed(1)}% · not proof</small>}
+                     {aiScreenings[track.id].ai_score !== null && <small>Combined advisory estimate: {(aiScreenings[track.id].ai_score! * 100).toFixed(1)}% · not proof</small>}
+                     {typeof aiScreenings[track.id].result?.models?.orphea?.ai_probability === 'number' && <small>Orphea signal: {(aiScreenings[track.id].result!.models!.orphea!.ai_probability! * 100).toFixed(1)}% AI-origin probability</small>}
+                     {typeof aiScreenings[track.id].result?.models?.fakeprint?.ai_probability === 'number' && <small>Fakeprint signal: {(aiScreenings[track.id].result!.models!.fakeprint!.ai_probability! * 100).toFixed(1)}% · limited to known model families</small>}
+                     {aiScreenings[track.id].result?.models?.fakeprint?.available === false && <small>Second model unavailable: {String(aiScreenings[track.id].result?.models?.fakeprint?.reason || 'could not run')}</small>}
                    </div>
                  )}
                  {track.status === 'scheduled' && <div className="creator-ai-screening-action"><button type="button" className="outline-small" onClick={async () => { if (!supabase || !user) return; setError(''); setNotice('Cancelling scheduled release…'); const { error:cancelError } = await supabase.rpc('cancel_scheduled_track_release', { p_track_id: track.id }); if (cancelError) { setError(cancelError.message); setNotice(''); return } setNotice('Schedule cancelled. Your release is now a private draft.'); await loadTracks(user.id) }}>Cancel schedule</button></div>}

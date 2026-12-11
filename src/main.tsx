@@ -4,6 +4,7 @@ import App from './App'
 import './styles.css'
 import './theme.css'
 import './motion.css'
+import './marketplace-v2.css'
 
 type BoundaryState = { error: Error | null }
 
