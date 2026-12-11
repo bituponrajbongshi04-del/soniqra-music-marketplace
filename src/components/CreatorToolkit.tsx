@@ -35,7 +35,7 @@ export default function CreatorToolkit() {
 
   const progress = checked.filter(Boolean).length
   const splitTotal = shares.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0)
-  const validSplit = splitTotal === 100 && shares.every(value => value >= 0 && value <= 100)
+  const validSplit = Math.abs(splitTotal - 100) < 0.001 && shares.every(value => value >= 0 && value <= 100)
   const amount = Math.max(0, Number(total) || 0)
   const metadataText = useMemo(() => [
     meta.title.trim() && 'Title: ' + meta.title.trim(),
@@ -55,7 +55,7 @@ export default function CreatorToolkit() {
     if (next.length >= 2) {
       const intervals = next.slice(1).map((time, index) => time - next[index]).filter(value => value > 0)
       const average = intervals.reduce((sum, value) => sum + value, 0) / intervals.length
-      if (average > 0) setBpm(String(Math.round(60000 / average)))
+      if (average > 0) setBpm(String(Math.max(30, Math.min(300, Math.round(60000 / average)))))
     }
   }
   const resetTaps = () => { setTapTimes([]); setBpm('120') }
@@ -84,14 +84,14 @@ export default function CreatorToolkit() {
       <div className="tempo-readout"><strong>{bpm}</strong><span>BPM</span></div>
       <button className="tempo-tap" onClick={tap}>TAP TO THE BEAT</button>
       <div className="tempo-footer"><span>{tapTimes.length ? tapTimes.length + ' taps · keep a steady rhythm' : 'Tap at least twice to calculate tempo'}</span><button onClick={resetTaps}><RotateCcw size={14}/> Reset</button></div>
-      <label className="toolkit-field tempo-manual">Manual BPM<input type="number" min="20" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label>
+      <label className="toolkit-field tempo-manual">Manual BPM<input type="number" min="30" max="300" value={bpm} onChange={event => setBpm(event.target.value)} /></label>
     </div>}
 
     {tab === 'splits' && <div className="toolkit-card">
       <div className="toolkit-card-title"><div><span className="toolkit-kicker">COLLABORATION MATH</span><h2>Revenue split calculator</h2><p>Estimate how a hypothetical amount would be divided between collaborators.</p></div><Calculator size={22}/></div>
       <label className="toolkit-field">Example amount (INR)<input type="number" min="0" value={total} onChange={event => setTotal(event.target.value)} /></label>
       <div className="split-people">{names.map((name, index) => <div className="split-person" key={index}><label className="toolkit-field">Participant {index + 1}<input value={name} onChange={event => setNames(current => current.map((item, i) => i === index ? event.target.value : item))}/></label><label className="toolkit-field">Share (%)<input type="number" min="0" max="100" value={shares[index]} onChange={event => updateShare(index, Number(event.target.value))}/></label><strong>{money(amount * shares[index] / 100)}</strong></div>)}</div>
-      <div className={validSplit ? 'split-total valid' : 'split-total invalid'}><span>Total share</span><strong>{splitTotal}%</strong><small>{validSplit ? 'Shares add up to 100%.' : 'Adjust the percentages so the total equals exactly 100%.'}</small></div>
+      <div className={validSplit ? 'split-total valid' : 'split-total invalid'}><span>Total share</span><strong>{Number(splitTotal.toFixed(2))}%</strong><small>{validSplit ? 'Shares add up to 100%.' : 'Adjust the percentages so the total equals exactly 100%.'}</small></div>
       <p className="toolkit-disclaimer">Planning estimate only. This does not create a legal agreement, confirm ownership, deduct platform fees or represent a verified sale.</p>
     </div>}
 
@@ -109,7 +109,7 @@ export default function CreatorToolkit() {
         <label className="toolkit-field">Artist name<input value={meta.artist} onChange={event => setMeta(current => ({...current,artist:event.target.value}))} placeholder="Artist name"/></label>
         <label className="toolkit-field">Producer<input value={meta.producer} onChange={event => setMeta(current => ({...current,producer:event.target.value}))} placeholder="Producer name"/></label>
         <label className="toolkit-field">Genre<input value={meta.genre} onChange={event => setMeta(current => ({...current,genre:event.target.value}))} placeholder="Genre"/></label>
-        <label className="toolkit-field">BPM<input type="number" min="20" max="300" value={meta.bpm} onChange={event => setMeta(current => ({...current,bpm:event.target.value}))}/></label>
+        <label className="toolkit-field">BPM<input type="number" min="30" max="300" value={meta.bpm} onChange={event => setMeta(current => ({...current,bpm:event.target.value}))}/></label>
         <label className="toolkit-field">Musical key<input value={meta.key} onChange={event => setMeta(current => ({...current,key:event.target.value}))} placeholder="e.g. F# minor"/></label>
         <label className="toolkit-field">Mood<input value={meta.mood} onChange={event => setMeta(current => ({...current,mood:event.target.value}))} placeholder="Mood / vibe"/></label>
         <label className="toolkit-field metadata-wide">Tags<input value={meta.tags} onChange={event => setMeta(current => ({...current,tags:event.target.value}))} placeholder="Comma-separated tags"/></label>
