@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, LoaderCircle, Music2, RefreshCw, ShieldCheck, XCircle, Image as ImageIcon } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import CopyrightReviewQueue from './CopyrightReviewQueue'
+import SampleReferenceAdmin from './SampleReferenceAdmin'
 
 type ReviewFinding = { id:string; track_id:string; finding_type:string; severity:string; confidence:number|null; matched_track_id:string|null; evidence:Record<string,unknown>; review_status:'open'|'confirmed'|'dismissed'|'resolved'; created_at:string }
 type ReviewScreening = {
@@ -32,6 +33,7 @@ type ReviewTrack = {
 
 export default function AdminModeration({ userId }: { userId: string }) {
   const [role, setRole] = useState<string | null>(null)
+  const [view, setView] = useState<'queue'|'references'>('queue')
   const [tracks, setTracks] = useState<ReviewTrack[]>([])
   const [screenings, setScreenings] = useState<Record<string, ReviewScreening>>({})
   const [integrityFindings, setIntegrityFindings] = useState<Record<string, ReviewFinding[]>>({})
@@ -171,8 +173,15 @@ export default function AdminModeration({ userId }: { userId: string }) {
   if (loading) return <section className="moderation-page"><div className="creator-loading"><LoaderCircle className="spin" size={20} /> Checking moderation access…</div></section>
   if (role !== 'admin' && role !== 'moderator') return <section className="moderation-page"><div className="moderation-denied"><ShieldCheck size={28} /><h1>Moderation is restricted.</h1><p>This workspace is available only to authorized SONIQRA moderators and administrators. Your account has not been granted that role.</p></div></section>
 
+  if (view === 'references' && role === 'admin') return <section className="moderation-page">
+    <div className="moderation-heading"><div><div className="eyebrow"><ShieldCheck size={13} /> TRUST & SAFETY</div><h1>Sample reference <em>index.</em></h1><p>Index rights-cleared reference samples for automatic catalogue checks.</p></div><button className="outline-small" onClick={() => setView('queue')}>Back to review queue</button></div>
+    <div className="moderation-tabs"><button type="button" onClick={() => setView('queue')}>Review queue</button><button type="button" className="active">Sample reference index</button></div>
+    <SampleReferenceAdmin userId={userId}/>
+  </section>
+
   return <section className="moderation-page">
     <div className="moderation-heading"><div><div className="eyebrow"><ShieldCheck size={13} /> TRUST & SAFETY</div><h1>Release <em>moderation.</em></h1><p>Review creator submissions before they become visible in the public marketplace.</p></div><button className="outline-small" onClick={() => void load()}><RefreshCw size={13} /> Refresh queue</button></div>
+    {role === 'admin' && <div className="moderation-tabs"><button type="button" className="active">Review queue</button><button type="button" onClick={() => setView('references')}>Sample reference index</button></div>}
     <div className="moderator-welcome"><div><strong>Moderator workspace</strong><span>Review releases, inspect original artwork, and give creators clear, actionable feedback.</span></div><span className="moderator-role-chip">{role === 'admin' ? 'ADMIN ACCESS' : 'MODERATOR ACCESS'}</span></div>
     <div className="moderation-summary"><strong>{tracks.length}</strong><span>SUBMISSIONS WAITING FOR REVIEW</span><small>Only approved releases are published to the marketplace.</small></div>
     <div className="moderator-workload"><div><span>QUEUE SIZE</span><strong>{tracks.length}</strong><small>Releases awaiting a decision</small></div><div><span>REVIEW STANDARD</span><strong>Human-led</strong><small>AI results are advisory, never proof</small></div><div><span>ARTWORK CHECK</span><strong>3000 × 3000</strong><small>Inspect the original, not only thumbnail</small></div></div>
