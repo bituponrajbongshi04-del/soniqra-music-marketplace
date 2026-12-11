@@ -505,13 +505,14 @@ function App() {
                     <div className={playing === track.id ? 'discover-waveform is-playing' : 'discover-waveform'} aria-label={playing === track.id ? 'Sound is playing' : 'Audio waveform'}>
                       {waveformBars(track.id).slice(0, 36).map((height, index) => <span key={index} style={{ height: height + '%' }} />)}
                     </div>
-                    <div className="market-card-bottom">
-                      <span>{track.genre} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.key}</span>
-                      <strong>{track.hasLicenses ? (track.price > 0 ? 'From ₹' + track.price.toLocaleString('en-IN') : 'Free non-profit option') : 'License details on request'}</strong>
-                      <button type="button" onClick={event => { event.stopPropagation(); openPublicTrack(track.id) }}>Compare licenses <ArrowRight size={14}/></button>
-                    </div>
                   </div>
-                </article>)}
+                  <div className="market-card-bottom">
+                    <span>{track.genre} · {track.bpm ? track.bpm + ' BPM' : 'BPM —'} · {track.key}</span>
+                    <strong>{track.hasLicenses ? (track.price > 0 ? 'From ₹' + track.price.toLocaleString('en-IN') : 'Free non-profit option') : 'License details on request'}</strong>
+                    <button type="button" onClick={event => { event.stopPropagation(); openPublicTrack(track.id) }}>Compare licenses <ArrowRight size={14}/></button>
+                  </div>
+                </div>
+              </article>)}
               {filtered.length === 0 && <div className="empty-state"><Search size={25} /><strong>{activeNav === 'Saved sounds' ? 'No saved sounds yet' : activeNav === 'Songs' ? 'No songs released yet' : catalogueMessage || 'No sounds found'}</strong><span>{activeNav === 'Saved sounds' ? 'Tap the heart on any sound to save it here.' : isSupabaseConfigured ? 'Published creator uploads will appear here.' : 'Connect the SONIQRA backend to load the live catalogue.'}</span><button onClick={() => { setSearch(''); setGenre('All sounds'); setTempoRange('any'); setMusicalKey('any'); setSortBy('newest') }}>Clear filters</button></div>}
             </div>
           </section>
