@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import decodeAudio from "npm:@audio/decode@4.4.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,6 +32,161 @@ function parseScore(value: string, verdict: boolean | null): number | null {
   const normalized = Math.max(0, Math.min(1, n > 1 ? n / 100 : n));
   return humanMatch || verdict === false ? 1 - normalized : normalized;
 }
+
+/*
+ * Secondary AI-origin signal:
+ * - Model/weights: lofcz/ai-music-detector (MIT)
+ * - Method: spectral fakeprint logistic regression, based on its published inference.py.
+ * - Scope: model card names Suno <= 5 and Udio <= 1.5; 30-second CPU-bounded window.
+ * - Advisory only. Never treated as proof or an automatic copyright decision.
+ */
+type FakeprintModel = { weights: Float32Array; bias: number };
+let fakeprintModelPromise: Promise<FakeprintModel> | null = null;
+
+async function loadFakeprintModel(): Promise<FakeprintModel> {
+  if (!fakeprintModelPromise) {
+    fakeprintModelPromise = (async () => {
+      const response = await fetch("https://huggingface.co/lofcz/ai-music-detector/resolve/main/model.safetensors", {
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!response.ok) throw new Error("The open-source fakeprint model could not be downloaded.");
+      const buffer = await response.arrayBuffer();
+      const view = new DataView(buffer);
+      const headerLength = Number(view.getBigUint64(0, true));
+      if (!Number.isFinite(headerLength) || headerLength <= 0 || headerLength > 64_000) {
+        throw new Error("The fakeprint model header is invalid.");
+      }
+      const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, headerLength)));
+      const dataStart = 8 + headerLength;
+      const weightInfo = header.weights;
+      const biasInfo = header.bias;
+      if (weightInfo?.dtype !== "F32" || biasInfo?.dtype !== "F32" ||
+          !Array.isArray(weightInfo?.data_offsets) || !Array.isArray(biasInfo?.data_offsets) ||
+          weightInfo?.shape?.[0] !== 1 || weightInfo?.shape?.[1] !== 3585) {
+        throw new Error("The fakeprint model tensor layout is unsupported.");
+      }
+      const weights = new Float32Array(3585);
+      for (let i = 0; i < weights.length; i++) {
+        weights[i] = view.getFloat32(dataStart + weightInfo.data_offsets[0] + i * 4, true);
+      }
+      const bias = view.getFloat32(dataStart + biasInfo.data_offsets[0], true);
+      if (!Number.isFinite(bias) || weights.some(value => !Number.isFinite(value))) {
+        throw new Error("The fakeprint model contains invalid weights.");
+      }
+      return { weights, bias };
+    })().catch(error => {
+      fakeprintModelPromise = null;
+      throw error;
+    });
+  }
+  return await fakeprintModelPromise;
+}
+
+function fftInPlace(real: Float64Array, imag: Float64Array) {
+  const n = real.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; (j & bit) !== 0; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      const realValue = real[i]; real[i] = real[j]; real[j] = realValue;
+      const imagValue = imag[i]; imag[i] = imag[j]; imag[j] = imagValue;
+    }
+  }
+  for (let size = 2; size <= n; size <<= 1) {
+    const angle = -2 * Math.PI / size;
+    const wr0 = Math.cos(angle), wi0 = Math.sin(angle);
+    for (let start = 0; start < n; start += size) {
+      let wr = 1, wi = 0;
+      for (let j = 0; j < size / 2; j++) {
+        const even = start + j, odd = even + size / 2;
+        const tr = wr * real[odd] - wi * imag[odd];
+        const ti = wr * imag[odd] + wi * real[odd];
+        real[odd] = real[even] - tr; imag[odd] = imag[even] - ti;
+        real[even] += tr; imag[even] += ti;
+        const nextWr = wr * wr0 - wi * wi0;
+        wi = wr * wi0 + wi * wr0; wr = nextWr;
+      }
+    }
+  }
+}
+
+async function runFakeprint(audioBytes: ArrayBuffer): Promise<{ probability: number; duration: number; model: string }> {
+  const decoded = await decodeAudio(audioBytes);
+  const channels = decoded.channelData;
+  const sourceRate = decoded.sampleRate;
+  if (!channels?.length || !channels[0]?.length || !sourceRate) throw new Error("Audio decoder returned no samples.");
+  const sourceLength = Math.min(...channels.map((channel: Float32Array) => channel.length));
+  const sourceDuration = sourceLength / sourceRate;
+  if (sourceDuration < 10) throw new Error("Fakeprint needs at least 10 seconds of audio.");
+  const duration = Math.min(30, sourceDuration);
+  const targetRate = 16_000;
+  const targetLength = Math.floor(duration * targetRate);
+  const mono = new Float32Array(targetLength);
+  for (let i = 0; i < targetLength; i++) {
+    const position = i * sourceRate / targetRate;
+    const base = Math.floor(position);
+    const fraction = position - base;
+    let sample = 0;
+    for (const channel of channels) {
+      const a = channel[Math.min(base, channel.length - 1)] || 0;
+      const b = channel[Math.min(base + 1, channel.length - 1)] || 0;
+      sample += a + (b - a) * fraction;
+    }
+    mono[i] = sample / channels.length;
+  }
+
+  // Match the published model: 16 kHz, 8192-point power spectrogram, 4096 hop,
+  // 1–8 kHz mean dB spectrum, 10-bin lower hull, [-45 dB, +5 dB] residue.
+  const fftSize = 8192, hop = 4096, bins = fftSize / 2 + 1;
+  const frameCount = Math.floor(targetLength / hop) + 1;
+  const meanDb = new Float64Array(bins);
+  const window = Float64Array.from({ length: fftSize }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / fftSize));
+  const real = new Float64Array(fftSize), imag = new Float64Array(fftSize);
+  const reflect = (index: number) => {
+    if (index < 0) return Math.min(targetLength - 1, -index);
+    if (index >= targetLength) return Math.max(0, 2 * targetLength - 2 - index);
+    return index;
+  };
+
+  for (let frame = 0; frame < frameCount; frame++) {
+    const start = frame * hop - fftSize / 2;
+    for (let i = 0; i < fftSize; i++) {
+      real[i] = mono[reflect(start + i)] * window[i];
+      imag[i] = 0;
+    }
+    fftInPlace(real, imag);
+    for (let bin = 0; bin < bins; bin++) {
+      const power = Math.max(1e-10, Math.min(1e6, real[bin] * real[bin] + imag[bin] * imag[bin]));
+      meanDb[bin] += 10 * Math.log10(power);
+    }
+  }
+
+  const spectrum = new Float64Array(3585);
+  for (let i = 0; i < spectrum.length; i++) spectrum[i] = meanDb[i + 512] / frameCount;
+  const residue = new Float32Array(3585);
+  let maxValue = 0;
+  for (let i = 0; i < spectrum.length; i++) {
+    let hull = Infinity;
+    for (let offset = -5; offset <= 4; offset++) {
+      const index = Math.max(0, Math.min(spectrum.length - 1, i + offset));
+      hull = Math.min(hull, spectrum[index]);
+    }
+    hull = Math.max(-45, hull);
+    const value = Math.min(5, Math.max(0, spectrum[i] - hull));
+    residue[i] = value;
+    maxValue = Math.max(maxValue, value);
+  }
+  const normalization = maxValue + 1e-6;
+  for (let i = 0; i < residue.length; i++) residue[i] /= normalization;
+
+  const model = await loadFakeprintModel();
+  let logit = model.bias;
+  for (let i = 0; i < residue.length; i++) logit += residue[i] * model.weights[i];
+  const probability = 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, logit))));
+  return { probability, duration, model: "lofcz/ai-music-detector (fakeprint, MIT)" };
+}
+
 function parseSseResult(raw: string): unknown {
   const events = raw.split(/\r?\n\r?\n/);
   for (const event of events) {
@@ -174,6 +330,14 @@ Deno.serve(async (req: Request) => {
     if (typeof rawResult !== "string" || !rawResult.trim()) throw new Error("Orphea returned no completed text result");
     const verdict = classifyText(rawResult);
     const score = parseScore(rawResult, verdict);
+    let fakeprint: { probability: number; duration: number; model: string } | null = null;
+    let fakeprintError: string | null = null;
+    try {
+      fakeprint = await runFakeprint(audioBytes);
+    } catch (error) {
+      fakeprintError = error instanceof Error ? error.message.slice(0, 220) : "Secondary model unavailable.";
+      console.warn("fakeprint secondary model unavailable", fakeprintError);
+    }
     if (verdict === null) {
       await admin.from("track_ai_screenings").upsert({
         track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
@@ -185,21 +349,37 @@ Deno.serve(async (req: Request) => {
         message: "Orphea completed the scan, but its wording could not be safely classified. Your release remains private." });
     }
 
-    const screeningStatus = verdict ? "flagged" : "clear";
+    const fakeprintFlagged = fakeprint !== null && fakeprint.probability >= 0.65;
+    const screeningFlagged = verdict === true || fakeprintFlagged;
+    const screeningStatus = screeningFlagged ? "flagged" : "clear";
+    const combinedScore = Math.max(score ?? 0, fakeprint?.probability ?? 0);
     const { error: saveError } = await admin.from("track_ai_screenings").upsert({
-      track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
-      status: screeningStatus, is_ai: verdict, ai_score: score,
-      detected_model: "orphea-detect-v1", provider_request_id: null, error_code: null,
-      result: { text: rawResult.slice(0, 1500), verdict: verdict ? "ai" : "human", score, sha256, exact_duplicate_count: duplicateCount },
+      track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
+      status: screeningStatus, is_ai: screeningFlagged, ai_score: combinedScore,
+      detected_model: fakeprint ? "orphea-detect-v1 + lofcz-fakeprint-v1" : "orphea-detect-v1",
+      provider_request_id: null, error_code: null,
+      result: {
+        text: rawResult.slice(0, 1500), verdict: screeningFlagged ? "needs_human_review" : "no_strong_ai_signal",
+        combined_ai_probability: combinedScore, sha256, exact_duplicate_count: duplicateCount,
+        models: {
+          orphea: { ai_probability: score, verdict: verdict ? "ai_signal" : "human_signal", model: "orphea-detect-v1" },
+          fakeprint: fakeprint ? { ai_probability: fakeprint.probability, duration_seconds: fakeprint.duration, model: fakeprint.model } : { available: false, reason: fakeprintError },
+        },
+        limitations: "Automated AI-origin signals are advisory, generator coverage is limited, and human review is required.",
+      },
       updated_at: new Date().toISOString(),
     });
     if (saveError) throw new Error("Could not save screening result: " + saveError.message);
 
-    return json(verdict
-      ? { status: "flagged", is_ai: true, ai_score: score, exact_duplicate_count: duplicateCount, detector_result: rawResult.slice(0, 500),
-          message: "Orphea flagged this audio as potentially AI-generated. The release remains private." }
-      : { status: "clear", is_ai: false, ai_score: score, exact_duplicate_count: duplicateCount, detector_result: rawResult.slice(0, 500),
-          message: "Orphea classified this audio as human-made. You can submit the release for moderation." });
+    return json(screeningFlagged
+      ? { status: "flagged", is_ai: true, ai_score: combinedScore, exact_duplicate_count: duplicateCount,
+          detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
+          message: "One or more open-source AI-origin checks raised a signal. Your release is routed to a human moderator; this is not proof of AI authorship." }
+      : { status: "clear", is_ai: false, ai_score: combinedScore, exact_duplicate_count: duplicateCount,
+          detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
+          message: fakeprint
+            ? "Neither open-source check raised a strong AI-origin signal. This is not proof of human authorship; you can submit for review."
+            : "Orphea completed the primary check; the second model was unavailable. You can submit for review, but the result is advisory." });
   } catch (error) {
     console.error("screen-track-audio failed", error);
     if (trackId) {
