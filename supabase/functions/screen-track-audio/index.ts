@@ -301,57 +301,73 @@ Deno.serve(async (req: Request) => {
     }
     const duplicateCount = duplicateRows?.length ?? 0;
 
-    // Gradio's file endpoint returns a server-side FileData path used by /call/detect.
-    const uploadForm = new FormData();
-    const filename = track.original_path.split("/").pop() || "soniqra-audio";
-    uploadForm.append("files", audioBlob, filename);
-    const headers = new Headers();
-    if (HF_TOKEN) headers.set("Authorization", "Bearer " + HF_TOKEN);
-    const uploadResponse = await fetch(SPACE_URL + "/gradio_api/upload", {
-      method: "POST", headers, body: uploadForm, signal: AbortSignal.timeout(60_000),
-    });
-    if (!uploadResponse.ok) throw new Error("Orphea file upload failed with HTTP " + uploadResponse.status);
-    const uploaded = await uploadResponse.json();
-    const uploadedPath = Array.isArray(uploaded) ? uploaded[0] : uploaded;
-    if (typeof uploadedPath !== "string" || !uploadedPath) throw new Error("Orphea returned an invalid uploaded-file path");
+    // Run the second open-source model alongside Orphea to reduce total wait time.
+    const fakeprintPromise = runFakeprint(audioBytes)
+      .then(result => ({ result, error: null as string | null }))
+      .catch(error => ({
+        result: null,
+        error: error instanceof Error ? error.message.slice(0, 220) : "Secondary model unavailable.",
+      }));
 
-    const callResponse = await fetch(SPACE_URL + "/gradio_api/call/detect", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(HF_TOKEN ? { Authorization: "Bearer " + HF_TOKEN } : {}) },
-      body: JSON.stringify({ data: [{ path: uploadedPath, meta: { _type: "gradio.FileData" } }] }),
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!callResponse.ok) throw new Error("Orphea prediction request failed with HTTP " + callResponse.status);
-    const callData = await callResponse.json();
-    if (typeof callData?.event_id !== "string") throw new Error("Orphea did not return a queue event ID");
+    let rawResult = "";
+    let verdict: boolean | null = null;
+    let score: number | null = null;
+    let orpheaError: string | null = null;
 
-    const resultResponse = await fetch(SPACE_URL + "/gradio_api/call/detect/" + encodeURIComponent(callData.event_id), {
-      headers: HF_TOKEN ? { Authorization: "Bearer " + HF_TOKEN } : {},
-      signal: AbortSignal.timeout(120_000),
-    });
-    if (!resultResponse.ok) throw new Error("Orphea result request failed with HTTP " + resultResponse.status);
-    const resultText = await resultResponse.text();
-    const rawResult = parseSseResult(resultText);
-    if (typeof rawResult !== "string" || !rawResult.trim()) throw new Error("Orphea returned no completed text result");
-    const verdict = classifyText(rawResult);
-    const score = parseScore(rawResult, verdict);
-    let fakeprint: { probability: number; duration: number; model: string } | null = null;
-    let fakeprintError: string | null = null;
     try {
-      fakeprint = await runFakeprint(audioBytes);
+      // Gradio's file endpoint returns a server-side FileData path used by /call/detect.
+      const uploadForm = new FormData();
+      const filename = track.original_path.split("/").pop() || "soniqra-audio";
+      uploadForm.append("files", audioBlob, filename);
+      const headers = new Headers();
+      if (HF_TOKEN) headers.set("Authorization", "Bearer " + HF_TOKEN);
+      const uploadResponse = await fetch(SPACE_URL + "/gradio_api/upload", {
+        method: "POST", headers, body: uploadForm, signal: AbortSignal.timeout(60_000),
+      });
+      if (!uploadResponse.ok) throw new Error("Orphea file upload failed with HTTP " + uploadResponse.status);
+      const uploaded = await uploadResponse.json();
+      const uploadedPath = Array.isArray(uploaded) ? uploaded[0] : uploaded;
+      if (typeof uploadedPath !== "string" || !uploadedPath) throw new Error("Orphea returned an invalid uploaded-file path");
+
+      const callResponse = await fetch(SPACE_URL + "/gradio_api/call/detect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(HF_TOKEN ? { Authorization: "Bearer " + HF_TOKEN } : {}) },
+        body: JSON.stringify({ data: [{ path: uploadedPath, meta: { _type: "gradio.FileData" } }] }),
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!callResponse.ok) throw new Error("Orphea prediction request failed with HTTP " + callResponse.status);
+      const callData = await callResponse.json();
+      if (typeof callData?.event_id !== "string") throw new Error("Orphea did not return a queue event ID");
+
+      const resultResponse = await fetch(SPACE_URL + "/gradio_api/call/detect/" + encodeURIComponent(callData.event_id), {
+        headers: HF_TOKEN ? { Authorization: "Bearer " + HF_TOKEN } : {},
+        signal: AbortSignal.timeout(120_000),
+      });
+      if (!resultResponse.ok) throw new Error("Orphea result request failed with HTTP " + resultResponse.status);
+      const resultText = await resultResponse.text();
+      const parsedResult = parseSseResult(resultText);
+      if (typeof parsedResult !== "string" || !parsedResult.trim()) throw new Error("Orphea returned no completed text result");
+      rawResult = parsedResult;
+      verdict = classifyText(rawResult);
+      score = parseScore(rawResult, verdict);
     } catch (error) {
-      fakeprintError = error instanceof Error ? error.message.slice(0, 220) : "Secondary model unavailable.";
-      console.warn("fakeprint secondary model unavailable", fakeprintError);
+      orpheaError = error instanceof Error ? error.message.slice(0, 220) : "Orphea model unavailable.";
+      console.warn("Orphea primary model unavailable", orpheaError);
     }
+
+    const fakeprintOutcome = await fakeprintPromise;
+    const fakeprint = fakeprintOutcome.result;
+    const fakeprintError = fakeprintOutcome.error;
     if (verdict === null && !fakeprint) {
       await admin.from("track_ai_screenings").upsert({
         track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
-        status: "error", is_ai: null, error_code: "unrecognized_detector_result",
-        result: { raw_text: rawResult.slice(0, 1500) }, updated_at: new Date().toISOString(),
+        status: "error", is_ai: null, error_code: "all_detectors_unavailable",
+        result: { raw_text: rawResult.slice(0, 1500), orphea_error: orpheaError, fakeprint_error: fakeprintError },
+        updated_at: new Date().toISOString(),
       });
-      return json({ status: "error", error_code: "unrecognized_detector_result",
+      return json({ status: "error", error_code: "all_detectors_unavailable",
         detector_result: rawResult.slice(0, 500),
-        message: "Orphea completed the scan, but its wording could not be safely classified. Your release remains private." });
+        message: "Neither open-source AI-origin check could complete. Your release remains private; retry later." });
     }
 
     const fakeprintFlagged = fakeprint !== null && fakeprint.probability >= 0.65;
@@ -362,13 +378,13 @@ Deno.serve(async (req: Request) => {
     const { error: saveError } = await admin.from("track_ai_screenings").upsert({
       track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
       status: screeningStatus, is_ai: screeningFlagged, ai_score: combinedScore,
-      detected_model: fakeprint ? "orphea-detect-v1 + lofcz-fakeprint-v1" : "orphea-detect-v1",
+      detected_model: [verdict !== null ? "orphea-detect-v1" : null, fakeprint ? "lofcz-fakeprint-v1" : null].filter(Boolean).join(" + "),
       provider_request_id: null, error_code: null,
       result: {
         text: rawResult.slice(0, 1500), verdict: screeningFlagged ? "needs_human_review" : "no_strong_ai_signal",
         combined_ai_probability: combinedScore, sha256, exact_duplicate_count: duplicateCount,
         models: {
-          orphea: { ai_probability: score, verdict: verdict === null ? "unrecognized_output" : verdict ? "ai_signal" : "human_signal", model: "orphea-detect-v1" },
+          orphea: { ai_probability: score, verdict: verdict === null ? (orpheaError ? "unavailable" : "unrecognized_output") : verdict ? "ai_signal" : "human_signal", model: "orphea-detect-v1", error: orpheaError },
           fakeprint: fakeprint ? { ai_probability: fakeprint.probability, duration_seconds: fakeprint.duration, model: fakeprint.model } : { available: false, reason: fakeprintError },
         },
         limitations: "Automated AI-origin signals are advisory, generator coverage is limited, and human review is required.",
@@ -384,7 +400,7 @@ Deno.serve(async (req: Request) => {
       : { status: "clear", is_ai: false, ai_score: combinedScore, exact_duplicate_count: duplicateCount,
           detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
           message: verdict === null
-            ? "Orphea returned an unrecognized result; the secondary fakeprint model did not raise a strong signal. This is advisory, not proof."
+            ? "Only the secondary fakeprint model completed and it did not raise a strong signal. This is advisory, not proof."
             : fakeprint
               ? "Neither open-source check raised a strong AI-origin signal. This is not proof of human authorship; you can submit for review."
               : "Orphea completed the primary check; the second model was unavailable. You can submit for review, but the result is advisory." });
