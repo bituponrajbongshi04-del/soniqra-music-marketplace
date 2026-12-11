@@ -126,7 +126,7 @@ async function runFakeprint(audioBytes: ArrayBuffer): Promise<{
   if (!channels?.length || !channels[0]?.length || !sourceRate) throw new Error("Audio decoder returned no samples.");
   const sourceLength = Math.min(...channels.map((channel: Float32Array) => channel.length));
   const sourceDuration = sourceLength / sourceRate;
-  if (sourceDuration < 10) throw new Error("Fakeprint needs at least 10 seconds of audio.");
+  if (sourceDuration < 2.56) throw new Error("Audio needs at least 2.56 seconds for a catalogue signature.");
   const duration = Math.min(30, sourceDuration);
   const targetRate = 16_000;
   const targetLength = Math.floor(duration * targetRate);
@@ -206,14 +206,16 @@ async function runFakeprint(audioBytes: ArrayBuffer): Promise<{
   for (let i = 0; i < residue.length; i++) residue[i] /= normalization;
 
   let probability: number | null = null;
-  let modelError: string | null = null;
-  try {
-    const model = await loadFakeprintModel();
-    let logit = model.bias;
-    for (let i = 0; i < residue.length; i++) logit += residue[i] * model.weights[i];
-    probability = 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, logit))));
-  } catch (error) {
-    modelError = error instanceof Error ? error.message.slice(0, 220) : "Fakeprint model unavailable.";
+  let modelError: string | null = sourceDuration < 10 ? "Fakeprint AI classifier needs at least 10 seconds of audio; catalogue similarity is still available." : null;
+  if (sourceDuration >= 10) {
+    try {
+      const model = await loadFakeprintModel();
+      let logit = model.bias;
+      for (let i = 0; i < residue.length; i++) logit += residue[i] * model.weights[i];
+      probability = 1 / (1 + Math.exp(-Math.max(-40, Math.min(40, logit))));
+    } catch (error) {
+      modelError = error instanceof Error ? error.message.slice(0, 220) : "Fakeprint model unavailable.";
+    }
   }
   return { probability, duration, model: "lofcz/ai-music-detector (fakeprint, MIT)", signature, modelError };
 }
