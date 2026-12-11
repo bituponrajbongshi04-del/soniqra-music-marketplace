@@ -121,7 +121,7 @@ function App() {
   const [cartLoadedFor, setCartLoadedFor] = useState<string | null>(null)
   const cartOwnerKey = userId || 'guest'
 
-  const [siteSettings, setSiteSettings] = useState({hero_eyebrow:'INDEPENDENT MUSIC · CLEAR RIGHTS',hero_title:'Find your next',hero_highlight:'record-ready sound.',hero_subtitle:'Discover original beats and songs, compare usage rights, and license directly from independent creators.',hero_image_url:null as string|null,brand_logo_url:null as string|null,announcement_badge:null as string|null,accent_color:'#9b7cff'})
+  const [siteSettings, setSiteSettings] = useState({hero_eyebrow:'INDEPENDENT MUSIC · CLEAR RIGHTS',hero_title:'Find your next',hero_highlight:'record-ready sound.',hero_subtitle:'Discover original beats and songs, compare usage rights, and license directly from independent creators.',hero_image_url:null as string|null,brand_logo_url:null as string|null,announcement_badge:null as string|null,accent_color:'#2855d9'})
   useEffect(() => {
     if (!supabase) return
     let alive = true
