@@ -485,7 +485,7 @@ Deno.serve(async (req: Request) => {
     if (saveError) throw new Error("Could not save screening result: " + saveError.message);
 
     return json(screeningFlagged
-      ? { status: "flagged", is_ai: true, ai_score: combinedScore, exact_duplicate_count: duplicateCount,
+      ? { status: "flagged", is_ai: true, ai_score: combinedScore, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount,
           detector_result: rawResult.slice(0, 500), models: { orphea: score, fakeprint: fakeprint?.probability ?? null },
           message: "One or more open-source AI-origin checks raised a signal. Your release is routed to a human moderator; this is not proof of AI authorship." }
       : { status: "clear", is_ai: false, ai_score: combinedScore, exact_duplicate_count: duplicateCount,
