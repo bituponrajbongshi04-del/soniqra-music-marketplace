@@ -52,6 +52,11 @@ async function loadFakeprintModel(): Promise<FakeprintModel> {
       });
       if (!response.ok) throw new Error("The open-source fakeprint model could not be downloaded.");
       const buffer = await response.arrayBuffer();
+      const modelDigest = await crypto.subtle.digest("SHA-256", buffer);
+      const modelSha256 = Array.from(new Uint8Array(modelDigest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+      if (modelSha256 !== "9a8324d986bf5b2b6c62892c9bf61409ea476602339f29b1f02a3f3dd4939acd") {
+        throw new Error("The downloaded fakeprint model failed its published SHA-256 integrity check.");
+      }
       const view = new DataView(buffer);
       const headerLength = Number(view.getBigUint64(0, true));
       if (!Number.isFinite(headerLength) || headerLength <= 0 || headerLength > 64_000) {
