@@ -113,9 +113,15 @@ Deno.serve(async (req: Request) => {
       .limit(10);
     if (duplicateQueryError) throw new Error("Could not compare the original against the catalogue: " + duplicateQueryError.message);
 
-    const { error: clearOldFindingsError } = await admin.from("track_integrity_findings")
-      .delete().eq("track_id", trackId).eq("finding_type", "exact_duplicate");
-    if (clearOldFindingsError) throw new Error("Could not refresh previous duplicate findings: " + clearOldFindingsError.message);
+    const { data: previousFingerprint, error: previousFingerprintError } = await admin
+      .from("track_audio_fingerprints").select("sha256").eq("track_id", trackId).maybeSingle();
+    if (previousFingerprintError) throw new Error("Could not read the previous fingerprint: " + previousFingerprintError.message);
+    if (previousFingerprint?.sha256 && previousFingerprint.sha256 !== sha256) {
+      const { error: resolveOldFindingsError } = await admin.from("track_integrity_findings")
+        .update({ review_status: "resolved", review_note: "The creator replaced the original audio after the previous scan." })
+        .eq("track_id", trackId).eq("finding_type", "exact_duplicate").eq("review_status", "open");
+      if (resolveOldFindingsError) throw new Error("Could not resolve stale duplicate findings: " + resolveOldFindingsError.message);
+    }
 
     const { error: fingerprintSaveError } = await admin.from("track_audio_fingerprints").upsert({
       track_id: trackId, creator_id: user.id, sha256, byte_size: audioBlob.size,
@@ -129,7 +135,7 @@ Deno.serve(async (req: Request) => {
         severity: "high", confidence: 1, matched_track_id: match.track_id,
         evidence: { method: "sha256_exact_file", sha256, byte_size: audioBlob.size },
         review_status: "open",
-      }, { onConflict: "track_id,finding_type,matched_track_id" });
+      }, { onConflict: "track_id,finding_type,matched_track_id", ignoreDuplicates: true });
       if (findingError) throw new Error("Could not save duplicate finding: " + findingError.message);
     }
     const duplicateCount = duplicateRows?.length ?? 0;
