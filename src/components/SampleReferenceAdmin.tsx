@@ -13,6 +13,7 @@ export default function SampleReferenceAdmin({userId}:{userId:string}){
   const [file,setFile]=useState<File|null>(null)
   const [attested,setAttested]=useState(false)
   const [busy,setBusy]=useState(false)
+  const [loading,setLoading]=useState(true)
   const [busyId,setBusyId]=useState('')
   const [message,setMessage]=useState('')
   const [error,setError]=useState('')
@@ -24,6 +25,7 @@ export default function SampleReferenceAdmin({userId}:{userId:string}){
       .order('created_at',{ascending:false})
     if(loadError){setError(loadError.message);setLoading(false);return}
     setReferences((data??[]) as SampleReference[])
+    setLoading(false)
   }
   useEffect(()=>{void load()},[])
 
@@ -74,7 +76,7 @@ export default function SampleReferenceAdmin({userId}:{userId:string}){
     {message&&<p className="sample-check-message" role="status">{message}</p>}
     {error&&<p className="sample-reference-error" role="alert">{error}</p>}
     <div className="sample-reference-list-head"><strong>Indexed references</strong><span>{references.filter(r=>r.active).length} active · {references.length} total</span></div>
-    {references.length===0?<div className="sample-reference-empty">No references have been added yet. Add samples with documented rights before expecting automatic sample-match results.</div>:<div className="sample-reference-list">
+    {loading?<div className="sample-reference-empty">Loading reference library…</div>:references.length===0?<div className="sample-reference-empty">No references have been added yet. Add samples with documented rights before expecting automatic sample-match results.</div>:<div className="sample-reference-list">
       {references.map(reference=><article className="sample-reference-row" key={reference.id}>
         <div><strong>{reference.title}</strong><span>{reference.rights_holder} · {Number(reference.duration_seconds).toFixed(1)}s indexed</span>{reference.source_note&&<small>{reference.source_note}</small>}</div>
         <button type="button" disabled={busyId===reference.id} onClick={()=>void toggle(reference)} aria-label={reference.active?'Deactivate reference':'Activate reference'}>{reference.active?<><ToggleRight size={19}/> Active</>:<><ToggleLeft size={19}/> Inactive</>}</button>
