@@ -126,7 +126,14 @@ function App() {
     if (!supabase) return
     let alive = true
     void supabase.from('platform_site_settings').select('hero_eyebrow,hero_title,hero_highlight,hero_subtitle,hero_image_url,brand_logo_url,announcement_badge,accent_color').eq('singleton', true).maybeSingle().then(({data}) => {
-      if (alive && data) setSiteSettings(current => ({...current,...data}))
+      if (alive && data) setSiteSettings(current => ({
+        ...current, ...data,
+        hero_eyebrow: data.hero_eyebrow === "THE SOUND OF WHAT'S NEXT" ? 'INDEPENDENT MUSIC · CLEAR RIGHTS' : data.hero_eyebrow,
+        hero_title: data.hero_title === 'Your next sound' ? 'Find your next' : data.hero_title,
+        hero_highlight: data.hero_highlight === 'starts here.' ? 'record-ready sound.' : data.hero_highlight,
+        hero_subtitle: data.hero_subtitle === 'Discover original beats, connect with creators, and find the sound that moves your next project.' ? 'Discover original beats and songs, compare usage rights, and license directly from independent creators.' : data.hero_subtitle,
+        accent_color: data.accent_color === '#9b7cff' ? '#2855d9' : data.accent_color,
+      }))
     })
     return () => { alive = false }
   }, [])
