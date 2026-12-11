@@ -24,10 +24,11 @@ function classifyText(value: unknown): boolean | null {
   return null;
 }
 function parseScore(value: string, verdict: boolean | null): number | null {
-  // Persist an AI probability, not the human-confidence percentage returned by Orphea.
+  // Persist an AI probability, not a human-confidence percentage or an ambiguous score.
+  if (verdict === null) return null;
   const humanMatch = value.match(/(\d+(?:\.\d+)?)\s*%\s*human\b/i);
   const m = humanMatch ?? value.match(/(?:confidence|probability|score)\s*[:=]\s*(\d+(?:\.\d+)?)\s*%?/i);
-  if (!m) return null;
+  if (!m || (humanMatch && verdict === true)) return null;
   const n = Number(m[1]);
   if (!Number.isFinite(n)) return null;
   const normalized = Math.max(0, Math.min(1, n > 1 ? n / 100 : n));
