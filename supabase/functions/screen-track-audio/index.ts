@@ -448,7 +448,7 @@ Deno.serve(async (req: Request) => {
     let sampleOverlapCount = 0;
     if (fakeprint?.signature?.length) {
       const { data: referenceRows, error: referenceError } = await admin.from("sample_reference_library")
-        .select("id,title,rights_holder,fingerprint")
+        .select("id,title,rights_holder,source_note,fingerprint")
         .eq("active", true)
         .order("created_at", { ascending: false })
         .limit(300);
@@ -468,6 +468,7 @@ Deno.serve(async (req: Request) => {
             reference_id: reference.id,
             reference_title: reference.title,
             rights_holder: reference.rights_holder,
+            source_note: reference.source_note,
             similarity: match.score,
             submitted_track_offset_seconds: match.queryOffset,
             reference_offset_seconds: match.candidateOffset,
