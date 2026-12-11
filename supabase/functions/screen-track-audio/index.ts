@@ -324,17 +324,18 @@ Deno.serve(async (req: Request) => {
     if (duplicateQueryError) throw new Error("Could not compare the original against the catalogue: " + duplicateQueryError.message);
 
     const { data: previousFingerprint, error: previousFingerprintError } = await admin
-      .from("track_audio_fingerprints").select("sha256").eq("track_id", trackId).maybeSingle();
+      .from("track_audio_fingerprints").select("sha256,spectral_signature").eq("track_id", trackId).maybeSingle();
     if (previousFingerprintError) throw new Error("Could not read the previous fingerprint: " + previousFingerprintError.message);
     if (previousFingerprint?.sha256 && previousFingerprint.sha256 !== sha256) {
       const { error: resolveOldFindingsError } = await admin.from("track_integrity_findings")
         .update({ review_status: "resolved", review_note: "The creator replaced the original audio after the previous scan." })
-        .eq("track_id", trackId).eq("finding_type", "exact_duplicate").eq("review_status", "open");
+        .eq("track_id", trackId).in("finding_type", ["exact_duplicate", "near_duplicate"]).eq("review_status", "open");
       if (resolveOldFindingsError) throw new Error("Could not resolve stale duplicate findings: " + resolveOldFindingsError.message);
     }
 
     const { error: fingerprintSaveError } = await admin.from("track_audio_fingerprints").upsert({
       track_id: trackId, creator_id: user.id, sha256, byte_size: audioBlob.size,
+      spectral_signature: previousFingerprint?.sha256 === sha256 ? previousFingerprint.spectral_signature : null,
       updated_at: new Date().toISOString(),
     });
     if (fingerprintSaveError) throw new Error("Could not save audio fingerprint: " + fingerprintSaveError.message);
@@ -348,7 +349,7 @@ Deno.serve(async (req: Request) => {
       }, { onConflict: "track_id,finding_type,matched_track_id", ignoreDuplicates: true });
       if (findingError) throw new Error("Could not save duplicate finding: " + findingError.message);
     }
-    const duplicateCount = duplicateRows?.length ?? 0;
+
 
     // Run the second open-source model alongside Orphea to reduce total wait time.
     const fakeprintPromise = runFakeprint(audioBytes)
@@ -406,8 +407,49 @@ Deno.serve(async (req: Request) => {
 
     const fakeprintOutcome = await fakeprintPromise;
     const fakeprint = fakeprintOutcome.result;
-    const fakeprintError = fakeprintOutcome.error;
-    if (verdict === null && !fakeprint) {
+    const fakeprintError = fakeprintOutcome.error || fakeprint?.modelError || null;
+    let nearDuplicateCount = 0;
+    if (fakeprint?.signature?.length) {
+      const { data: candidates, error: candidateError } = await admin.from("track_audio_fingerprints")
+        .select("track_id,spectral_signature")
+        .neq("track_id", trackId)
+        .not("spectral_signature", "is", null)
+        .limit(200);
+      if (candidateError) throw new Error("Could not compare spectral signatures: " + candidateError.message);
+      for (const candidate of candidates ?? []) {
+        const match = compareSpectralSignatures(fakeprint.signature, candidate.spectral_signature);
+        if (!match || match.score < 0.96) continue;
+        const { error: nearFindingError } = await admin.from("track_integrity_findings").upsert({
+          track_id: trackId, creator_id: user.id, finding_type: "near_duplicate",
+          severity: "high", confidence: Math.max(0, Math.min(1, match.score)),
+          matched_track_id: candidate.track_id,
+          evidence: {
+            method: "spectral_signature_v1",
+            similarity: match.score,
+            submitted_track_offset_seconds: match.queryOffset,
+            catalogue_track_offset_seconds: match.candidateOffset,
+            note: "High acoustic-signature overlap in a 2.56-second sequence. This is a review signal, not proof of copying.",
+          },
+          review_status: "open",
+        }, { onConflict: "track_id,finding_type,matched_track_id", ignoreDuplicates: true });
+        if (nearFindingError) throw new Error("Could not save near-duplicate finding: " + nearFindingError.message);
+      }
+      const { error: signatureSaveError } = await admin.from("track_audio_fingerprints").upsert({
+        track_id: trackId, creator_id: user.id, sha256, byte_size: audioBlob.size,
+        spectral_signature: fakeprint.signature,
+        updated_at: new Date().toISOString(),
+      });
+      if (signatureSaveError) throw new Error("Could not save acoustic signature: " + signatureSaveError.message);
+    }
+
+    const { data: openFindings, error: openFindingError } = await admin.from("track_integrity_findings")
+      .select("finding_type").eq("track_id", trackId).eq("review_status", "open")
+      .in("finding_type", ["exact_duplicate", "near_duplicate"]);
+    if (openFindingError) throw new Error("Could not read open catalogue matches: " + openFindingError.message);
+    const openDuplicateCount = (openFindings ?? []).filter(row => row.finding_type === "exact_duplicate").length;
+    nearDuplicateCount = (openFindings ?? []).filter(row => row.finding_type === "near_duplicate").length;
+
+    if (verdict === null && (!fakeprint || fakeprint.probability === null)) {
       await admin.from("track_ai_screenings").upsert({
         track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
         status: "error", is_ai: null, error_code: "all_detectors_unavailable",
@@ -419,7 +461,7 @@ Deno.serve(async (req: Request) => {
         message: "Neither open-source AI-origin check could complete. Your release remains private; retry later." });
     }
 
-    const fakeprintFlagged = fakeprint !== null && fakeprint.probability >= 0.65;
+    const fakeprintFlagged = fakeprint !== null && fakeprint.probability !== null && fakeprint.probability >= 0.65;
     const screeningFlagged = verdict === true || fakeprintFlagged;
     const screeningStatus = screeningFlagged ? "flagged" : "clear";
     const scoreValues = [score, fakeprint?.probability].filter((value): value is number => typeof value === "number");
@@ -427,14 +469,14 @@ Deno.serve(async (req: Request) => {
     const { error: saveError } = await admin.from("track_ai_screenings").upsert({
       track_id: trackId, creator_id: user.id, detector: "orphea_plus_fakeprint_open_source",
       status: screeningStatus, is_ai: screeningFlagged, ai_score: combinedScore,
-      detected_model: [verdict !== null ? "orphea-detect-v1" : null, fakeprint ? "lofcz-fakeprint-v1" : null].filter(Boolean).join(" + "),
+      detected_model: [verdict !== null ? "orphea-detect-v1" : null, fakeprint?.probability !== null && fakeprint ? "lofcz-fakeprint-v1" : null].filter(Boolean).join(" + "),
       provider_request_id: null, error_code: null,
       result: {
         text: rawResult.slice(0, 1500), verdict: screeningFlagged ? "needs_human_review" : "no_strong_ai_signal",
-        combined_ai_probability: combinedScore, sha256, exact_duplicate_count: duplicateCount,
+        combined_ai_probability: combinedScore, sha256, exact_duplicate_count: openDuplicateCount, near_duplicate_count: nearDuplicateCount,
         models: {
           orphea: { ai_probability: score, verdict: verdict === null ? (orpheaError ? "unavailable" : "unrecognized_output") : verdict ? "ai_signal" : "human_signal", model: "orphea-detect-v1", error: orpheaError },
-          fakeprint: fakeprint ? { ai_probability: fakeprint.probability, duration_seconds: fakeprint.duration, model: fakeprint.model } : { available: false, reason: fakeprintError },
+          fakeprint: fakeprint?.probability !== null && fakeprint ? { ai_probability: fakeprint.probability, duration_seconds: fakeprint.duration, model: fakeprint.model } : { available: false, reason: fakeprint?.modelError || fakeprintError || "model unavailable", duration_seconds: fakeprint?.duration },
         },
         limitations: "Automated AI-origin signals are advisory, generator coverage is limited, and human review is required.",
       },
