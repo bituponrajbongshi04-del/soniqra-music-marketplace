@@ -770,7 +770,11 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                  </div>
                  {(integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').length > 0 && <div className="creator-integrity-note" role="status">
                    <strong>Audio-integrity check needs a human look</strong>
-                   <span>{(integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').some(finding => finding.finding_type === 'exact_duplicate') ? 'An exact copy of this uploaded file was found in the SONIQRA catalogue. This is a duplicate signal, not a copyright verdict. The release is routed to human review.' : 'An audio-integrity signal is awaiting moderator review.'}</span>
+                   <span>{(integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').some(finding => finding.finding_type === 'exact_duplicate')
+                     ? 'An exact copy of this uploaded file was found in the SONIQRA catalogue. This is a duplicate signal, not a copyright verdict. The release is routed to human review.'
+                     : (integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').some(finding => finding.finding_type === 'near_duplicate')
+                       ? 'A matching audio passage was found in another SONIQRA release. This is a similarity signal, not proof of copying; a human moderator will review it.'
+                       : 'An audio-integrity signal is awaiting moderator review.'}</span>
                  </div>}
                  {aiScreenings[track.id] && (
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
