@@ -141,7 +141,8 @@ async function runFakeprint(audioBytes: ArrayBuffer): Promise<{
   const resampled = sourceRate === targetRate
     ? monoSource
     : polyphaseResample(monoSource, { from: sourceRate, to: targetRate });
-  const mono = resampled.subarray(0, targetLength);
+  const mono = new Float32Array(targetLength);
+  mono.set(resampled.subarray(0, targetLength));
 
   // Fakeprint preprocessing follows the published MIT model implementation.
   const fftSize = 8192, hop = 4096, bins = fftSize / 2 + 1;
