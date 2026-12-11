@@ -15,7 +15,7 @@ export default function HowItWorks({ onNavigate, onSignIn, signedIn }: { onNavig
   const creatorSteps = [
     { icon: Store, title: 'Create your creator profile', body: 'Join free, choose Artist or Producer, set a unique handle and complete your public profile so buyers know who made the sound.' },
     { icon: UploadCloud, title: 'Upload the original release', body: 'Add your master, preview, square artwork and accurate metadata. Only upload music and artwork you own or have permission to distribute.' },
-    { icon: ShieldCheck, title: 'Complete the integrity checks', body: 'SONIQRA can run an AI-origin signal check and compare exact file duplicates in its own catalogue. These are review signals, not legal proof.' },
+    { icon: ShieldCheck, title: 'Complete the integrity checks', body: 'SONIQRA can run two open-source AI-origin checks, detect exact and high-similarity catalogue audio, and compare against rights-cleared sample references added by admins. Every match goes to a human; none of these signals is legal proof.' },
     { icon: FileCheck2, title: 'Set clear license terms', body: 'Choose the license tiers, prices, permitted uses and delivery files. Read the terms as a buyer would before submitting.' },
     { icon: BadgeCheck, title: 'Pass review and publish', body: 'When moderation is enabled, a human reviewer checks the submission. Address any feedback, then share your creator page and release links.' },
   ]
@@ -43,7 +43,7 @@ export default function HowItWorks({ onNavigate, onSignIn, signedIn }: { onNavig
         <div className="how-note-card how-note-dark">
           <div className="how-note-label">IMPORTANT TO KNOW</div>
           <h2>{mode==='buyer'?'A license is your permission.':'Your upload is your responsibility.'}</h2>
-          <p>{mode==='buyer'?'Buying a beat is not the same as buying the copyright. The license terms decide how you may use the music. Check the exact tier before paying.':'A clean AI scan does not establish ownership. Keep your project files, sample receipts, split agreements and source records in case a rights question comes up.'}</p>
+          <p>{mode==='buyer'?'Buying a beat is not the same as buying the copyright. The license terms decide how you may use the music. Check the exact tier before paying.':'AI-origin scores and audio matches are advisory, not proof. The sample index only covers references the team has permission to add; it is not a global copyright database. Keep your project files, sample receipts, split agreements and source records.'}</p>
           <div className="how-note-rule"/>
           <span>{mode==='buyer'?'READ THE TERMS · SAVE YOUR DOCUMENT':'KEEP YOUR PROOF · CREDIT COLLABORATORS'}</span>
         </div>
