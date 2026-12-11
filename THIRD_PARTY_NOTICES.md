@@ -26,3 +26,8 @@
 - Package: https://www.npmjs.com/package/@audio/resample-polyphase
 - License: MIT.
 - Use in Soniqra: anti-aliased 44.1/48 kHz to 16 kHz conversion for the fakeprint model's published feature pipeline.
+
+## Soniqra catalogue acoustic-signature matching
+- The compact 16-band spectral signature and sliding sequence matcher are Soniqra-authored code.
+- It compares up to the 200 most recently scanned catalogue releases and flags high-similarity 2.56-second passages for human review.
+- It is a near-duplicate signal, not a global music search, sample ownership database, or legal infringement decision.
