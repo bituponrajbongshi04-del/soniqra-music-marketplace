@@ -11,7 +11,11 @@ type TrackRevision = { id: string; track_id: string; revision_number: number; ch
 type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; release_type?: 'beat' | 'song'; status: string; created_at: string; cover_path: string | null; scheduled_at: string | null; archived_at?: string | null }
 type TrackReviewDecision = { track_id: string; decision: 'published' | 'rejected'; reason: string | null; created_at: string }
 type CreatorIntegrityFinding = { track_id:string; finding_type:string; review_status:string; matched_track_id:string|null; confidence:number|null }
-type TrackAiScreening = { track_id: string; status: 'pending' | 'clear' | 'flagged' | 'error' | 'legacy_unscanned'; is_ai: boolean | null; ai_score: number | null; detected_model: string | null; error_code: string | null; updated_at: string }
+type TrackAiScreening = {
+  track_id: string; status: 'pending' | 'clear' | 'flagged' | 'error' | 'legacy_unscanned'
+  is_ai: boolean | null; ai_score: number | null; detected_model: string | null; error_code: string | null; updated_at: string
+  result?: { models?: { orphea?: { ai_probability?: number | null }; fakeprint?: { ai_probability?: number | null; available?: boolean; reason?: string } } }
+}
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean; creator_type?: 'artist' | 'producer' | null; moderation_override?: boolean | null }
 type CreatorSubscription = { plan_code: string; status: string; current_period_end: string | null }
@@ -206,7 +210,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     if (!tracks.length) { setRejectionReasons({}); setAiScreenings({}); setIntegrityFindings({}); return }
     const { data: screenings, error: screeningError } = await client
       .from('track_ai_screenings')
-      .select('track_id,status,is_ai,ai_score,detected_model,error_code,updated_at')
+      .select('track_id,status,is_ai,ai_score,detected_model,error_code,updated_at,result')
       .in('track_id', tracks.map(track => track.id))
     if (screeningError) { setError('AI screening results could not be loaded.'); return }
     const screeningMap: Record<string, TrackAiScreening> = {}
@@ -770,7 +774,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
                      <strong>{aiScreenings[track.id].status === 'clear' ? 'Preliminary scan: no AI flag' : aiScreenings[track.id].status === 'flagged' ? 'Preliminary scan: possible AI detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
                      <span>{aiScreenings[track.id].status === 'clear'
-                       ? 'Orphea did not flag this master, but it can miss AI music (including some Suno tracks). This is not proof of human authorship. '+(moderationEnabled ? 'Human moderation is still required.' : '')
+                       ? 'The available open-source checks did not raise a strong signal. They can miss newer generators and are not proof of human authorship. '+(moderationEnabled ? 'Human moderation is still required.' : '')
                        : aiScreenings[track.id].status === 'flagged'
                          ? 'The detector raised a possible AI flag. A human moderator will review it before any publication decision.'
                          : aiScreenings[track.id].status === 'pending'
@@ -779,7 +783,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                              ? 'The detector could not complete. This release stays private until a scan succeeds.'
                              : 'This release predates automated screening. Run a scan before resubmitting it.'}
                      </span>
-                     {aiScreenings[track.id].ai_score !== null && <small>Experimental detector estimate: {(aiScreenings[track.id].ai_score! * 100).toFixed(1)}% · not proof</small>}
+                     {aiScreenings[track.id].ai_score !== null && <small>Combined advisory estimate: {(aiScreenings[track.id].ai_score! * 100).toFixed(1)}% · not proof</small>}
+                     {typeof aiScreenings[track.id].result?.models?.orphea?.ai_probability === 'number' && <small>Orphea signal: {(aiScreenings[track.id].result!.models!.orphea!.ai_probability! * 100).toFixed(1)}% AI-origin probability</small>}
+                     {typeof aiScreenings[track.id].result?.models?.fakeprint?.ai_probability === 'number' && <small>Fakeprint signal: {(aiScreenings[track.id].result!.models!.fakeprint!.ai_probability! * 100).toFixed(1)}% · limited to known model families</small>}
+                     {aiScreenings[track.id].result?.models?.fakeprint?.available === false && <small>Second model unavailable: {aiScreenings[track.id].result.models.fakeprint.reason || 'could not run'}</small>}
                    </div>
                  )}
                  {track.status === 'scheduled' && <div className="creator-ai-screening-action"><button type="button" className="outline-small" onClick={async () => { if (!supabase || !user) return; setError(''); setNotice('Cancelling scheduled release…'); const { error:cancelError } = await supabase.rpc('cancel_scheduled_track_release', { p_track_id: track.id }); if (cancelError) { setError(cancelError.message); setNotice(''); return } setNotice('Schedule cancelled. Your release is now a private draft.'); await loadTracks(user.id) }}>Cancel schedule</button></div>}
