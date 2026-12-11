@@ -255,12 +255,14 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       const controls={moderation_enabled:profile?.moderation_override ?? controlsData.moderation_enabled!==false,ai_detection_enabled:controlsData.ai_detection_enabled!==false}
       let aiFlagged = existingScreening?.status === 'flagged'
       let duplicateCount = 0
+      let nearDuplicateCount = 0
       if (controls.ai_detection_enabled && existingScreening?.status !== 'clear') {
         setNotice('Checking the original master and catalogue for integrity signals…')
         const { data, error: scanError } = await supabase.functions.invoke('screen-track-audio', { body: { track_id: trackId } })
         if (scanError) throw scanError
         const status = data?.status as string | undefined
         duplicateCount = Number(data?.exact_duplicate_count || 0)
+        nearDuplicateCount = Number(data?.near_duplicate_count || 0)
         if (status === 'pending') {
           setNotice('AI screening is still processing. Check again shortly.')
           await loadTracks(user.id)
@@ -281,7 +283,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
       }
       const {data:submittedStatus,error:submitError}=await supabase.rpc('submit_track_release',{p_track_id:trackId})
       if(submitError)throw submitError
-      const forcedReview = aiFlagged || duplicateCount > 0
+      const forcedReview = aiFlagged || duplicateCount > 0 || nearDuplicateCount > 0
       setNotice(submittedStatus==='published'
         ? 'Your release is now published on SONIQRA.'
         : forcedReview
