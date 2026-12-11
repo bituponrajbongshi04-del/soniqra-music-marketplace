@@ -174,3 +174,105 @@
   :root:not([data-theme="light"]) .hero-panel:after{animation:none!important}
   .track-card,.discover-track-card,.quick-card,.creator-track-row,.notification-card,.matchmaking-card,.integration-card,.panel,.primary-btn,.secondary-btn{transition:none!important}
 }
+
+
+/* Production polish across every Soniqra workspace */
+:root:not([data-theme="light"]) {
+  --soniqra-lime:#c7ff4a;
+  --soniqra-lime-soft:rgba(199,255,74,.12);
+  --soniqra-glass:rgba(15,22,19,.78);
+}
+:root:not([data-theme="light"]) .main-area {color:#edf2e9}
+:root:not([data-theme="light"]) .main-area .eyebrow,
+:root:not([data-theme="light"]) .main-area [class*="eyebrow"] {color:#b9e96c}
+:root:not([data-theme="light"]) .main-area :is(h1,h2,h3) em {color:var(--soniqra-lime)}
+:root:not([data-theme="light"]) .main-area :is(.adminops-hero,.challenge-hero,.storefront-directory-hero,.collab-hero,.growth-hero,.public-profile-hero,.creator-catalogue-insights) {
+  border-color:rgba(199,255,74,.2);
+  background-image:radial-gradient(ellipse at 86% 15%,rgba(174,235,70,.16),transparent 42%),linear-gradient(125deg,#142019,#101713 68%,#121b14);
+  box-shadow:0 22px 60px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.04);
+}
+:root:not([data-theme="light"]) .main-area :is(.adminops-hero-bottom svg,.challenge-hero-foot svg,.collab-hero-actions svg,.agreement-form-title svg,.storefront-directory-hero svg) {color:var(--soniqra-lime)}
+:root:not([data-theme="light"]) .main-area :is(.adminops-metric,.adminops-panel,.adminops-control-row,.adminops-announcement-form,.moderation-card,.moderation-ai-panel,.moderation-detail-panel,.challenge-card,.challenge-create,.growth-card,.growth-panel,.agreement-card,.agreement-create,.agreement-empty,.creator-directory-card,.storefront-track-row,.public-profile-hero,.profile-stat-card,.profile-track-card,.notification-card,.rights-timeline-item,.collab-project-card,.collab-inbox) {
+  border-color:rgba(199,255,74,.12);
+  background-color:rgba(16,23,19,.88);
+  box-shadow:0 12px 34px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.025);
+}
+:root:not([data-theme="light"]) .main-area :is(.adminops-metric,.adminops-panel,.moderation-card,.challenge-card,.growth-card,.agreement-card,.creator-directory-card,.storefront-track-row,.profile-track-card,.notification-card,.collab-project-card):hover {
+  border-color:rgba(199,255,74,.35);
+  box-shadow:0 16px 38px rgba(0,0,0,.25),0 0 24px rgba(199,255,74,.055);
+  transform:translateY(-2px);
+}
+:root:not([data-theme="light"]) .main-area :is(.adminops-metric svg,.adminops-panel svg,.challenge-card svg,.growth-card svg,.agreement-card svg,.profile-stat-card svg,.notification-icon svg) {color:#c7ff4a}
+:root:not([data-theme="light"]) .main-area :is(.adminops-page,.challenge-page,.storefront-page,.collab-page,.creator-page,.notifications-page,.rights-center,.public-profile-page) :is(button:not(.primary-btn),a) {transition:color .22s ease,border-color .25s ease,background .25s ease,transform .25s var(--motion-ease)}
+:root:not([data-theme="light"]) .main-area :is(.adminops-page,.challenge-page,.storefront-page,.collab-page,.creator-page,.notifications-page,.rights-center,.public-profile-page) :is(input,textarea,select) {
+  background:rgba(6,12,9,.78);
+  border-color:rgba(199,255,74,.16);
+  color:#eef5e8;
+  border-radius:9px;
+}
+:root:not([data-theme="light"]) .main-area :is(input,textarea,select)::placeholder {color:#788274}
+:root:not([data-theme="light"]) .main-area :is(input,textarea,select):focus {
+  border-color:rgba(199,255,74,.58);
+  box-shadow:0 0 0 3px rgba(199,255,74,.075);
+  outline:none;
+}
+:root:not([data-theme="light"]) .main-area :is(.outline-small,.text-link,.profile-back,.creator-name-link,.adminops-heading button,.notifications-actions button,.collab-count) {color:#d6f69a}
+:root:not([data-theme="light"]) .main-area :is(.outline-small,.collab-count,.application-status,.agreement-state,.status-pill) {border-color:rgba(199,255,74,.2)}
+:root:not([data-theme="light"]) .main-area :is(.status-published,.application-accepted,.agreement-state.approved) {color:#d7ff9b;background:rgba(151,211,62,.12);border-color:rgba(199,255,74,.24)}
+:root:not([data-theme="light"]) .main-area :is(.moderation-actions button,.adminops-actions button,.review-accept,.review-decline) {border-radius:8px}
+:root:not([data-theme="light"]) .main-area :is(.adminops-table,.adminops-table-wrap,.moderation-table-wrap) {border-color:rgba(199,255,74,.12)}
+:root:not([data-theme="light"]) .main-area :is(table th,.adminops-table th) {color:#d4f39b;background:rgba(199,255,74,.045)}
+:root:not([data-theme="light"]) .main-area :is(table td,table th) {border-color:rgba(199,255,74,.1)}
+:root:not([data-theme="light"]) .main-area :is(.agreement-secure,.creator-notice,.adminops-status,.status-active) {border-color:rgba(199,255,74,.2);background:rgba(199,255,74,.07);color:#d9f7a5}
+:root:not([data-theme="light"]) .soniqra-now-playing {
+  border-color:rgba(199,255,74,.32);
+  background:linear-gradient(110deg,rgba(20,31,22,.97),rgba(8,15,11,.98));
+  box-shadow:0 16px 50px rgba(0,0,0,.58),0 0 28px rgba(199,255,74,.055),inset 0 1px rgba(255,255,255,.06);
+}
+:root:not([data-theme="light"]) .soniqra-now-play {background:linear-gradient(135deg,#d8ff80,#91c936);color:#0d1608;box-shadow:0 0 20px rgba(199,255,74,.2)}
+:root:not([data-theme="light"]) .soniqra-wave-bar.is-played {background:#c7ff4a}
+:root:not([data-theme="light"]) .soniqra-now-close:hover {color:#d8ff8b}
+:root:not([data-theme="light"]) .footer a:hover,:root:not([data-theme="light"]) .footer button:hover {color:#d6ff8b}
+:root:not([data-theme="light"]) .platform-announcement {border-color:rgba(199,255,74,.22);background:rgba(18,28,18,.94);backdrop-filter:blur(18px)}
+:root:not([data-theme="light"]) .page-loading {color:#d8e7c5}
+:root:not([data-theme="light"]) .loading-orbit {border-color:rgba(199,255,74,.2);border-top-color:#c7ff4a}
+.app-shell .main-area > .hero-panel,
+.app-shell .main-area > .stats-strip,
+.app-shell .main-area > .market-section,
+.app-shell .main-area > .creator-page,
+.app-shell .main-area > .collab-page,
+.app-shell .main-area > .storefront-page,
+.app-shell .main-area > .adminops-page,
+.app-shell .main-area > .challenge-page,
+.app-shell .main-area > .notifications-page,
+.app-shell .main-area > .agreement-workspace,
+.app-shell .main-area > .public-profile-page {
+  animation:soniqra-view-enter .48s var(--motion-ease) both;
+}
+@keyframes soniqra-view-enter {from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.app-shell :is(button,a,[role="button"]):focus-visible {outline:2px solid rgba(199,255,74,.72);outline-offset:3px}
+.app-shell :is(button,a,[role="button"]):active {transform:scale(.985)}
+:root:not([data-theme="light"]) .main-area .track-cover:after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(135deg,rgba(199,255,74,.12),transparent 42%,rgba(5,10,7,.2));
+  opacity:.6;transition:opacity .3s ease;
+}
+:root:not([data-theme="light"]) .track-card:hover .track-cover:after {opacity:1}
+:root:not([data-theme="light"]) .discover-cover-placeholder {background:radial-gradient(circle at 50% 40%,rgba(199,255,74,.2),transparent 58%),linear-gradient(135deg,#152219,#0c120e);color:#d8ff9a}
+:root:not([data-theme="light"]) .track-tag {border-color:rgba(199,255,74,.24);color:#e0ffad}
+@media(max-width:1024px) {
+  .soniqra-now-playing {left:14px;right:14px;bottom:10px}
+}
+@media(max-width:760px) {
+  :root:not([data-theme="light"]) .main-area :is(.adminops-hero,.challenge-hero,.storefront-directory-hero,.collab-hero) {padding:25px 19px}
+  .app-shell .main-area > :is(.creator-page,.collab-page,.storefront-page,.adminops-page,.challenge-page,.notifications-page,.agreement-workspace,.public-profile-page) {animation-duration:.36s}
+  .soniqra-now-playing {grid-template-columns:minmax(0,1fr) 28px;gap:8px;padding:9px 10px}
+  .soniqra-now-controls {grid-column:1/-1;grid-row:2;gap:7px}
+  .soniqra-now-volume {display:none}
+  .soniqra-now-track img {width:34px;height:34px}
+  .soniqra-now-track strong {font-size:10px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .app-shell .main-area > :is(.hero-panel,.stats-strip,.market-section,.creator-page,.collab-page,.storefront-page,.adminops-page,.challenge-page,.notifications-page,.agreement-workspace,.public-profile-page) {animation:none!important}
+  .app-shell :is(button,a,[role="button"]):active {transform:none}
+}
