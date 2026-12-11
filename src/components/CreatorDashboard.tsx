@@ -10,6 +10,7 @@ type TrackMetadata = { title: string; description: string | null; genre: string 
 type TrackRevision = { id: string; track_id: string; revision_number: number; changed_by: string | null; old_metadata: TrackMetadata; new_metadata: TrackMetadata; created_at: string }
 type CreatorTrack = { id: string; title: string; description: string | null; genre: string | null; bpm: number | null; musical_key: string | null; release_type?: 'beat' | 'song'; status: string; created_at: string; cover_path: string | null; scheduled_at: string | null; archived_at?: string | null }
 type TrackReviewDecision = { track_id: string; decision: 'published' | 'rejected'; reason: string | null; created_at: string }
+type CreatorIntegrityFinding = { track_id:string; finding_type:string; review_status:string; matched_track_id:string|null; confidence:number|null }
 type TrackAiScreening = { track_id: string; status: 'pending' | 'clear' | 'flagged' | 'error' | 'legacy_unscanned'; is_ai: boolean | null; ai_score: number | null; detected_model: string | null; error_code: string | null; updated_at: string }
 type CreatorSale = { id: string; buyer_id: string; amount_cents: number; currency: string; created_at: string; track_licenses: { tier?: string; tracks: { title?: string } | null } | null }
 type CreatorProfile = { display_name: string; username: string | null; bio: string | null; avatar_url: string | null; storefront_enabled: boolean; creator_type?: 'artist' | 'producer' | null; moderation_override?: boolean | null }
@@ -56,6 +57,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
   const [myTracks, setMyTracks] = useState<CreatorTrack[]>([])
   const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({})
   const [aiScreenings, setAiScreenings] = useState<Record<string, TrackAiScreening>>({})
+  const [integrityFindings, setIntegrityFindings] = useState<Record<string, CreatorIntegrityFinding[]>>({})
   const [scanningTrackId, setScanningTrackId] = useState<string | null>(null)
   const [sales, setSales] = useState<CreatorSale[]>([])
   const [profile, setProfile] = useState<CreatorProfile | null>(null)
@@ -201,7 +203,7 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
           : null,
     }))
     setMyTracks(tracks)
-    if (!tracks.length) { setRejectionReasons({}); setAiScreenings({}); return }
+    if (!tracks.length) { setRejectionReasons({}); setAiScreenings({}); setIntegrityFindings({}); return }
     const { data: screenings, error: screeningError } = await client
       .from('track_ai_screenings')
       .select('track_id,status,is_ai,ai_score,detected_model,error_code,updated_at')
@@ -210,6 +212,14 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
     const screeningMap: Record<string, TrackAiScreening> = {}
     for (const screening of (screenings ?? []) as TrackAiScreening[]) screeningMap[screening.track_id] = screening
     setAiScreenings(screeningMap)
+    const { data: integrityRows, error: integrityError } = await client
+      .from('track_integrity_findings')
+      .select('track_id,finding_type,review_status,matched_track_id,confidence')
+      .in('track_id', tracks.map(track => track.id))
+    if (integrityError) { setError('Audio-integrity findings could not be loaded.'); return }
+    const integrityMap: Record<string, CreatorIntegrityFinding[]> = {}
+    for (const finding of (integrityRows ?? []) as CreatorIntegrityFinding[]) integrityMap[finding.track_id] = [...(integrityMap[finding.track_id] || []), finding]
+    setIntegrityFindings(integrityMap)
     const { data: decisions, error: decisionError } = await client
       .from('track_review_decisions')
       .select('track_id,decision,reason,created_at')
@@ -752,6 +762,10 @@ export default function CreatorDashboard({ onUploaded, onSignIn }: { onUploaded:
                    {moderationEnabled && track.status === 'rejected' && 'Action needed · Review the moderator feedback below, update your release, and submit it again.'}
                    {track.status === 'published' && 'Published · Available in the SONIQRA marketplace.'}
                  </div>
+                 {(integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').length > 0 && <div className="creator-integrity-note" role="status">
+                   <strong>Audio-integrity check needs a human look</strong>
+                   <span>{(integrityFindings[track.id] || []).filter(finding => finding.review_status === 'open').some(finding => finding.finding_type === 'exact_duplicate') ? 'An exact copy of this uploaded file was found in the SONIQRA catalogue. This is a duplicate signal, not a copyright verdict. The release is routed to human review.' : 'An audio-integrity signal is awaiting moderator review.'}</span>
+                 </div>}
                  {aiScreenings[track.id] && (
                    <div className={'creator-ai-screening-note ai-screening-' + aiScreenings[track.id].status} role="status">
                      <strong>{aiScreenings[track.id].status === 'clear' ? 'Preliminary scan: no AI flag' : aiScreenings[track.id].status === 'flagged' ? 'Preliminary scan: possible AI detected' : aiScreenings[track.id].status === 'pending' ? 'AI audio check in progress' : aiScreenings[track.id].status === 'error' ? 'AI audio check needs retry' : 'AI check not run for this older release'}</strong>
