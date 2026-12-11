@@ -459,7 +459,7 @@ Deno.serve(async (req: Request) => {
       const existingReferenceIds = new Set((previousSampleFindings ?? []).map(row => String((row.evidence as Record<string, unknown> | null)?.reference_id ?? "")));
       for (const reference of referenceRows ?? []) {
         const match = compareSpectralSignatures(fakeprint.signature, reference.fingerprint);
-        if (!match || match.score < 0.96 || existingReferenceIds.has(reference.id)) continue;
+        if (!match || match.score < 0.93 || existingReferenceIds.has(reference.id)) continue;
         const { error: sampleFindingError } = await admin.from("track_integrity_findings").insert({
           track_id: trackId, creator_id: user.id, finding_type: "sample_overlap",
           severity: "high", confidence: Math.max(0, Math.min(1, match.score)),
