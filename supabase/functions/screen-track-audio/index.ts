@@ -123,8 +123,9 @@ async function runFakeprint(audioBytes: ArrayBuffer): Promise<{ probability: num
   const duration = Math.min(30, sourceDuration);
   const targetRate = 16_000;
   const targetLength = Math.floor(duration * targetRate);
-  const monoSource = new Float32Array(sourceLength);
-  for (let i = 0; i < sourceLength; i++) {
+  const sourceSamples = Math.min(sourceLength, Math.floor(duration * sourceRate));
+  const monoSource = new Float32Array(sourceSamples);
+  for (let i = 0; i < sourceSamples; i++) {
     let sample = 0;
     for (const channel of channels) sample += channel[i] || 0;
     monoSource[i] = sample / channels.length;
