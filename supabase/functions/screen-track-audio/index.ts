@@ -99,6 +99,40 @@ Deno.serve(async (req: Request) => {
       return json({ status: "error", error_code: "file_size_invalid", message: "The audio is empty or exceeds the 50 MB screening limit." });
     }
 
+    // Exact-file matching is a high-confidence duplicate signal within SONIQRA's own catalogue.
+    // It deliberately does not claim to detect remixes, samples, or transformed copies.
+    const audioBytes = await audioBlob.arrayBuffer();
+    const digest = await crypto.subtle.digest("SHA-256", audioBytes);
+    const sha256 = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const { data: duplicateRows, error: duplicateQueryError } = await admin
+      .from("track_audio_fingerprints")
+      .select("track_id,creator_id")
+      .eq("sha256", sha256)
+      .neq("track_id", trackId)
+      .limit(10);
+    if (duplicateQueryError) throw new Error("Could not compare the original against the catalogue: " + duplicateQueryError.message);
+
+    const { error: clearOldFindingsError } = await admin.from("track_integrity_findings")
+      .delete().eq("track_id", trackId).eq("finding_type", "exact_duplicate");
+    if (clearOldFindingsError) throw new Error("Could not refresh previous duplicate findings: " + clearOldFindingsError.message);
+
+    const { error: fingerprintSaveError } = await admin.from("track_audio_fingerprints").upsert({
+      track_id: trackId, creator_id: user.id, sha256, byte_size: audioBlob.size,
+      updated_at: new Date().toISOString(),
+    });
+    if (fingerprintSaveError) throw new Error("Could not save audio fingerprint: " + fingerprintSaveError.message);
+
+    for (const match of duplicateRows ?? []) {
+      const { error: findingError } = await admin.from("track_integrity_findings").upsert({
+        track_id: trackId, creator_id: user.id, finding_type: "exact_duplicate",
+        severity: "high", confidence: 1, matched_track_id: match.track_id,
+        evidence: { method: "sha256_exact_file", sha256, byte_size: audioBlob.size },
+        review_status: "open",
+      }, { onConflict: "track_id,finding_type,matched_track_id" });
+      if (findingError) throw new Error("Could not save duplicate finding: " + findingError.message);
+    }
+    const duplicateCount = duplicateRows?.length ?? 0;
+
     // Gradio's file endpoint returns a server-side FileData path used by /call/detect.
     const uploadForm = new FormData();
     const filename = track.original_path.split("/").pop() || "soniqra-audio";
@@ -149,15 +183,15 @@ Deno.serve(async (req: Request) => {
       track_id: trackId, creator_id: user.id, detector: "orphea_open_source",
       status: screeningStatus, is_ai: verdict, ai_score: score,
       detected_model: "orphea-detect-v1", provider_request_id: null, error_code: null,
-      result: { text: rawResult.slice(0, 1500), verdict: verdict ? "ai" : "human", score },
+      result: { text: rawResult.slice(0, 1500), verdict: verdict ? "ai" : "human", score, sha256, exact_duplicate_count: duplicateCount },
       updated_at: new Date().toISOString(),
     });
     if (saveError) throw new Error("Could not save screening result: " + saveError.message);
 
     return json(verdict
-      ? { status: "flagged", is_ai: true, ai_score: score, detector_result: rawResult.slice(0, 500),
+      ? { status: "flagged", is_ai: true, ai_score: score, exact_duplicate_count: duplicateCount, detector_result: rawResult.slice(0, 500),
           message: "Orphea flagged this audio as potentially AI-generated. The release remains private." }
-      : { status: "clear", is_ai: false, ai_score: score, detector_result: rawResult.slice(0, 500),
+      : { status: "clear", is_ai: false, ai_score: score, exact_duplicate_count: duplicateCount, detector_result: rawResult.slice(0, 500),
           message: "Orphea classified this audio as human-made. You can submit the release for moderation." });
   } catch (error) {
     console.error("screen-track-audio failed", error);
