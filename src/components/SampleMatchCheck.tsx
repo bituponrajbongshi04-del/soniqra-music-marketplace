@@ -6,7 +6,8 @@ import { compareSpectralSignatures, createSpectralSignatureFromFile, type AudioS
 type SampleReference={id:string;title:string;rights_holder:string;duration_seconds:number;fingerprint:AudioSignature}
 type Match={id:string;title:string;rightsHolder:string;score:number;trackOffset:number;referenceOffset:number}
 const timeLabel=(value:number)=>Math.floor(value/60)+':'+String(Math.floor(value%60)).padStart(2,'0')
-const MATCH_THRESHOLD=.96
+const MANUAL_MATCH_THRESHOLD=.96
+const LIBRARY_MATCH_THRESHOLD=.93
 
 export default function SampleMatchCheck(){
   const [mode,setMode]=useState<'library'|'manual'>('library')
@@ -46,8 +47,8 @@ export default function SampleMatchCheck(){
         const referenceResult=await createSpectralSignatureFromFile(reference)
         setMessage('Comparing the reference passage against your track…')
         const match=compareSpectralSignatures(referenceResult.signature,trackResult.signature)
-        if(match&&match.score>=MATCH_THRESHOLD){
-          setMatches([{id:'manual',title:reference.name,rightsHolder:'User-provided reference',score:match.score,trackOffset:match.queryOffset,referenceOffset:match.candidateOffset}])
+        if(match&&match.score>=MANUAL_MATCH_THRESHOLD){
+          setMatches([{id:'manual',title:reference.name,rightsHolder:'User-provided reference',score:match.score,trackOffset:match.candidateOffset,referenceOffset:match.queryOffset}])
           setMessage('A strong acoustic similarity was found. Review the match manually.')
         }else setMessage('No strong acoustic match was found between these two files.')
       }else{
@@ -56,7 +57,7 @@ export default function SampleMatchCheck(){
         const found:Match[]=[]
         for(const item of references){
           const match=compareSpectralSignatures(trackResult.signature,item.fingerprint)
-          if(match&&match.score>=MATCH_THRESHOLD)found.push({id:item.id,title:item.title,rightsHolder:item.rights_holder,score:match.score,trackOffset:match.queryOffset,referenceOffset:match.candidateOffset})
+          if(match&&match.score>=LIBRARY_MATCH_THRESHOLD)found.push({id:item.id,title:item.title,rightsHolder:item.rights_holder,score:match.score,trackOffset:match.queryOffset,referenceOffset:match.candidateOffset})
         }
         found.sort((a,b)=>b.score-a.score)
         setMatches(found.slice(0,10))
