@@ -1,9 +1,9 @@
-import { ArrowRight, BadgeCheck, BookOpen, CheckCircle2, FileAudio, FileCheck2, Headphones, ShieldCheck, ShoppingBag, Store, UploadCloud, WalletCards } from 'lucide-react'
+import { ArrowRight, BadgeCheck, BookOpen, CheckCircle2, FileCheck2, Headphones, ShieldCheck, Store, UploadCloud, WalletCards } from 'lucide-react'
 import { useState } from 'react'
 
 type Mode = 'buyer' | 'creator'
 
-export default function HowItWorks({ onNavigate, signedIn }: { onNavigate: (section: string) => void; signedIn: boolean }) {
+export default function HowItWorks({ onNavigate, onSignIn, signedIn }: { onNavigate: (section: string) => void; onSignIn: () => void; signedIn: boolean }) {
   const [mode, setMode] = useState<Mode>('buyer')
   const buyerSteps = [
     { icon: SearchIcon, title: 'Find the right sound', body: 'Browse beats and songs by genre, tempo, key and price. Open a release to inspect its creator, preview and available rights.' },
@@ -51,7 +51,7 @@ export default function HowItWorks({ onNavigate, signedIn }: { onNavigate: (sect
           <div className="how-note-label">NEED A HAND?</div>
           <h2>{mode==='buyer'?'Start browsing.':'Set up your studio.'}</h2>
           <p>{mode==='buyer'?'Explore the catalogue and open any release to compare its available licenses.':'Open Creator Studio to prepare your first upload, set license options and manage your releases.'}</p>
-          <button type="button" className="how-action" onClick={()=>onNavigate(mode==='buyer'?'Beats':signedIn?'My dashboard':'Sign in')}>{mode==='buyer'?'Browse the catalogue':signedIn?'Open Creator Studio':'Create an account'} <ArrowRight size={16}/></button>
+          <button type="button" className="how-action" onClick={()=>{if(mode==='buyer')onNavigate('Beats');else if(signedIn)onNavigate('My dashboard');else onSignIn()}}>{mode==='buyer'?'Browse the catalogue':signedIn?'Open Creator Studio':'Create an account'} <ArrowRight size={16}/></button>
         </div>
       </aside>
     </div>
